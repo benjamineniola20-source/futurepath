@@ -138,3 +138,9 @@
 .fp-announcements article b{font-size:14px}
 .fp-announcements article small{display:block;margin-top:6px;color:var(--fp-muted,#667085);font-size:11px}
 @media(max-width:640px){.fp-reminder-panel{align-items:stretch}.fp-reminder-controls{width:100%}.fp-reminder-controls input{flex:1;min-width:105px}.fp-reminder-controls button{flex:1}}
+
+/* Admin analytics: score-band distribution */
+.fp-score-band{display:grid;grid-template-columns:minmax(110px,150px) minmax(120px,1fr);align-items:center;gap:14px;padding:11px 0;border-top:1px solid var(--fp-border,#e6eaf0)}
+.fp-score-band>div:first-child{display:flex;flex-direction:column;gap:4px}
+.fp-score-band small{color:var(--fp-muted,#667085);font-size:12px}
+@media(max-width:520px){.fp-score-band{grid-template-columns:1fr;gap:8px}}
