@@ -306,7 +306,7 @@ export default function App(){
   if(permission==="granted"){setReminderEnabled(true);setNotice("Daily study reminder enabled. It can alert you while FuturePath is open.");}
   else if(permission==="denied"){setError("Notifications are blocked in your device settings. You can still keep the in-app reminder enabled.");setReminderEnabled(true);}
  }
- useEffect(()=>{if(page==="admin"&&profile?.role==="admin")refreshAdminData().catch(e=>setError(e.message||"Could not load admin data."))},[page,profile?.role]);
+ useEffect(()=>{if(page==="admin"&&profile?.role==="admin"){refreshAdminData().catch(e=>setError(e.message||"Could not load admin data."));loadSupportRequests()}},[page,profile?.role]);
  async function loadSpecialChallenges(){
   if(!supabase)return;
   const [c,a]=await Promise.all([supabase.from("special_challenges").select("*").eq("published",true).order("starts_at",{ascending:true}),supabase.from("special_challenge_attempts").select("challenge_id").eq("user_id",(await supabase.auth.getUser()).data.user?.id||"")]);
