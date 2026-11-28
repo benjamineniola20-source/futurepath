@@ -204,7 +204,7 @@ export default function App(){
    }
    return all;
   };
-  const [s,a,q,n]=await Promise.all([
+  const [s,a,q,n,c]=await Promise.all([
    client.from("profiles").select("id,full_name,role,created_at").order("created_at",{ascending:false}).limit(500),
    client.from("attempts").select("id,user_id,subject_id,score_percent,correct_answers,total_questions,started_at,submitted_at,mode").order("submitted_at",{ascending:false}).limit(500),
    loadAllQuestions(),
