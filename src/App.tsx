@@ -15,7 +15,8 @@ type Attempt={id:string;client_attempt_id?:string;subject_id:string|null;score_p
 type AdminStudent={id:string;full_name:string;role:string;created_at:string};
 type AdminAttempt=Attempt&{user_id:string;submitted_at:string};
 type AdminQuestion={id:string;subject_id:string;topic_id:string|null;question_text:string;options:string[];correct_option:number;explanation:string;published:boolean;exam_type:string;exam_year:number|null;source_label:string;created_at:string};
-type AdminNote={id:string;subject_id:string;topic_id:string|null;title:string;summary:string;content:string;published:boolean;created_at:string};\ntype Announcement={id:string;title:string;message:string;published:boolean;created_at:string};
+type AdminNote={id:string;subject_id:string;topic_id:string|null;title:string;summary:string;content:string;published:boolean;created_at:string};
+type Announcement={id:string;title:string;message:string;published:boolean;created_at:string};
 type Page="dashboard"|"study"|"quiz"|"exam"|"past"|"progress"|"challenges"|"challenge-play"|"admin";
 const letter=(i:number)=>String.fromCharCode(65+i);
 const score=(n:number)=>Number(n||0).toFixed(1);
@@ -51,7 +52,7 @@ export default function App(){
   try {
    const cached=await getOfflineSnapshot();
    if(cached.subjects.length)setSubjects(cached.subjects);
-   setQuestionBankCount(cached.questions.length);
+   setQuestionBankCount(cached.questions.length);setOfflineLastSync(cached.downloadedAt||null);
    if(cached.topics.length)setTopics(cached.topics);
    if(cached.notes.length)setNotes(cached.notes);
    const local=await getLocalAttempts();
@@ -72,7 +73,9 @@ export default function App(){
     supabase.from("profiles").select("full_name,role").eq("id",(await supabase.auth.getUser()).data.user?.id||"").maybeSingle(),
     supabase.from("attempts").select("id,client_attempt_id,subject_id,score_percent,correct_answers,total_questions,started_at,mode").order("started_at",{ascending:false}).limit(100)
    ]);
-   if(p.data)setProfile(p.data);\n   const announcementResult=await supabase.from("announcements").select("id,title,message,published,created_at").eq("published",true).order("created_at",{ascending:false}).limit(10);\n   if(!announcementResult.error)setAnnouncements((announcementResult.data||[]) as Announcement[]);
+   if(p.data)setProfile(p.data);
+   const announcementResult=await supabase.from("announcements").select("id,title,message,published,created_at").eq("published",true).order("created_at",{ascending:false}).limit(10);
+   if(!announcementResult.error)setAnnouncements((announcementResult.data||[]) as Announcement[]);
    const remote=a.data||[];
    const remoteIds=new Set(remote.map(item=>item.client_attempt_id).filter(Boolean));
    const unsynced=local.filter(item=>!remoteIds.has(item.client_attempt_id)).map(item=>({
