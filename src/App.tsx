@@ -26,7 +26,7 @@ export default function App(){
  const [subjectId,setSubjectId]=useState(""),[search,setSearch]=useState(""),[activeNote,setActiveNote]=useState<Note|null>(null),[activeTopic,setActiveTopic]=useState<Topic|null>(null),[mobile,setMobile]=useState(false);
  const [questions,setQuestions]=useState<Question[]>([]),[answers,setAnswers]=useState<Record<string,number>>({}),[flagged,setFlagged]=useState<Record<string,boolean>>({}),[reviews,setReviews]=useState<Record<string,{correct_option:number;explanation:string}>>({}),[index,setIndex]=useState(0),[started,setStarted]=useState(false),[result,setResult]=useState<{score_percent:number;correct_answers:number;total_questions:number}|null>(null),[busy,setBusy]=useState(false);
  const [year,setYear]=useState("2023"),[pastSubject,setPastSubject]=useState("");
- const [isOnline,setIsOnline]=useState(typeof navigator==="undefined"?true:navigator.onLine),[questionBankCount,setQuestionBankCount]=useState(0);
+ const [isOnline,setIsOnline]=useState(typeof navigator==="undefined"?true:navigator.onLine),[questionBankCount,setQuestionBankCount]=useState(0),[offlineLastSync,setOfflineLastSync]=useState<string|null>(null);
  const [quizMode,setQuizMode]=useState<"quiz"|"mock">("quiz"),[examStartedAt,setExamStartedAt]=useState(0),[examDeadline,setExamDeadline]=useState(0),[secondsLeft,setSecondsLeft]=useState(0); const [quizQuestionCount,setQuizQuestionCount]=useState(10),[quizDurationMinutes,setQuizDurationMinutes]=useState(10);
  const encouragements=[{quote:"Small steps every day create remarkable progress.",tag:"Keep showing up"},{quote:"You do not have to know everything today. Learn one thing well.",tag:"One step at a time"},{quote:"A difficult question is a chance to become stronger.",tag:"Stay curious"},{quote:"Your score is feedback, not your identity. Use it to grow.",tag:"Progress over perfection"},{quote:"Every focused minute is an investment in your future.",tag:"Your effort matters"},{quote:"Mistakes are part of learning. Review them, then try again.",tag:"Learn and improve"},{quote:"You are allowed to learn at your own pace. Keep moving.",tag:"Your journey counts"}];
  const dailyEncouragement=encouragements[Math.floor(Date.now()/86400000)%encouragements.length]; const [selectedExamSubjects,setSelectedExamSubjects]=useState<string[]>([]),[isFullExam,setIsFullExam]=useState(false),[examSubjectFilter,setExamSubjectFilter]=useState("");
@@ -63,7 +63,7 @@ export default function App(){
    }
    try {
     const fresh=await syncOfflineContent();
-    setSubjects(fresh.subjects);setTopics(fresh.topics);setNotes(fresh.notes);setQuestionBankCount(fresh.questions.length);
+    setSubjects(fresh.subjects);setTopics(fresh.topics);setNotes(fresh.notes);setQuestionBankCount(fresh.questions.length);setOfflineLastSync(fresh.downloadedAt||new Date().toISOString());
    } catch (contentError) {
     if(!cached.subjects.length)setError(contentError instanceof Error?contentError.message:"Could not download learning content.");
    }
@@ -126,6 +126,17 @@ export default function App(){
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
  const nav=[["dashboard","Dashboard",LayoutDashboard],["study","Study notes",BookOpen],["quiz","Take a Quiz",Brain],["exam","Take UTME Exam",GraduationCap],["challenges","Special challenges",Trophy],["past","Question bank",Clock3],["progress","My progress",Activity]] as const;
  function go(p:Page){setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null)}
+ async function refreshOfflineLibrary(){
+  if(!navigator.onLine){setError("Connect to the internet to refresh your offline learning library.");return;}
+  setBusy(true);setError("");
+  try{
+   const fresh=await syncOfflineContent();
+   setSubjects(fresh.subjects);setTopics(fresh.topics);setNotes(fresh.notes);setQuestionBankCount(fresh.questions.length);setOfflineLastSync(fresh.downloadedAt||new Date().toISOString());
+   await syncPendingOfflineAttempts();
+   setNotice(`Offline library updated: ${fresh.subjects.length} subjects, ${fresh.notes.length} study notes and ${fresh.questions.length} questions are saved on this device.`);
+  }catch(e){setError(e instanceof Error?e.message:"Could not refresh the offline learning library.");}
+  finally{setBusy(false);}
+ }
  async function startQuiz(mode:"quiz"|"mock"="quiz",sid=subjectId,examYear:number|null=null,requestedCount=quizQuestionCount,requestedMinutes=quizDurationMinutes){
   if(!sid){setError("Choose a subject first.");return}
   setBusy(true);setError("");setResult(null);setAnswers({});setFlagged({});setReviews({});
@@ -395,7 +406,7 @@ export default function App(){
   </aside>{mobile&&<button className="fp-scrim" onClick={()=>setMobile(false)}/>}
   <main className="fp-main"><header className="fp-topbar"><button className="fp-menu" onClick={()=>setMobile(true)}><Menu/></button><div><small>YOUR LEARNING SPACE</small><b>{page==="dashboard"?"Dashboard":page==="study"?"Study centre":page==="quiz"?"Take a Quiz":page==="exam"?"Take UTME Exam":page==="challenges"?"Special CBT challenges":page==="challenge-play"?"Special CBT challenge":page==="past"?"Question bank":page==="progress"?"My progress":"Admin dashboard"}</b></div><div className="fp-user"><span>{(profile?.full_name||"S")[0].toUpperCase()}</span><div><b>{profile?.full_name||"Student"}</b><small>{profile?.role==="admin"?"Administrator":"UTME Candidate"}</small></div></div></header>
    <div className="fp-content">
-    <div className="fp-offline-tools"><span className={isOnline?"fp-online":"fp-offline"}>{isOnline?"● Online — learning library included with the app":"● Offline — learning library available on this device"}</span><span>Core learning materials are built into this app.</span></div>
+    <div className="fp-offline-tools"><span className={isOnline?"fp-online":"fp-offline"}>{isOnline?"● Online — learning library included with the app":"● Offline — learning library available on this device"}</span><span>{questionBankCount} questions saved · {offlineLastSync?`Last sync ${new Date(offlineLastSync).toLocaleString()}`:"Using the bundled offline pack"}</span><button className="fp-secondary" disabled={!isOnline||busy} onClick={refreshOfflineLibrary}>{busy?"Updating…":"Refresh offline library"}</button></div>
     {loading&&<p className="fp-loading">Loading your learning space…</p>}
     {error&&<div className="fp-alert error">{error}<button onClick={()=>setError("")}>×</button></div>}{notice&&<div className="fp-alert success">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
     {!loading&&page==="challenges"&&<section className="fp-page"><small>GLOBAL COMPETITION</small><h1>Special CBT challenges.</h1><p>Compete with other FuturePath students. Each challenge allows one attempt only.</p>{specialChallenges.filter(c=>c.published).map(ch=>{const now=Date.now(),start=new Date(ch.starts_at).getTime(),end=new Date(ch.ends_at).getTime(),status=challengeAttemptedIds.includes(ch.id)?"Attempt used":now<start?"Upcoming":now>=end?"Closed":"Open";return <article className="fp-admin-panel" key={ch.id}><div className="fp-admin-panel-head"><div><h2>{ch.title}</h2><p>{ch.description}</p></div><strong>{status}</strong></div><p><b>Schedule:</b> {new Date(ch.starts_at).toLocaleString()} – {new Date(ch.ends_at).toLocaleString()}</p><p><b>Format:</b> {ch.question_count} questions · {ch.duration_minutes} minutes · {ch.points_per_question} point(s) per correct answer</p><button className="fp-primary" disabled={status!=="Open"||busy} onClick={()=>startSpecialChallenge(ch)}>{status==="Attempt used"?"Attempt already used":status==="Upcoming"?"Not open yet":status==="Closed"?"Challenge closed":"Join challenge"}</button><button className="fp-secondary" onClick={()=>loadChallengeLeaderboard(ch)}>View leaderboard</button>{challengeLeaderboard.length>0&&activeChallenge?.id===ch.id&&<div className="fp-review-list"><h3>Leaderboard</h3>{challengeLeaderboard.map(row=><p key={row.rank}><b>#{row.rank} {row.student_name}</b> — {row.points_earned} points · {row.score_percent}% · {row.duration_seconds}s</p>)}</div>}</article>})}{!specialChallenges.some(c=>c.published)&&<p className="fp-empty">There are no published challenges at the moment. Check back soon.</p>}</section>}
