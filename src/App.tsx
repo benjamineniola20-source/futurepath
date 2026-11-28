@@ -81,7 +81,7 @@ export default function App(){
  }
  useEffect(()=>{refresh()},[]);
  useEffect(()=>{
-  getActiveExam<{questions:Question[];answers:Record<string,number>;index:number;mode:"quiz"|"mock";subjectId:string;startedAt:number;deadline:number}>()
+  getActiveExam<{questions:Question[];answers:Record<string,number>;index:number;mode:"quiz"|"mock";subjectId:string;startedAt:number;deadline:number;isFullExam?:boolean}>()
    .then(exam=>{
     if(!exam)return;
     setQuestions(exam.questions);setAnswers(exam.answers||{});setIndex(exam.index||0);
@@ -91,7 +91,7 @@ export default function App(){
  },[]);
  useEffect(()=>{
   if(started&&questions.length){
-   saveActiveExam({questions,answers,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:10*60)*1000}).catch(()=>{});
+   saveActiveExam({questions,answers,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:10*60)*1000,isFullExam}).catch(()=>{});
   }
  },[started,questions,answers,index,quizMode,examStartedAt]);
  useEffect(()=>{
@@ -146,7 +146,7 @@ export default function App(){
    if(missing.length){setError("Not enough questions for a full UTME mock: "+missing.map(x=>x.name+" "+x.have+"/"+x.need).join("; ")+". Add more questions to the bank first.");return}
    const chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id).sort(()=>Math.random()-.5).slice(0,r.count));
    const now=Date.now();setQuestions(chosen);setIndex(0);setQuizMode("mock");setIsFullExam(true);setExamSubjectFilter(english.id);setExamStartedAt(now);setSecondsLeft(7200);setStarted(true);setPage("quiz");
-   await saveActiveExam({questions:chosen,answers:{},index:0,mode:"mock",subjectId:english.id,startedAt:now,deadline:now+7200000});
+   await saveActiveExam({questions:chosen,answers:{},index:0,mode:"mock",subjectId:english.id,startedAt:now,deadline:now+7200000,isFullExam:true});
   }catch(e){setError(e instanceof Error?e.message:"Could not prepare the UTME mock.")}
   finally{setBusy(false)}
  }
@@ -160,7 +160,7 @@ export default function App(){
    const now=new Date().toISOString();
    const duration=Math.max(0,Math.floor((Date.now()-examStartedAt)/1000));
    const localAttempt:OfflineAttempt={
-    id:clientId,client_attempt_id:clientId,subject_id:isFullExam?null:questions[0].subject_id,mode:isFullExam?"UTME FULL MOCK":quizMode,
+    id:clientId,client_attempt_id:clientId,subject_id:questions[0].subject_id,mode:quizMode,
     started_at:new Date(examStartedAt).toISOString(),submitted_at:now,duration_seconds:duration,
     total_questions:questions.length,correct_answers:correct,score_percent:Number((correct/questions.length*100).toFixed(2)),
     answers:answerRows,synced:false
