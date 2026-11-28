@@ -201,3 +201,6 @@
 .fp-comment-list p{margin:0;padding:9px 11px;background:#f5f7fa;border-radius:8px;font-size:12px;line-height:1.5}
 .fp-comment-list small{display:block;margin-top:4px;color:var(--fp-muted,#667085);font-size:9px}
 @media(max-width:560px){.fp-resource-list>article{align-items:flex-start;flex-direction:column}.fp-resource-download{width:100%;justify-content:center}.fp-discussion-list form{flex-wrap:wrap}.fp-discussion-list form input{width:100%;flex-basis:100%}}
+
+
+.fp-announcement-poster{display:block;width:100%;max-height:240px;object-fit:contain;object-position:left center;margin:10px 0;border-radius:9px;background:#f7f8fa}
