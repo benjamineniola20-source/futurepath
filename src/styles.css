@@ -119,3 +119,22 @@
 .fp-flag-question{display:inline-flex;align-items:center;gap:6px;margin:13px 0 4px;padding:8px 11px;border:1px solid #dce4ed;border-radius:8px;background:#fff;color:#65778b;font-size:11px;font-weight:700}
 .fp-flag-question.selected{background:#fff8e8;border-color:#e8c36d;color:#8c6519}
 .fp-question-palette button.flagged{box-shadow:inset 0 -3px 0 #d7a63d}
+
+
+/* Student reminders and platform announcements */
+.fp-reminder-panel,.fp-announcements{background:var(--fp-card,#fff);border:1px solid var(--fp-border,#e6eaf0);border-radius:18px;padding:18px;margin:18px 0;box-shadow:0 8px 24px rgba(20,35,60,.04)}
+.fp-reminder-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.fp-reminder-copy{display:flex;align-items:center;gap:12px;min-width:220px}
+.fp-reminder-copy>svg{width:22px;height:22px;color:var(--fp-primary,#3157c8)}
+.fp-reminder-copy b{display:block;font-size:15px}
+.fp-reminder-copy p,.fp-announcements article p{margin:4px 0 0;color:var(--fp-muted,#667085);font-size:13px;line-height:1.5}
+.fp-reminder-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fp-reminder-controls input{min-height:40px;border:1px solid var(--fp-border,#d9dfeb);border-radius:10px;padding:8px 10px;background:transparent;color:inherit}
+.fp-reminder-controls button{min-height:40px}
+.fp-announcements .fp-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fp-announcements .fp-section-head h2{margin:0}
+.fp-announcements article{padding:13px 0;border-top:1px solid var(--fp-border,#e6eaf0)}
+.fp-announcements article:first-of-type{margin-top:10px}
+.fp-announcements article b{font-size:14px}
+.fp-announcements article small{display:block;margin-top:6px;color:var(--fp-muted,#667085);font-size:11px}
+@media(max-width:640px){.fp-reminder-panel{align-items:stretch}.fp-reminder-controls{width:100%}.fp-reminder-controls input{flex:1;min-width:105px}.fp-reminder-controls button{flex:1}}
