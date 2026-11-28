@@ -42,6 +42,10 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Generate custom Android app icon when supplied
+        if: hashFiles('assets/icon.png') != ''
+        run: npx --yes @capacitor/assets@3.0.5 generate --android
+
       - name: Sync Capacitor project
         run: npx cap sync android
 
