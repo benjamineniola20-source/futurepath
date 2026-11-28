@@ -233,9 +233,10 @@ export default function App(){
    client.from("attempts").select("id,user_id,subject_id,score_percent,correct_answers,total_questions,started_at,submitted_at,mode").order("submitted_at",{ascending:false}).limit(500),
    loadAllQuestions(),
    client.from("study_notes").select("id,subject_id,topic_id,title,summary,content,published,created_at").order("created_at",{ascending:false}).limit(300),
-   client.from("special_challenges").select("*").order("starts_at",{ascending:false}).limit(100)
+   client.from("special_challenges").select("*").order("starts_at",{ascending:false}).limit(100),
+   client.from("announcements").select("id,title,message,published,created_at").order("created_at",{ascending:false}).limit(100)
   ]);
-  const err=s.error||a.error||n.error||c.error;if(err)throw err;
+  const err=s.error||a.error||n.error||c.error||an.error;if(err)throw err;
   setAdminStudents((s.data||[]) as AdminStudent[]);setAdminAttempts((a.data||[]) as AdminAttempt[]);setAdminQuestions(q);setAdminNotes((n.data||[]) as AdminNote[]);setSpecialChallenges(c.data||[]);setAnnouncements((an.data||[]) as Announcement[]);
  }
  async function saveAnnouncement(e:FormEvent){
