@@ -42,6 +42,11 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Prepare uploaded app icon
+        if: hashFiles('assets/icon.png', 'assets/app%20icon.png') != ''
+        run: |
+          mkdir -p assets
+          if [ -f 'assets/app%20icon.png' ]; then cp 'assets/app%20icon.png' assets/icon.png; fi
       - name: Generate custom Android app icon when supplied
         if: hashFiles('assets/icon.png') != ''
         run: npx --yes @capacitor/assets@3.0.5 generate --android
