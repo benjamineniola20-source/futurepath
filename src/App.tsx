@@ -16,7 +16,7 @@ type AdminStudent={id:string;full_name:string;role:string;created_at:string};
 type AdminAttempt=Attempt&{user_id:string;submitted_at:string};
 type AdminQuestion={id:string;subject_id:string;topic_id:string|null;question_text:string;options:string[];correct_option:number;explanation:string;published:boolean;exam_type:string;exam_year:number|null;source_label:string;created_at:string};
 type AdminNote={id:string;subject_id:string;topic_id:string|null;title:string;summary:string;content:string;published:boolean;created_at:string};
-type Page="dashboard"|"study"|"quiz"|"exam"|"past"|"progress"|"admin";
+type Page="dashboard"|"study"|"quiz"|"exam"|"past"|"progress"|"challenges"|"challenge-play"|"admin";
 const letter=(i:number)=>String.fromCharCode(65+i);
 const score=(n:number)=>Number(n||0).toFixed(1);
 
@@ -32,7 +32,10 @@ export default function App(){
  const dailyEncouragement=encouragements[Math.floor(Date.now()/86400000)%encouragements.length]; const [selectedExamSubjects,setSelectedExamSubjects]=useState<string[]>([]),[isFullExam,setIsFullExam]=useState(false),[examSubjectFilter,setExamSubjectFilter]=useState("");
  const submittingRef=useRef(false);
  const submitQuizRef=useRef<()=>Promise<void>>(async()=>{});
- const [adminTab,setAdminTab]=useState<"overview"|"students"|"performance"|"questions"|"content"|"import"|"note"|"question">("overview");
+ const [adminTab,setAdminTab]=useState<"overview"|"students"|"performance"|"questions"|"content"|"import"|"note"|"question"|"challenges">("overview");
+ const [specialChallenges,setSpecialChallenges]=useState<any[]>([]);
+ const [challengeForm,setChallengeForm]=useState({title:"",description:"",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[] as string[],published:true});
+ const [activeChallenge,setActiveChallenge]=useState<any>(null),[challengeQuestions,setChallengeQuestions]=useState<any[]>([]),[challengeAnswers,setChallengeAnswers]=useState<Record<string,number>>({}),[challengeAttemptId,setChallengeAttemptId]=useState<string|null>(null),[challengeDeadline,setChallengeDeadline]=useState(0),[challengeSecondsLeft,setChallengeSecondsLeft]=useState(0),[challengeResult,setChallengeResult]=useState<any>(null),[challengeLeaderboard,setChallengeLeaderboard]=useState<any[]>([]),[challengeIndex,setChallengeIndex]=useState(0);
  const [adminStudents,setAdminStudents]=useState<AdminStudent[]>([]),[adminAttempts,setAdminAttempts]=useState<AdminAttempt[]>([]),[adminQuestions,setAdminQuestions]=useState<AdminQuestion[]>([]),[adminNotes,setAdminNotes]=useState<AdminNote[]>([]);
  const [editingQuestionId,setEditingQuestionId]=useState<string|null>(null);
  const [importText,setImportText]=useState("");
@@ -115,7 +118,7 @@ export default function App(){
  const count=attempts.reduce((v,a)=>v+Number(a.total_questions||0),0);
  const visibleNotes=useMemo(()=>notes.filter(n=>(n.title+" "+n.summary+" "+subjectName(n.subject_id)).toLowerCase().includes(search.toLowerCase())&&(!subjectId||n.subject_id===subjectId)&&(!activeTopic||n.topic_id===activeTopic.id)),[notes,search,subjectId,subjects,activeTopic]);
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
- const nav=[["dashboard","Dashboard",LayoutDashboard],["study","Study notes",BookOpen],["quiz","Take a Quiz",Brain],["exam","Take UTME Exam",GraduationCap],["past","Question bank",Clock3],["progress","My progress",Activity]] as const;
+ const nav=[["dashboard","Dashboard",LayoutDashboard],["study","Study notes",BookOpen],["quiz","Take a Quiz",Brain],["exam","Take UTME Exam",GraduationCap],["challenges","Special challenges",Trophy],["past","Question bank",Clock3],["progress","My progress",Activity]] as const;
  function go(p:Page){setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null)}
  async function startQuiz(mode:"quiz"|"mock"="quiz",sid=subjectId,examYear:number|null=null,requestedCount=quizQuestionCount,requestedMinutes=quizDurationMinutes){
   if(!sid){setError("Choose a subject first.");return}
@@ -205,12 +208,64 @@ export default function App(){
    client.from("profiles").select("id,full_name,role,created_at").order("created_at",{ascending:false}).limit(500),
    client.from("attempts").select("id,user_id,subject_id,score_percent,correct_answers,total_questions,started_at,submitted_at,mode").order("submitted_at",{ascending:false}).limit(500),
    loadAllQuestions(),
-   client.from("study_notes").select("id,subject_id,topic_id,title,summary,content,published,created_at").order("created_at",{ascending:false}).limit(300)
+   client.from("study_notes").select("id,subject_id,topic_id,title,summary,content,published,created_at").order("created_at",{ascending:false}).limit(300),
+   client.from("special_challenges").select("*").order("starts_at",{ascending:false}).limit(100)
   ]);
-  const err=s.error||a.error||n.error;if(err)throw err;
-  setAdminStudents((s.data||[]) as AdminStudent[]);setAdminAttempts((a.data||[]) as AdminAttempt[]);setAdminQuestions(q);setAdminNotes((n.data||[]) as AdminNote[]);
+  const err=s.error||a.error||n.error||c.error;if(err)throw err;
+  setAdminStudents((s.data||[]) as AdminStudent[]);setAdminAttempts((a.data||[]) as AdminAttempt[]);setAdminQuestions(q);setAdminNotes((n.data||[]) as AdminNote[]);setSpecialChallenges(c.data||[]);
  }
  useEffect(()=>{if(page==="admin"&&profile?.role==="admin")refreshAdminData().catch(e=>setError(e.message||"Could not load admin data."))},[page,profile?.role]);
+ async function loadSpecialChallenges(){
+  if(!supabase)return;
+  const {data,error}=await supabase.from("special_challenges").select("*").eq("published",true).order("starts_at",{ascending:true});
+  if(error)throw error;setSpecialChallenges(data||[]);
+ }
+ useEffect(()=>{if(page==="challenges")loadSpecialChallenges().catch(e=>setError(e.message||"Could not load challenges."))},[page]);
+ async function saveSpecialChallenge(e:FormEvent){
+  e.preventDefault();if(!supabase)return;
+  const starts=new Date(challengeForm.starts_at),ends=new Date(challengeForm.ends_at);
+  if(!Number.isFinite(starts.getTime())||!Number.isFinite(ends.getTime())||ends<=starts){setError("Choose a valid opening and closing date/time.");return}
+  if(!challengeForm.subject_ids.length){setError("Choose at least one subject.");return}
+  if(starts.getTime()+Number(challengeForm.duration_minutes)*60000>ends.getTime()){setError("The challenge window must be long enough for the full exam duration.");return}
+  setBusy(true);setError("");
+  const {data:user}=await supabase.auth.getUser();
+  const {error:e1}=await supabase.from("special_challenges").insert({
+   title:challengeForm.title.trim(),description:challengeForm.description.trim(),
+   starts_at:starts.toISOString(),ends_at:ends.toISOString(),
+   duration_minutes:Number(challengeForm.duration_minutes),question_count:Number(challengeForm.question_count),
+   points_per_question:Number(challengeForm.points_per_question),subject_ids:challengeForm.subject_ids,
+   published:challengeForm.published,created_by:user.user?.id
+  });
+  if(e1)setError(e1.message);else{setNotice("Special CBT challenge created.");setChallengeForm({title:"",description:"",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[],published:true});await refreshAdminData()}
+  setBusy(false);
+ }
+ async function toggleSpecialChallenge(ch:any){
+  if(!supabase)return;const {error:e1}=await supabase.from("special_challenges").update({published:!ch.published}).eq("id",ch.id);
+  if(e1)setError(e1.message);else{setNotice(ch.published?"Challenge unpublished.":"Challenge published.");await refreshAdminData();if(page==="challenges")await loadSpecialChallenges()}
+ }
+ async function startSpecialChallenge(ch:any){
+  if(!supabase){setError("You must be online and signed in to join a special challenge.");return}
+  setBusy(true);setError("");setChallengeResult(null);
+  const {data,error:e1}=await supabase.rpc("start_special_challenge",{p_challenge_id:ch.id});
+  if(e1){setError(e1.message);setBusy(false);return}
+  setActiveChallenge(ch);setChallengeAttemptId(data.attempt_id);setChallengeQuestions(data.questions||[]);setChallengeAnswers({});setChallengeIndex(0);setChallengeDeadline(new Date(data.deadline).getTime());setChallengeSecondsLeft(Math.max(0,Math.ceil((new Date(data.deadline).getTime()-Date.now())/1000)));setPage("challenge-play");setBusy(false);
+ }
+ async function submitSpecialChallenge(){
+  if(!supabase||!challengeAttemptId||challengeResult||busy)return;
+  setBusy(true);const {data,error:e1}=await supabase.rpc("submit_special_challenge",{p_attempt_id:challengeAttemptId,p_answers:challengeAnswers});
+  if(e1)setError(e1.message);else{setChallengeResult(data);setChallengeAttemptId(null)}
+  setBusy(false);
+ }
+ async function loadChallengeLeaderboard(ch:any){
+  if(!supabase)return;setActiveChallenge(ch);
+  const {data,error:e1}=await supabase.rpc("get_special_challenge_leaderboard",{p_challenge_id:ch.id});
+  if(e1)setError(e1.message);else setChallengeLeaderboard(data||[]);
+ }
+ useEffect(()=>{
+  if(page!=="challenge-play"||!challengeAttemptId||challengeResult)return;
+  const tick=()=>{const left=Math.max(0,Math.ceil((challengeDeadline-Date.now())/1000));setChallengeSecondsLeft(left);if(left===0)submitSpecialChallenge()};
+  tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);
+ },[page,challengeAttemptId,challengeDeadline,challengeResult,challengeAnswers,busy]);
  async function saveQuestion(e:FormEvent){
   e.preventDefault();if(!supabase)return;setBusy(true);
   const payload={subject_id:qForm.subject_id,question_text:qForm.question_text,options:[qForm.a,qForm.b,qForm.c,qForm.d],correct_option:Number(qForm.correct_option),explanation:qForm.explanation,exam_type:qForm.exam_type,exam_year:qForm.exam_year?Number(qForm.exam_year):null,source_label:"Admin supplied material",published:true,...(!editingQuestionId?{created_by:(await supabase.auth.getUser()).data.user?.id}:{})};
@@ -293,11 +348,13 @@ export default function App(){
    {profile?.role==="admin"&&<button className={page==="admin"?"fp-nav active":"fp-nav"} onClick={()=>go("admin")}><ShieldCheck size={18}/>Admin dashboard</button>}
    <div className="fp-side-bottom"><div className="fp-side-tip"><Target/><b>Keep moving forward</b><p>Consistent practice builds confidence.</p></div><button className="fp-nav" onClick={()=>supabase?.auth.signOut()}><LogOut size={18}/>Sign out</button></div>
   </aside>{mobile&&<button className="fp-scrim" onClick={()=>setMobile(false)}/>}
-  <main className="fp-main"><header className="fp-topbar"><button className="fp-menu" onClick={()=>setMobile(true)}><Menu/></button><div><small>YOUR LEARNING SPACE</small><b>{page==="dashboard"?"Dashboard":page==="study"?"Study centre":page==="quiz"?"Take a Quiz":page==="exam"?"Take UTME Exam":page==="past"?"Question bank":page==="progress"?"My progress":"Admin dashboard"}</b></div><div className="fp-user"><span>{(profile?.full_name||"S")[0].toUpperCase()}</span><div><b>{profile?.full_name||"Student"}</b><small>{profile?.role==="admin"?"Administrator":"UTME Candidate"}</small></div></div></header>
+  <main className="fp-main"><header className="fp-topbar"><button className="fp-menu" onClick={()=>setMobile(true)}><Menu/></button><div><small>YOUR LEARNING SPACE</small><b>{page==="dashboard"?"Dashboard":page==="study"?"Study centre":page==="quiz"?"Take a Quiz":page==="exam"?"Take UTME Exam":page==="challenges"?"Special CBT challenges":page==="challenge-play"?"Special CBT challenge":page==="past"?"Question bank":page==="progress"?"My progress":"Admin dashboard"}</b></div><div className="fp-user"><span>{(profile?.full_name||"S")[0].toUpperCase()}</span><div><b>{profile?.full_name||"Student"}</b><small>{profile?.role==="admin"?"Administrator":"UTME Candidate"}</small></div></div></header>
    <div className="fp-content">
     <div className="fp-offline-tools"><span className={isOnline?"fp-online":"fp-offline"}>{isOnline?"● Online — learning library included with the app":"● Offline — learning library available on this device"}</span><span>Core learning materials are built into this app.</span></div>
     {loading&&<p className="fp-loading">Loading your learning space…</p>}
     {error&&<div className="fp-alert error">{error}<button onClick={()=>setError("")}>×</button></div>}{notice&&<div className="fp-alert success">{notice}<button onClick={()=>setNotice("")}>×</button></div>}
+    {!loading&&page==="challenges"&&<section className="fp-page"><small>GLOBAL COMPETITION</small><h1>Special CBT challenges.</h1><p>Compete with other FuturePath students. Each challenge allows one attempt only.</p>{specialChallenges.filter(c=>c.published).map(ch=>{const now=Date.now(),start=new Date(ch.starts_at).getTime(),end=new Date(ch.ends_at).getTime(),status=now<start?"Upcoming":now>=end?"Closed":"Open";return <article className="fp-admin-panel" key={ch.id}><div className="fp-admin-panel-head"><div><h2>{ch.title}</h2><p>{ch.description}</p></div><strong>{status}</strong></div><p><b>Schedule:</b> {new Date(ch.starts_at).toLocaleString()} – {new Date(ch.ends_at).toLocaleString()}</p><p><b>Format:</b> {ch.question_count} questions · {ch.duration_minutes} minutes · {ch.points_per_question} point(s) per correct answer</p><button className="fp-primary" disabled={status!=="Open"||busy} onClick={()=>startSpecialChallenge(ch)}>{status==="Upcoming"?"Not open yet":status==="Closed"?"Challenge closed":"Join challenge"}</button><button className="fp-secondary" onClick={()=>loadChallengeLeaderboard(ch)}>View leaderboard</button>{challengeLeaderboard.length>0&&activeChallenge?.id===ch.id&&<div className="fp-review-list"><h3>Leaderboard</h3>{challengeLeaderboard.map(row=><p key={row.rank}><b>#{row.rank} {row.student_name}</b> — {row.points_earned} points · {row.score_percent}% · {row.duration_seconds}s</p>)}</div>}</article>})}{!specialChallenges.some(c=>c.published)&&<p className="fp-empty">There are no published challenges at the moment. Check back soon.</p>}</section>}
+    {!loading&&page==="challenge-play"&&<section className="fp-page"><small>SPECIAL CBT CHALLENGE</small><h1>{activeChallenge?.title||"Challenge"}</h1>{challengeResult?<article className="fp-result"><Trophy size={40}/><small>CHALLENGE SUBMITTED</small><h2>{challengeResult.points_earned} points</h2><p>{challengeResult.correct_answers} of {challengeResult.total_questions} correct · {challengeResult.score_percent}%</p><p>Your one attempt has been recorded. Check the leaderboard to see your position.</p><button className="fp-primary" onClick={()=>{setChallengeResult(null);setChallengeQuestions([]);go("challenges")}}>Back to challenges</button></article>:<article className="fp-question-card"><div><b>Question {challengeIndex+1} of {challengeQuestions.length}</b><strong>{String(Math.floor(challengeSecondsLeft/60)).padStart(2,"0")}:{String(challengeSecondsLeft%60).padStart(2,"0")}</strong></div><div className="fp-progress-track"><span style={{width:((challengeIndex+1)/Math.max(1,challengeQuestions.length)*100)+"%"}}/></div><h2>{challengeQuestions[challengeIndex]?.question_text}</h2><div className="fp-options">{(challengeQuestions[challengeIndex]?.options||[]).map((o:string,i:number)=><button key={i} className={challengeAnswers[challengeQuestions[challengeIndex].id]===i?"chosen":""} onClick={()=>setChallengeAnswers(v=>({...v,[challengeQuestions[challengeIndex].id]:i}))}><b>{letter(i)}</b>{o}</button>)}</div><div className="fp-question-actions"><button className="fp-secondary" disabled={!challengeIndex} onClick={()=>setChallengeIndex(i=>i-1)}>Previous</button>{challengeIndex<challengeQuestions.length-1?<button className="fp-primary" onClick={()=>setChallengeIndex(i=>i+1)}>Next question</button>:<button className="fp-primary" disabled={busy} onClick={submitSpecialChallenge}>{busy?"Submitting…":"Submit challenge"}</button>}</div></article>}</section>}
     {!loading&&page==="dashboard"&&<><section className="fp-welcome"><div><small>YOUR FUTURE STARTS HERE</small><h1>Welcome back, {profile?.full_name?.split(" ")[0]||"Student"}.</h1><p>Make every study session count. Your next step starts here.</p></div><GraduationCap size={54}/></section>
      <section className="fp-encouragement"><div><small> A LITTLE REMINDER </small><h2>{dailyEncouragement.quote}</h2><p>{dailyEncouragement.tag} · A new encouragement each day</p></div><span>✦</span></section>
      <section className="fp-hero"><span>YOUR NEXT STEP</span><h2>Prepare with purpose.<br/>Progress with confidence.</h2><p>Practise UTME-style questions, revise key topics and follow your improvement.</p><button onClick={()=>startQuiz()}>Start a quick quiz <ChevronRight size={16}/></button></section>
@@ -311,7 +368,7 @@ export default function App(){
     {!loading&&page==="past"&&<section className="fp-page"><small>UTME QUESTION BANK</small><h1>Practise by subject.</h1><p>Choose any of the 25 UTME subjects and practise the questions currently available in FuturePath. Current question bank: {questionBankCount} questions across {subjects.length} subjects.</p><div className="fp-past-filter"><label>Subject<select value={pastSubject||subjectId} onChange={e=>{setPastSubject(e.target.value);setSubjectId(e.target.value)}}>{subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><button className="fp-primary" onClick={()=>startQuiz("quiz",pastSubject||subjectId)}>Practise questions</button></div><div className="fp-library-note"><BookOpen/><div><b>Question bank status</b><p>The current bank contains original UTME-style practice questions with answers and explanations. These are not historical JAMB past questions. Verified year-labelled JAMB papers will appear separately when authorised source papers are available.</p></div></div></section>}
     {!loading&&page==="progress"&&<section className="fp-page"><small>YOUR PERFORMANCE</small><h1>See how far you've come.</h1><p>Your recorded scores and activity.</p><section className="fp-stat-grid"><article><Trophy/><small>Average score</small><strong>{score(avg)}%</strong></article><article><CheckCircle2/><small>Questions attempted</small><strong>{count}</strong></article><article><Activity/><small>Sessions completed</small><strong>{attempts.length}</strong></article></section><section className="fp-latest"><h2>Score history</h2>{attempts.map(a=><div className="fp-attempt-row" key={a.id}><div><b>{subjectName(a.subject_id)} · {a.mode}</b><small>{new Date(a.started_at).toLocaleString()}</small></div><strong>{score(Number(a.score_percent))}%</strong></div>)}{!attempts.length&&<p className="fp-empty">Complete your first quiz to start seeing your growth.</p>}</section></section>}
     {!loading&&page==="admin"&&<section className="fp-page fp-admin-page"><small>CONTROL CENTRE</small><h1>Admin dashboard.</h1><p>Monitor student activity, learning performance and published content.</p>{profile?.role!=="admin"?<p className="fp-empty">Admin access is restricted. Assign your account the admin role securely in Supabase first.</p>:<>
-      <div className="fp-admin-nav">{([["overview","Overview"],["students","Student activity"],["performance","Performance"],["questions","Question management"],["question","Add manually"],["content","Study content"]] as const).map(([id,label])=><button key={id} className={adminTab===id?"selected":""} onClick={()=>{if(id==="question"){setEditingQuestionId(null);setQForm({subject_id:"",question_text:"",a:"",b:"",c:"",d:"",correct_option:"0",explanation:"",exam_type:"UTME",exam_year:""})}setAdminTab(id)}}>{label}</button>)}</div>
+      <div className="fp-admin-nav">{([["overview","Overview"],["students","Student activity"],["performance","Performance"],["questions","Question management"],["question","Add manually"],["content","Study content"],["challenges","Special CBT challenge"]] as const).map(([id,label])=><button key={id} className={adminTab===id?"selected":""} onClick={()=>{if(id==="question"){setEditingQuestionId(null);setQForm({subject_id:"",question_text:"",a:"",b:"",c:"",d:"",correct_option:"0",explanation:"",exam_type:"UTME",exam_year:""})}setAdminTab(id)}}>{label}</button>)}</div>
       {adminTab==="overview"&&<><section className="fp-stat-grid fp-admin-stats"><article><GraduationCap/><small>Registered students</small><strong>{adminStudents.filter(s=>s.role==="student").length}</strong><em>Student accounts</em></article><article><Activity/><small>Practice attempts</small><strong>{adminAttempts.length}</strong><em>Recorded submissions</em></article><article><Brain/><small>Published questions</small><strong>{adminQuestions.filter(q=>q.published).length}</strong><em>{adminQuestions.length} total in management</em></article><article><BookOpen/><small>Published study notes</small><strong>{adminNotes.filter(n=>n.published).length}</strong><em>{adminNotes.length} notes total</em></article></section>
        <div className="fp-admin-toolbar"><button className="fp-secondary" onClick={()=>refreshAdminData().then(()=>setNotice("Dashboard data refreshed.")).catch(e=>setError(e.message||"Could not refresh admin data."))}>Refresh dashboard data</button></div><div className="fp-admin-overview-grid"><article className="fp-admin-panel"><h2>Recent student activity</h2>{adminAttempts.slice(0,7).map(a=><div className="fp-admin-row" key={a.id}><div><b>{adminStudents.find(s=>s.id===a.user_id)?.full_name||"Student account"}</b><small>{subjectName(a.subject_id)} · {a.mode} · {new Date(a.submitted_at||a.started_at).toLocaleString()}</small></div><strong>{score(Number(a.score_percent))}%</strong></div>)}{!adminAttempts.length&&<p className="fp-empty">Student practice submissions will appear here.</p>}</article>
        <article className="fp-admin-panel"><h2>Question bank by subject</h2>{subjects.map(s=>{const n=adminQuestions.filter(q=>q.subject_id===s.id&&q.published).length;return <div className="fp-admin-subject" key={s.id}><span>{s.name}</span><b>{n}</b></div>})}</article></div>
