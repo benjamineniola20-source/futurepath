@@ -138,8 +138,8 @@ export default function App(){
   try{
    const fresh=await syncOfflineContent();
    setSubjects(fresh.subjects);setTopics(fresh.topics);setNotes(fresh.notes);setQuestionBankCount(fresh.questions.length);setOfflineLastSync(fresh.downloadedAt||new Date().toISOString());
-   await syncPendingOfflineAttempts();
-   setNotice(`Offline library updated: ${fresh.subjects.length} subjects, ${fresh.notes.length} study notes and ${fresh.questions.length} questions are saved on this device.`);
+   const syncedAttempts=await syncPendingOfflineAttempts();
+   setNotice(`Offline library updated: ${fresh.subjects.length} subjects, ${fresh.notes.length} study notes and ${fresh.questions.length} questions saved. ${syncedAttempts} pending practice session(s) synced.`);
   }catch(e){setError(e instanceof Error?e.message:"Could not refresh the offline learning library.");}
   finally{setBusy(false);}
  }
@@ -253,21 +253,6 @@ export default function App(){
   const {error:e}=await supabase.from("announcements").update({published:!a.published}).eq("id",a.id);
   if(e)setError(e.message);else{setNotice(a.published?"Announcement unpublished.":"Announcement published.");await refreshAdminData();}
  }
- useEffect(()=>{
-  const handleOffline=()=>setIsOnline(false);
-  const handleOnline=async()=>{
-   setIsOnline(true);
-   if(!supabase)return;
-   try{
-    const synced=await syncPendingOfflineAttempts();
-    if(synced>0)setNotice(`${synced} offline practice session(s) synced successfully.`);
-    await refresh();
-   }catch(e){setNotice("You are back online. Some saved practice sessions will retry syncing shortly.");}
-  };
-  window.addEventListener("offline",handleOffline);
-  window.addEventListener("online",handleOnline);
-  return()=>{window.removeEventListener("offline",handleOffline);window.removeEventListener("online",handleOnline)};
- },[]);
  useEffect(()=>{
   if(typeof window==="undefined")return;
   localStorage.setItem("fp-reminder-enabled",String(reminderEnabled));
