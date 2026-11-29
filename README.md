@@ -31,7 +31,7 @@ FuturePath is being built as an offline-first application with one shared React 
 - Admin-only content publishing for questions and study notes.
 - Row Level Security on the learning and student data tables.
 
-The current database currently has five published starter notes and five original demonstration questions. The new 25-subject curriculum contains 288 topic records in total, including the original starter topics. Full explanatory lesson notes and verified past-question papers still need to be added topic by topic. These are **not** official JAMB past questions. The archive will be expanded using verified, licensed or user-provided source material, with the correct year and source label. Do not copy entire third-party question banks into FuturePath without permission from the rights holder.
+The live database contains five published starter notes, 125 published original practice questions across all 25 subjects, and 16 unpublished draft questions inspired by the uploaded subject collections. Drafts are not served to students until an administrator reviews and publishes them. The new 25-subject curriculum contains 288 topic records in total, including the original starter topics. Full explanatory lesson notes and verified past-question papers still need to be added topic by topic. These are **not** official JAMB past questions. The archive will be expanded using verified, licensed or user-provided source material, with the correct year and source label. Do not copy entire third-party question banks into FuturePath without permission from the rights holder.
 
 ## Run locally
 
