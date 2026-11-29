@@ -371,6 +371,7 @@ export default function App(){
   if(c.error)throw c.error;if(a.error)throw a.error;setSpecialChallenges(c.data||[]);setChallengeAttemptedIds((a.data||[]).map(x=>x.challenge_id));
  }
  useEffect(()=>{if(page==="challenges"||page==="notifications")loadSpecialChallenges().catch(e=>setError(e.message||"Could not load challenges."))},[page]);
+ useEffect(()=>{if(page==="news"&&supabase){supabase.from("announcements").select("id,title,message,category,image_path,published,created_at").eq("published",true).order("created_at",{ascending:false}).limit(100).then(({data,error})=>{if(error)setError(error.message);else setAnnouncements((data||[]) as Announcement[])})}},[page]);
  async function saveSpecialChallenge(e:FormEvent){
   e.preventDefault();if(!supabase)return;
   const starts=new Date(challengeForm.starts_at),ends=new Date(challengeForm.ends_at);
