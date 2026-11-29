@@ -76,7 +76,7 @@ async function allValues<T>(storeName: string): Promise<T[]> {
 
 export async function getOfflineSnapshot(): Promise<OfflineSnapshot> {
   const cached = await readValue<OfflineSnapshot>(CONTENT_STORE, "snapshot");
-  if (cached?.packVersion === bundledPack.pack_version && cached?.subjects?.length && cached?.questions?.length) return cached;
+  if (cached?.packVersion === bundledPack.pack_version && cached?.subjects?.length && Array.isArray(cached?.questions)) return cached;
 
   // Seed IndexedDB from the bundled question pack on a fresh install.
   const snapshot: OfflineSnapshot = {
