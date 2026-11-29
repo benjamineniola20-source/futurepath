@@ -430,8 +430,6 @@ export default function App(){
   tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);
  },[page,challengeAttemptId,challengeDeadline,challengeResult,challengeAnswers,busy]);
   async function saveSubject(e:FormEvent){
-
- async function saveQuestion(e:FormEvent){
   e.preventDefault();if(!supabase)return;setBusy(true);setError("");
   const slug=subjectForm.name.trim().toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const payload={name:subjectForm.name.trim(),slug,description:subjectForm.description.trim()};
@@ -457,8 +455,8 @@ export default function App(){
   const {error:e}=await supabase.from("topics").delete().eq("id",topic.id);
   if(e)setError(e.message);else{setNotice("Topic deleted.");await refresh();await refreshAdminData()}
  }
- 
-  e.preventDefault();if(!supabase)return;setBusy(true);
+ async function saveQuestion(e:FormEvent){
+  e.preventDefault();if(!supabase)return;setBusy(true);setError("");
   const payload={subject_id:qForm.subject_id,question_text:qForm.question_text,options:[qForm.a,qForm.b,qForm.c,qForm.d],correct_option:Number(qForm.correct_option),explanation:qForm.explanation,exam_type:qForm.exam_type,exam_year:qForm.exam_year?Number(qForm.exam_year):null,source_label:"Admin supplied material",published:true,...(!editingQuestionId?{created_by:(await supabase.auth.getUser()).data.user?.id}:{})};
   const response=editingQuestionId?await supabase.from("questions").update(payload).eq("id",editingQuestionId):await supabase.from("questions").insert(payload);
   if(response.error)setError(response.error.message);else{setNotice(editingQuestionId?"Question updated and published.":"Question published.");setEditingQuestionId(null);setQForm({...qForm,question_text:"",a:"",b:"",c:"",d:"",explanation:""});await refreshAdminData()}setBusy(false);
