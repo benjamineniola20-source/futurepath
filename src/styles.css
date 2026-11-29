@@ -415,3 +415,73 @@
 .fp-dark .fp-question-admin-filters input,.fp-dark .fp-question-admin-filters select,.fp-dark .fp-admin-question-card{background:#17263a;border-color:#304158;color:#e4edf7}
 .fp-dark .fp-admin-question-card summary b,.fp-dark .fp-admin-question-body{color:#e4edf7}
 @media(max-width:650px){.fp-question-admin-filters{grid-template-columns:1fr}.fp-admin-question-card summary{align-items:flex-start}.fp-question-expand{font-size:9px}}
+
+
+/* FuturePath student comfort polish — calm, welcoming and accessible */
+.fp-welcome{
+ position:relative;isolation:isolate;overflow:hidden;gap:18px;
+ padding:23px 24px;margin:0 0 17px;border:1px solid #dce9f6;
+ border-radius:18px;background:linear-gradient(118deg,#f1f7ff 0%,#f8fbff 58%,#eef8f5 100%);
+}
+.fp-welcome:after{
+ content:"";position:absolute;z-index:-1;width:190px;height:190px;right:26px;top:-105px;
+ border:24px solid #dceafa;border-radius:50%;opacity:.65;
+}
+.fp-welcome>div{max-width:560px}
+.fp-welcome h1{font-size:clamp(23px,4vw,30px);line-height:1.18}
+.fp-welcome p{max-width:440px;font-size:13px;color:#657d96}
+.fp-welcome>svg{width:48px;height:48px;flex-shrink:0;color:#4d86ba;opacity:.9}
+.fp-dashboard-actions button{
+ min-height:112px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+ box-shadow:0 2px 8px #1b38500a;
+}
+.fp-dashboard-actions button:hover{
+ transform:translateY(-2px);border-color:#b8d2eb;box-shadow:0 8px 22px #1b385012;
+}
+.fp-dashboard-actions button:active{transform:translateY(0)}
+.fp-dashboard-actions button svg{width:22px;height:22px;padding:2px;box-sizing:content-box}
+.fp-encouragement{
+ background:linear-gradient(110deg,#f1f7ff 0%,#fbfdff 65%,#f3faf7 100%);
+ border-color:#e0eaf4;padding:20px 23px;border-radius:15px;
+}
+.fp-encouragement h2{font-size:15px;line-height:1.65}
+.fp-stat-grid article,.fp-student-insight,.fp-insight-grid article,.fp-admission-goal{
+ box-shadow:0 2px 10px #1b385008;
+}
+.fp-stat-grid article{border-radius:13px}
+.fp-student-insight{border-radius:15px}
+.fp-section-head{gap:12px}
+.fp-section-head h2,.fp-latest h2{line-height:1.35}
+.fp-empty{line-height:1.7}
+.fp-page p,.fp-note-reader>p,.fp-note-content p{line-height:1.8}
+.fp-page button,.fp-dashboard-actions button,.fp-hero button{cursor:pointer}
+.fp-content button:focus-visible,.fp-content a:focus-visible,.fp-content input:focus-visible,
+.fp-content select:focus-visible,.fp-content textarea:focus-visible{
+ outline:3px solid #83b8e8;outline-offset:3px;
+}
+.fp-dark .fp-welcome{
+ background:linear-gradient(118deg,#1b3048 0%,#1a2c41 60%,#1a3736 100%);
+ border-color:#30475f;
+}
+.fp-dark .fp-welcome h1{color:#edf5ff}
+.fp-dark .fp-welcome p{color:#b6c7d9}
+.fp-dark .fp-welcome>svg{color:#9ac7ed}
+.fp-dark .fp-welcome:after{border-color:#294766}
+.fp-dark .fp-encouragement{
+ background:linear-gradient(110deg,#1b3048,#1b2d40 65%,#1b3736);
+ border-color:#30475f;
+}
+.fp-dark .fp-encouragement h2{color:#dcecff}
+.fp-dark .fp-stat-grid article,.fp-dark .fp-student-insight,.fp-dark .fp-insight-grid article{
+ box-shadow:none;
+}
+@media(max-width:650px){
+ .fp-welcome{padding:18px 17px;border-radius:15px}
+ .fp-welcome>svg{width:37px;height:37px}
+ .fp-dashboard-actions button{min-height:105px}
+ .fp-encouragement{padding:16px 17px}
+}
+@media(prefers-reduced-motion:reduce){
+ .fp-dashboard-actions button{transition:none}
+ .fp-dashboard-actions button:hover{transform:none}
+}
