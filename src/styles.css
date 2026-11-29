@@ -244,3 +244,47 @@
 .fp-dark .fp-news-list h2,.fp-dark .fp-discussion-list h3{color:#e4edf7}
 .fp-dark .fp-note-content{border-color:#304158}
 @media(max-width:650px){.fp-resource-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-settings-option{align-items:flex-start}.fp-settings-time{align-items:flex-start;flex-direction:column}.fp-settings-time input{width:100%}}
+
+
+/* Mobile-first bottom navigation */
+.fp-bottom-nav{display:none}
+.fp-resource-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fp-news-filter-row{display:flex;gap:7px;overflow-x:auto;padding:5px 0 14px;scrollbar-width:none}
+.fp-news-filter-row button{flex:0 0 auto;border:1px solid var(--fp-border,#e2eaf3);background:var(--fp-card,#fff);color:var(--fp-muted,#718197);border-radius:18px;padding:8px 13px;font-size:10px;font-weight:700}
+.fp-news-filter-row button.selected{background:#eaf3fd;border-color:#b9d3ee;color:#245d98}
+.fp-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.fp-personal-grid button{display:grid;justify-items:start;gap:8px;padding:17px;border:1px solid var(--fp-border,#e4eaf2);border-radius:13px;background:var(--fp-card,#fff);color:var(--fp-primary,#397dbb);text-align:left}
+.fp-personal-grid b{font-size:12px;color:var(--fp-text,#30435e)}
+.fp-personal-grid small{font-size:10px;color:var(--fp-muted,#8794a5);line-height:1.5}
+.fp-calendar-list{display:grid;gap:9px;margin-top:17px}
+.fp-calendar-list article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid var(--fp-border,#e4eaf2);border-radius:11px;background:var(--fp-card,#fff)}
+.fp-calendar-list article>label{display:flex;align-items:center;gap:11px;flex:1}
+.fp-calendar-list article>label span{display:grid;gap:4px}
+.fp-calendar-list article b{font-size:12px;color:var(--fp-text,#30435e)}
+.fp-calendar-list article small{font-size:10px;color:var(--fp-muted,#8794a5)}
+.fp-calendar-list article>button{border:0;background:transparent;color:#9aa6b5;padding:7px}
+.fp-calendar-list article.done b{text-decoration:line-through;color:#8c9aaa}
+.fp-notification-list{display:grid;gap:10px}
+.fp-notification-list article{display:flex;align-items:flex-start;gap:12px;padding:15px;border:1px solid var(--fp-border,#e4eaf2);border-radius:12px;background:var(--fp-card,#fff)}
+.fp-notification-list article>span{width:35px;height:35px;display:grid;place-items:center;flex-shrink:0;border-radius:10px;background:#edf4fc;color:#397dbb}
+.fp-notification-list article>div{flex:1;display:grid;gap:5px}
+.fp-notification-list article small{font-size:9px;color:var(--fp-muted,#8794a5)}
+.fp-notification-list article b{font-size:12px;color:var(--fp-text,#30435e)}
+.fp-notification-list article p{font-size:11px;color:var(--fp-muted,#718197);line-height:1.5;margin:0}
+.fp-notification-list article>button{border:0;background:transparent;color:var(--fp-primary,#397dbb);font-size:10px;font-weight:700}
+.fp-dark .fp-personal-grid button,.fp-dark .fp-calendar-list article,.fp-dark .fp-notification-list article{background:#17263a;border-color:#304158}
+.fp-dark .fp-personal-grid b,.fp-dark .fp-calendar-list article b,.fp-dark .fp-notification-list article b{color:#e4edf7}
+.fp-dark .fp-news-filter-row button{background:#17263a;border-color:#304158;color:#c4d0df}
+.fp-dark .fp-news-filter-row button.selected{background:#203a57;color:#c6e2ff}
+@media(max-width:650px){
+ .fp-bottom-nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:67px;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);border-top:1px solid #e5ebf2;box-shadow:0 -5px 22px #102b550c;backdrop-filter:blur(14px)}
+ .fp-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;color:#98a3b1;font-size:9px;font-weight:650;min-width:0}
+ .fp-bottom-nav button svg{width:19px;height:19px;stroke-width:2}
+ .fp-bottom-nav button.active{color:#225e9a}
+ .fp-bottom-nav button.active svg{stroke-width:2.5}
+ .fp-content{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+ .fp-sidebar{padding-bottom:90px}
+ .fp-dark .fp-bottom-nav{background:rgba(16,28,43,.97);border-color:#304158}
+ .fp-dark .fp-bottom-nav button{color:#9cabc0}
+ .fp-dark .fp-bottom-nav button.active{color:#9acbff}
+}
