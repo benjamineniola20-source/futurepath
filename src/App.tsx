@@ -121,6 +121,7 @@ export default function App(){
     if(!exam)return;
     setQuestions(exam.questions);setAnswers(exam.answers||{});setFlagged(exam.flagged||{});setIndex(exam.index||0);
     setQuizMode(exam.mode);setSubjectId(exam.subjectId);setExamStartedAt(exam.startedAt);setExamDeadline(exam.deadline);setIsFullExam(Boolean(exam.isFullExam));
+    if(exam.isFullExam&&exam.deadline&&exam.startedAt)setFullExamDurationMinutes(Math.max(5,Math.min(240,Math.round((exam.deadline-exam.startedAt)/60000))));
     setStarted(true);setPage("quiz");
    }).catch(()=>{});
  },[]);
