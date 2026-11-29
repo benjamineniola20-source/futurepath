@@ -321,3 +321,13 @@
 .fp-dark .fp-simulator-cards b{color:#e4edf7}
 @media(max-width:800px){.fp-simulator-cards{grid-template-columns:1fr}}
 @media(max-width:650px){.fp-weekly-chart{height:145px;gap:7px}.fp-onboarding-card{padding:24px 20px}.fp-personal-grid{gap:8px}.fp-personal-grid button{padding:13px}}
+
+
+.fp-dashboard-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:16px 0 24px}
+.fp-dashboard-actions button{display:grid;justify-items:start;gap:7px;padding:15px;border:1px solid var(--fp-border,#e4eaf2);border-radius:12px;background:var(--fp-card,#fff);color:var(--fp-primary,#397dbb);text-align:left}
+.fp-dashboard-actions button svg{width:19px;height:19px}
+.fp-dashboard-actions b{font-size:11px;color:var(--fp-text,#30435e)}
+.fp-dashboard-actions small{font-size:9px;line-height:1.45;color:var(--fp-muted,#8794a5)}
+.fp-dark .fp-dashboard-actions button{background:#17263a;border-color:#304158}
+.fp-dark .fp-dashboard-actions b{color:#e4edf7}
+@media(max-width:650px){.fp-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fp-dashboard-actions button{padding:13px}}
