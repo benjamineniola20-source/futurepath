@@ -485,3 +485,43 @@
  .fp-dashboard-actions button{transition:none}
  .fp-dashboard-actions button:hover{transform:none}
 }
+
+
+/* Admin workspace: readable controls and a mobile-friendly navigation layout */
+.fp-admin-page>h1{margin-bottom:8px}
+.fp-admin-page>p{max-width:760px;line-height:1.7}
+.fp-admin-nav{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+ gap:9px;margin:20px 0;padding:0 0 16px;border-bottom:1px solid #e7edf4;
+}
+.fp-admin-nav button{
+ min-height:44px;padding:10px 12px;border-radius:10px;
+ font-size:12px;line-height:1.35;text-align:center;
+}
+.fp-admin-nav button.selected{font-weight:800;box-shadow:inset 0 0 0 1px #c5dbee}
+.fp-admin-panel{border-radius:14px;padding:20px}
+.fp-admin-panel h2,.fp-admin-panel-head h2{font-size:16px}
+.fp-admin-panel p{font-size:13px;line-height:1.7}
+.fp-admin-row b,.fp-admin-subject,.fp-manage-row>div:first-child b{font-size:12px}
+.fp-admin-row small,.fp-manage-row small{font-size:11px;line-height:1.55}
+.fp-admin-manage-row button,.fp-manage-row button{font-size:11px;min-height:36px;padding:8px 11px}
+.fp-admin-form label{font-size:12px;gap:7px}
+.fp-admin-form input,.fp-admin-form select,.fp-admin-form textarea{min-height:43px;font-size:14px}
+.fp-offline-status{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+ padding:10px 14px;margin:0 0 16px;background:#f3f8fd;
+ border:1px solid #e1ebf5;border-radius:12px;
+}
+.fp-offline-status>span:first-child{font-size:12px;font-weight:750}
+.fp-offline-status>span:last-child{font-size:11px;color:#71849a}
+.fp-dark .fp-offline-status{background:#1a2d42;border-color:#30475f}
+.fp-dark .fp-offline-status>span:last-child{color:#b4c4d6}
+@media(max-width:680px){
+ .fp-admin-nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .fp-admin-nav button{font-size:11px;min-height:48px;padding:9px 8px}
+ .fp-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-admin-overview-grid{grid-template-columns:minmax(0,1fr)}
+ .fp-admin-panel{padding:15px}
+ .fp-admin-toolbar{flex-wrap:wrap}
+ .fp-offline-status{align-items:flex-start;flex-direction:column}
+}
