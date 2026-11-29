@@ -350,7 +350,7 @@ export default function App(){
   checkReminder();
   const timer=window.setInterval(checkReminder,30000);
   return ()=>window.clearInterval(timer);
- },[reminderEnabled,reminderTime]);
+ },[reminderEnabled,reminderTime,notificationsEnabled]);
  async function enableStudyReminder(){
   if(!("Notification" in window)){setNotice("Daily reminder is saved. Keep FuturePath open to receive the in-app reminder.");setReminderEnabled(true);return;}
   const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
