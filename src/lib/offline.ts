@@ -87,9 +87,9 @@ export async function getOfflineSnapshot(): Promise<OfflineSnapshot> {
     downloadedAt: bundledPack.exported_at || null,
     packVersion: bundledPack.pack_version || 1,
   };
-  if (snapshot.subjects.length && snapshot.questions.length) {
-    await writeValue(CONTENT_STORE, snapshot, "snapshot");
-  }
+  // Always replace stale cached content with the current bundled pack,
+  // including an intentionally empty question bank during a verified rebuild.
+  await writeValue(CONTENT_STORE, snapshot, "snapshot");
   return snapshot;
 }
 
