@@ -126,7 +126,7 @@ export default function AuthGate({ children }: Props) {
     return <div className="authenticated-app">
       <div className="account-strip">
         <span>{session ? "Signed in as" : "Offline access for"} <strong>{session?.user.email || offlineAccount?.email}</strong></span>
-        <button onClick={async () => { await clearOfflineAccount(); setOfflineAccount(null); await supabase?.auth.signOut(); }}>Sign out</button>
+        {offlineAccount?.id !== "offline-guest" && <button onClick={async () => { await clearOfflineAccount(); setOfflineAccount(null); await supabase?.auth.signOut(); }}>Sign out</button>}
       </div>
       {children}
     </div>;
