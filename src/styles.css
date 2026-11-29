@@ -288,3 +288,36 @@
  .fp-dark .fp-bottom-nav button{color:#9cabc0}
  .fp-dark .fp-bottom-nav button.active{color:#9acbff}
 }
+
+
+.fp-simulator-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.fp-simulator-cards button{display:grid;justify-items:start;gap:9px;text-align:left;padding:18px;border:1px solid var(--fp-border,#e4eaf2);border-radius:13px;background:var(--fp-card,#fff);color:var(--fp-primary,#397dbb)}
+.fp-simulator-cards b{font-size:12px;color:var(--fp-text,#30435e)}
+.fp-simulator-cards small{font-size:10px;line-height:1.5;color:var(--fp-muted,#8794a5)}
+.fp-weekly-chart{height:170px;display:flex;align-items:flex-end;gap:12px;padding:16px 8px 4px;border-bottom:1px solid var(--fp-border,#e4eaf2)}
+.fp-weekly-chart>div{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:0}
+.fp-weekly-chart>div>span{width:min(32px,75%);min-height:5px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#73b4ed,#316fae)}
+.fp-weekly-chart small{font-size:9px;color:var(--fp-muted,#8794a5)}
+.fp-achievements{margin:18px 0;padding:16px;border-radius:12px;background:var(--fp-card,#fff);border:1px solid var(--fp-border,#e4eaf2)}
+.fp-achievements h2{font-size:13px;margin:0 0 12px;color:var(--fp-text,#30435e)}
+.fp-achievements>div{display:flex;gap:8px;flex-wrap:wrap}
+.fp-achievements span{display:inline-flex;align-items:center;gap:6px;border-radius:18px;background:#edf5fd;color:#2c689e;padding:8px 11px;font-size:10px;font-weight:700}
+.fp-achievements span svg{width:14px;height:14px}
+.fp-onboarding-scrim{position:fixed;inset:0;z-index:60;background:#10243d9c;display:grid;place-items:center;padding:20px}
+.fp-onboarding-card{width:min(100%,410px);padding:28px;border-radius:20px;background:#fff;color:#263c56;box-shadow:0 24px 80px #07172b50;text-align:center}
+.fp-onboarding-mark{width:58px;height:58px;border-radius:18px;background:#edf5fd;color:#2f70ac;display:grid;place-items:center;margin:0 auto 17px}
+.fp-onboarding-card>small{font-size:9px;letter-spacing:1.5px;color:#4385bd;font-weight:800}
+.fp-onboarding-card h2{font:800 22px/1.25 Manrope,sans-serif;margin:10px 0}
+.fp-onboarding-card p{font-size:12px;line-height:1.65;color:#8290a2}
+.fp-onboarding-steps{display:flex;justify-content:center;gap:12px;margin:20px 0}
+.fp-onboarding-steps span{display:grid;justify-items:center;gap:5px;color:#52769a;font-size:10px;font-weight:700}
+.fp-onboarding-steps svg{width:19px;height:19px}
+.fp-onboarding-card .fp-primary{width:100%}
+.fp-onboarding-skip{border:0;background:transparent;color:#8996a6;font-size:10px;padding:13px}
+.fp-dark .fp-achievements{background:#17263a;border-color:#304158}
+.fp-dark .fp-achievements h2{color:#e4edf7}
+.fp-dark .fp-achievements span{background:#203a57;color:#c6e2ff}
+.fp-dark .fp-simulator-cards button{background:#17263a;border-color:#304158}
+.fp-dark .fp-simulator-cards b{color:#e4edf7}
+@media(max-width:800px){.fp-simulator-cards{grid-template-columns:1fr}}
+@media(max-width:650px){.fp-weekly-chart{height:145px;gap:7px}.fp-onboarding-card{padding:24px 20px}.fp-personal-grid{gap:8px}.fp-personal-grid button{padding:13px}}
