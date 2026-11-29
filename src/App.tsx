@@ -369,7 +369,7 @@ export default function App(){
   const [c,a]=await Promise.all([supabase.from("special_challenges").select("*").eq("published",true).order("starts_at",{ascending:true}),supabase.from("special_challenge_attempts").select("challenge_id").eq("user_id",(await supabase.auth.getUser()).data.user?.id||"")]);
   if(c.error)throw c.error;if(a.error)throw a.error;setSpecialChallenges(c.data||[]);setChallengeAttemptedIds((a.data||[]).map(x=>x.challenge_id));
  }
- useEffect(()=>{if(page==="challenges")loadSpecialChallenges().catch(e=>setError(e.message||"Could not load challenges."))},[page]);
+ useEffect(()=>{if(page==="challenges"||page==="notifications")loadSpecialChallenges().catch(e=>setError(e.message||"Could not load challenges."))},[page]);
  async function saveSpecialChallenge(e:FormEvent){
   e.preventDefault();if(!supabase)return;
   const starts=new Date(challengeForm.starts_at),ends=new Date(challengeForm.ends_at);
