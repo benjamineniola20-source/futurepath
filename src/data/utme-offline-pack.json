@@ -2501,8 +2501,8 @@
     }
   ],
   "questions": [],
-  "description": "FuturePath offline-first starter pack. Verified JAMB questions will be added after source extraction and answer review. No placeholder questions are included.",
-  "exported_at": "2026-11-15T23:17:27.542Z",
+  "description": "FuturePath offline content shell. Question bank intentionally cleared for a clean, verified re-import. Add only original or properly licensed questions.",
+  "exported_at": "2026-11-29T11:33:59.784Z",
   "format_version": 1,
   "pack_version": 5
 }
