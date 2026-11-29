@@ -429,8 +429,9 @@ export default function App(){
   const tick=()=>{const left=Math.max(0,Math.ceil((challengeDeadline-Date.now())/1000));setChallengeSecondsLeft(left);if(left===0)submitSpecialChallenge()};
   tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);
  },[page,challengeAttemptId,challengeDeadline,challengeResult,challengeAnswers,busy]);
+  async function saveSubject(e:FormEvent){
+
  async function saveQuestion(e:FormEvent){
- async function saveSubject(e:FormEvent){
   e.preventDefault();if(!supabase)return;setBusy(true);setError("");
   const slug=subjectForm.name.trim().toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
   const payload={name:subjectForm.name.trim(),slug,description:subjectForm.description.trim()};
