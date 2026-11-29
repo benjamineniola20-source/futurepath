@@ -28,14 +28,6 @@ const score=(n:number)=>Number(n||0).toFixed(1);
 
 function OfflineCalculator(){
  const [display,setDisplay]=useState("0"),[stored,setStored]=useState<string|null>(null),[operator,setOperator]=useState<string|null>(null),[fresh,setFresh]=useState(false);
- const parse=(raw:string):number=>{
-  const tokens=raw.match(/\\d*\\.?\\d+|[+*/-]/g)||[];
-  let pos=0;
-  const factor=():number=>{if(tokens[pos]==="-"){pos++;return -factor()}if(tokens[pos]==="+"){pos++;return factor()}const t=tokens[pos++];if(!t||!/^\\d*\\.?\\d+$/.test(t))throw new Error("Invalid");return Number(t)};
-  const term=():number=>{let v=factor();while(tokens[pos]==="*"||tokens[pos]==="/"){const op=tokens[pos++],n=factor();v=op==="*"?v*n:v/n}return v};
-  const expr=():number=>{let v=term();while(tokens[pos]==="+"||tokens[pos]==="-"){const op=tokens[pos++],n=term();v=op==="+"?v+n:v-n}return v};
-  const value=expr();if(pos!==tokens.length||!Number.isFinite(value))throw new Error("Invalid");return value;
- };
  const append=(key:string)=>{if(key==="AC"){setDisplay("0");setStored(null);setOperator(null);setFresh(false);return}
   if(key==="⌫"){setDisplay(v=>v.length<=1||v==="Error"?"0":v.slice(0,-1));return}
   if(key==="."){setDisplay(v=>fresh?"0.":v.includes(".")?"":v+".");setFresh(false);return}
@@ -45,7 +37,7 @@ function OfflineCalculator(){
   if(key==="±"){setDisplay(String(-Number(display)));return}
   setDisplay(v=>fresh||v==="0"||v==="Error"?key:v.length<16?v+key:v);setFresh(false);
  };
- const calculate=()=>{if(stored===null||!operator)return Number(display);const a=Number(stored),b=Number(display);if(operator==="+")return a+b;if(operator==="−")return a-b;if(operator==="×")return a*b;if(operator==="÷")return a/b;return b};
+ const calculate=()=>{if(stored===null||!operator)return Number(display);const a=Number(stored),b=Number(display);const value=operator==="+"?a+b:operator==="−"?a-b:operator==="×"?a*b:operator==="÷"?a/b:b;if(!Number.isFinite(value))throw new Error("Invalid calculation");return value};
  const keys=["AC","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","±","0",".","="];
  return <section className="fp-page fp-calculator-page"><small>STUDY TOOL · WORKS OFFLINE</small><h1>Calculator</h1><p>A simple calculator that stays available without an internet connection.</p><div className="fp-calculator"><div className="fp-calculator-screen"><span>{stored!==null&&operator?stored+" "+operator:"Ready"}</span><output aria-live="polite">{display}</output></div><div className="fp-calculator-keys">{keys.map(key=><button key={key} className={key==="="? "equals": ["÷","×","−","+","%"].includes(key)?"operator": ["AC","⌫","±"].includes(key)?"utility":""} onClick={()=>append(key)}>{key}</button>)}</div><p className="fp-calculator-foot">Calculations happen on this device. No account or data connection required.</p></div></section>;
 }
