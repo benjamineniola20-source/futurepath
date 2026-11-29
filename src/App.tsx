@@ -456,6 +456,7 @@ export default function App(){
     options:Array.isArray(r.options)?r.options:[r.a,r.b,r.c,r.d],
     correct_option:typeof r.correct_option==="number"?r.correct_option:"ABCD".indexOf(String(r.correct_option||r.answer||r.correct_answer||"").trim().toUpperCase()),
     explanation:String(r.explanation||""),
+    exam_type:["UTME","POST_UTME","PRACTICE"].includes(String(r.exam_type||"").toUpperCase())?String(r.exam_type).toUpperCase():"UTME",
     exam_year:r.exam_year?Number(r.exam_year):(Number(importYear)||null)
    }));
   }
@@ -480,7 +481,7 @@ export default function App(){
    const rows=parsed.map((q:any)=>({
     subject_id:importSubjectId,question_text:q.question_text,options:q.options,
     correct_option:q.correct_option,explanation:q.explanation||'',
-    exam_type:'PRACTICE',exam_year:q.exam_year||null,
+    exam_type:['UTME','POST_UTME','PRACTICE'].includes(q.exam_type)?q.exam_type:(importSource.toLowerCase().includes('jamb')?'UTME':'PRACTICE'),exam_year:q.exam_year||null,
     source_label:importSource,published:true,created_by:createdBy
    }));
    const invalid=rows.findIndex((q:any)=>!q.question_text||!Array.isArray(q.options)||q.options.length!==4||q.options.some((o:any)=>!String(o||"").trim())||![0,1,2,3].includes(q.correct_option));
