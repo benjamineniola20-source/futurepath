@@ -32,10 +32,10 @@ export default function AuthGate({ children }: Props) {
           const account = { id: data.session.user.id, email: data.session.user.email || "", full_name: String(data.session.user.user_metadata?.full_name || "") };
           setOfflineAccount(account); await saveOfflineAccount(account);
         } else if (!navigator.onLine) {
-          setOfflineAccount(await getOfflineAccount());
+          setOfflineAccount((await getOfflineAccount()) || { id: "offline-guest", email: "Offline guest", full_name: "Guest learner" });
         }
       } catch {
-        if (active) setOfflineAccount(await getOfflineAccount());
+        if (active) setOfflineAccount((await getOfflineAccount()) || { id: "offline-guest", email: "Offline guest", full_name: "Guest learner" });
       } finally {
         if (active) setCheckingSession(false);
       }
@@ -54,7 +54,7 @@ export default function AuthGate({ children }: Props) {
       setCheckingSession(false);
     });
     const offline = () => {
-      if (!session) getOfflineAccount().then(setOfflineAccount).catch(() => {});
+      if (!session) getOfflineAccount().then(account => setOfflineAccount(account || { id: "offline-guest", email: "Offline guest", full_name: "Guest learner" })).catch(() => setOfflineAccount({ id: "offline-guest", email: "Offline guest", full_name: "Guest learner" }));
     };
     window.addEventListener("offline", offline);
     return () => { active = false; window.removeEventListener("offline", offline); data.subscription.unsubscribe(); };
