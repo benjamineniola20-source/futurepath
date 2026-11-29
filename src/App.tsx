@@ -490,7 +490,7 @@ export default function App(){
   const {error:e1}=await supabase.from("study_notes").insert({...nForm,published:true,created_by:(await supabase.auth.getUser()).data.user?.id});
   if(e1)setError(e1.message);else{setNotice("Study note published.");setNForm({...nForm,title:"",summary:"",content:""});await refresh();await refreshAdminData()}setBusy(false);
  }
- const publishedBankQuestions=bankQuestions.filter(q=>q.published!==false);
+ const publishedBankQuestions=bankQuestions;
  const subjectBankCount=(sid:string,examType?:"UTME"|"POST_UTME"|"PRACTICE")=>publishedBankQuestions.filter(q=>q.subject_id===sid&&(!examType||q.exam_type===examType)).length;
  const availableBankTypes={UTME:publishedBankQuestions.filter(q=>q.exam_type==="UTME").length,POST_UTME:publishedBankQuestions.filter(q=>q.exam_type==="POST_UTME").length,PRACTICE:publishedBankQuestions.filter(q=>q.exam_type==="PRACTICE").length};
  const unreadNotificationCount=announcements.filter(a=>!readNotificationIds.includes("announcement:"+a.id)).length+specialChallenges.filter(c=>c.published&&!readNotificationIds.includes("challenge:"+c.id)).length;
