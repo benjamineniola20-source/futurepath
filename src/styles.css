@@ -331,3 +331,22 @@
 .fp-dark .fp-dashboard-actions button{background:#17263a;border-color:#304158}
 .fp-dark .fp-dashboard-actions b{color:#e4edf7}
 @media(max-width:650px){.fp-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fp-dashboard-actions button{padding:13px}}
+
+
+/* Final student experience polish */
+.fp-resource-video{display:block;width:100%;max-width:560px;flex:1 1 100%;margin-top:12px;border-radius:12px;background:#101820;aspect-ratio:16/9}
+.fp-admission-goal{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 18px;padding:15px 18px;border:1px solid var(--fp-border,#e4eaf2);border-radius:13px;background:var(--fp-card,#fff)}
+.fp-admission-goal>div{display:grid;gap:5px}
+.fp-admission-goal small{font-size:9px;letter-spacing:.09em;font-weight:800;color:var(--fp-primary,#397dbb)}
+.fp-admission-goal b{font-size:14px;color:var(--fp-text,#30435e)}
+.fp-admission-goal span{font-size:11px;color:var(--fp-muted,#8794a5)}
+.fp-notification-list article.read{opacity:.72;background:var(--fp-soft,#f8fafc)}
+.fp-notification-list article.read>button{color:var(--fp-muted,#8794a5)}
+.fp-dark .fp-admission-goal{background:#17263a;border-color:#304158}
+.fp-dark .fp-admission-goal b{color:#e4edf7}
+.fp-dark .fp-notification-list article.read{background:#111f31}
+@media(max-width:650px){
+ .fp-admission-goal{align-items:flex-start;padding:13px;gap:8px}
+ .fp-admission-goal b{font-size:12px}
+ .fp-resource-video{max-width:100%}
+}
