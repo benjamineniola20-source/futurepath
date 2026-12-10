@@ -585,3 +585,12 @@
 .fp-admin-control-card span{margin-top:auto;font-size:10px;font-weight:750;color:#3978b6}
 @media(max-width:760px){.fp-admin-control-hub{padding:13px;margin:16px 0 20px}.fp-admin-control-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fp-admin-control-card{min-height:104px;padding:12px}.fp-admin-control-card b{font-size:12px}}
 @media(max-width:360px){.fp-admin-control-grid{grid-template-columns:1fr}}
+
+
+/* FuturePath app-opening splash */
+.fp-splash{min-height:100svh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,#1c4777 0%,#102b55 55%,#091d39 100%);color:#fff;text-align:center;padding:28px;}
+.fp-splash-mark{width:82px;height:82px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);border-radius:25px;background:rgba(255,255,255,.1);box-shadow:0 14px 40px rgba(0,0,0,.18);margin-bottom:20px;color:#fff;}
+.fp-splash-name{font:800 34px/1.1 Manrope,sans-serif;letter-spacing:-1.3px}.fp-splash-name span{color:#8fc4ff}.fp-splash p{margin:10px 0 30px;color:#d0def0;font-size:13px;letter-spacing:.25px}
+.fp-splash-track{width:118px;height:3px;border-radius:10px;background:rgba(255,255,255,.2);overflow:hidden}.fp-splash-track span{display:block;width:42%;height:100%;border-radius:10px;background:#8fc4ff;animation:fp-splash-progress 1.25s ease-in-out infinite alternate}
+@keyframes fp-splash-progress{from{transform:translateX(-8%)}to{transform:translateX(150%)}}
+@media(prefers-reduced-motion:reduce){.fp-splash-track span{animation:none;width:100%}}
