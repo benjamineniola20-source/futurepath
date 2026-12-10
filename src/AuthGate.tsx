@@ -119,7 +119,7 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (checkingSession && isSupabaseConfigured) {
-    return <main className="auth-screen"><div className="auth-loading">Preparing your learning space...</div></main>;
+    return <main className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Future<span>Path</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></main>;
   }
 
   if ((session && mode !== "reset") || (!navigator.onLine && offlineAccount)) {
