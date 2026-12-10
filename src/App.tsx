@@ -74,7 +74,7 @@ export default function App(){
  const [nForm,setNForm]=useState({subject_id:"",title:"",summary:"",content:""}),[editingNoteId,setEditingNoteId]=useState<string|null>(null);
 
  async function refresh(){
-  setLoading(true);
+  // Keep the full-screen splash for the first startup only; background refreshes must not interrupt the interface.
   try {
    const cached=await getOfflineSnapshot();
    if(cached.subjects.length)setSubjects(cached.subjects);
@@ -155,7 +155,7 @@ export default function App(){
  const visibleNotes=useMemo(()=>notes.filter(n=>(n.title+" "+n.summary+" "+subjectName(n.subject_id)).toLowerCase().includes(search.toLowerCase())&&(!subjectId||n.subject_id===subjectId)&&(!activeTopic||n.topic_id===activeTopic.id)),[notes,search,subjectId,subjects,activeTopic]);
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
  const nav=[["dashboard","Home",LayoutDashboard],["calculator","Calculator",CalculatorIcon],["quiz","Take a Quiz",Brain],["exam","Exam simulator",GraduationCap],["challenges","Challenges",Trophy],["past","Question bank",Clock3],["progress","My progress",Activity],["news","Noticeboard",Newspaper],["community","Community",MessageCircle],["notifications","Notifications",BellRing],["admissions","Admissions guide",GraduationCap],["personal","Personal",UserRound],["settings","Settings",Target]] as const;
- function go(p:Page){setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);if(p==="community"){void loadSupportRequests();void loadCommunity()}}
+ function go(p:Page){setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);if(p==="community"){void loadSupportRequests();void loadCommunity()}}
  function markNotificationRead(id:string){setReadNotificationIds(old=>{const next=old.includes(id)?old:[...old,id];localStorage.setItem("fp-read-notifications",JSON.stringify(next));return next})}
  function toggleSavedResource(id:string){setSavedResourceIds(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];localStorage.setItem("fp-saved-resources",JSON.stringify(next));return next})}
  function saveCalendarTask(e:FormEvent){e.preventDefault();if(!calendarDraft.title.trim())return;const next=[...calendarTasks,{id:crypto.randomUUID(),title:calendarDraft.title.trim(),date:calendarDraft.date,done:false}].sort((a,b)=>a.date.localeCompare(b.date));setCalendarTasks(next);localStorage.setItem("fp-study-calendar",JSON.stringify(next));setCalendarDraft(v=>({...v,title:""}))}
