@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { BookOpen, CheckCircle2, Clock3, GraduationCap, Plus, RefreshCw, ShieldCheck, Users, Video } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, FileText, GraduationCap, Plus, RefreshCw, ShieldCheck, Users, Video } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Course = {
@@ -9,7 +9,7 @@ type Course = {
 };
 type Lesson = {
   id: string; course_id: string; title: string; summary: string; content: string;
-  video_url: string | null; sort_order: number; status: "draft" | "published";
+  video_url: string | null; attachment_path: string | null; sort_order: number; status: "draft" | "published";
   estimated_minutes: number;
 };
 type TeacherProfile = {
@@ -34,6 +34,7 @@ export default function LearningCentre({ profile, isOnline }: Props) {
   const [application, setApplication] = useState({ display_name: profile?.full_name || "", bio: "", expertise: "" });
   const [courseForm, setCourseForm] = useState({ title: "", short_description: "", description: "", category: "UTME preparation", level: "All levels" });
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
+  const [lessonFile, setLessonFile] = useState<File | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -110,16 +111,58 @@ export default function LearningCentre({ profile, isOnline }: Props) {
   async function addLesson(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId) return;
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    if (lessonFile && (!allowedTypes.includes(lessonFile.type) || lessonFile.size > 20 * 1024 * 1024)) {
+      setError("Choose a PDF, image, text file or DOCX file under 20 MB.");
+      return;
+    }
     setBusy(true); setError(""); setNotice("");
-    const { error: addError } = await supabase.from("course_lessons").insert({
+    const { data: createdLesson, error: addError } = await supabase.from("course_lessons").insert({
       course_id: selectedCourse.id, title: lessonForm.title.trim(), summary: lessonForm.summary.trim(),
       content: lessonForm.content.trim(), video_url: lessonForm.video_url.trim() || null,
       estimated_minutes: Math.max(0, Number(lessonForm.estimated_minutes) || 0),
       sort_order: lessons.length, status: "draft"
-    });
-    if (addError) setError(addError.message);
-    else { setLessonForm({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" }); setNotice("Lesson saved as a draft."); await openCourse(selectedCourse); }
+    }).select("id").single();
+    if (addError || !createdLesson) {
+      setError(addError?.message || "The lesson could not be created.");
+      setBusy(false);
+      return;
+    }
+    if (lessonFile) {
+      const safeName = lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100);
+      const path = `courses/${selectedCourse.id}/${createdLesson.id}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, lessonFile, { contentType: lessonFile.type, upsert: false });
+      if (uploadError) {
+        setError("Lesson was created, but the attachment upload failed: " + uploadError.message);
+        setBusy(false);
+        await openCourse(selectedCourse);
+        return;
+      }
+      const { error: attachError } = await supabase.from("course_lessons").update({ attachment_path: path }).eq("id", createdLesson.id);
+      if (attachError) {
+        await supabase.storage.from("scholarstep-course-files").remove([path]);
+        setError("The file uploaded but could not be linked to the lesson: " + attachError.message);
+        setBusy(false);
+        await openCourse(selectedCourse);
+        return;
+      }
+    }
+    setLessonForm({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
+    setLessonFile(null);
+    setNotice(lessonFile ? "Lesson and attachment saved as a draft." : "Lesson saved as a draft.");
+    await openCourse(selectedCourse);
     setBusy(false);
+  }
+
+  async function openAttachment(lesson: Lesson) {
+    if (!supabase || !lesson.attachment_path) return;
+    setError("");
+    const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 300);
+    if (fileError || !data?.signedUrl) {
+      setError(fileError?.message || "This attachment is not available to your account.");
+      return;
+    }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
   async function publishCourse(course: Course) {
@@ -163,9 +206,9 @@ export default function LearningCentre({ profile, isOnline }: Props) {
       <button className="sc-back" onClick={() => { setSelectedCourse(null); setActiveLesson(null); }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.level} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline || selectedCourse.price_ngn > 0} onClick={() => void enrol(selectedCourse)}>{selectedCourse.price_ngn > 0 ? "Paid enrolment not yet enabled" : "Enrol in this free course"}</button>}
-      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Short summary<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))}/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>Video lesson URL (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://..."/></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
-      <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <button key={lesson.id} className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min</small></span>{lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <a href={activeLesson.video_url} target="_blank" rel="noreferrer">Open video lesson ↗</a>}<div>{activeLesson.content}</div></article>}
+      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Short summary<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))}/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>Video lesson URL (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://..."/></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT or DOCX · maximum 20 MB{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
+      <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <button key={lesson.id} className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>)}</div>
+      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <p><a href={activeLesson.video_url} target="_blank" rel="noreferrer">Open video lesson ↗</a></p>}{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div></article>}
     </div> : <>
       {tab === "explore" && <div className="sc-course-grid">{visibleCourses.filter(course => course.status === "published").map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><BookOpen size={28}/><span>{course.category}</span></div><div className="sc-course-body"><small>{course.level}</small><h3>{course.title}</h3><p>{course.short_description}</p><div className="sc-course-meta"><span><Clock3 size={14}/>{course.estimated_minutes || "Self-paced"} min</span><span>{course.price_ngn === 0 ? "Free" : "₦" + course.price_ngn.toLocaleString()}</span></div><button onClick={() => void openCourse(course)}>View course</button></div></article>)}{visibleCourses.filter(course => course.status === "published").length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>Courses are coming</h3><p>Approved teachers will publish lessons here. Check back as the learning library grows.</p></div>}</div>}
       {tab === "my-learning" && <div className="sc-course-grid">{myCourses.map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><CheckCircle2 size={28}/><span>Enrolled</span></div><div className="sc-course-body"><small>{course.category}</small><h3>{course.title}</h3><p>{course.short_description}</p><button onClick={() => void openCourse(course)}>Continue learning</button></div></article>)}{myCourses.length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>Your learning space is ready</h3><p>Enrol in a course from Explore courses and it will appear here.</p></div>}</div>}
