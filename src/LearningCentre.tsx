@@ -12,7 +12,10 @@ type Lesson = {
   video_url: string | null; attachment_path: string | null; sort_order: number; status: "draft" | "published";
   estimated_minutes: number;
 };
-type TeacherProfile = {
+
+type Assignment = { id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string };
+type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null };
+\ntype TeacherProfile = {
   user_id: string; display_name: string; bio: string; expertise: string[];
   application_status: "pending" | "approved" | "rejected" | "suspended";
 };
@@ -34,7 +37,7 @@ export default function LearningCentre({ profile, isOnline }: Props) {
   const [application, setApplication] = useState({ display_name: profile?.full_name || "", bio: "", expertise: "" });
   const [courseForm, setCourseForm] = useState({ title: "", short_description: "", description: "", category: "UTME preparation", level: "All levels" });
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
-  const [lessonFile, setLessonFile] = useState<File | null>(null);
+  const [lessonFile, setLessonFile] = useState<File | null>(null);\n  const [assignments, setAssignments] = useState<Assignment[]>([]);\n  const [submissions, setSubmissions] = useState<Submission[]>([]);\n  const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });\n  const [submissionDrafts, setSubmissionDrafts] = useState<Record<string,string>>({});\n  const [gradeDrafts, setGradeDrafts] = useState<Record<string,{score:string;feedback:string}>>({});
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -64,9 +67,27 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     setSelectedCourse(course);
     setActiveLesson(null);
     if (!supabase) return;
-    const { data, error: lessonError } = await supabase.from("course_lessons").select("*").eq("course_id", course.id).order("sort_order");
-    if (lessonError) setError(lessonError.message);
-    else setLessons((data || []) as Lesson[]);
+    const [lessonResult, assignmentResult] = await Promise.all([
+      supabase.from("course_lessons").select("*").eq("course_id", course.id).order("sort_order"),
+      supabase.from("course_assignments").select("*").eq("course_id", course.id).order("created_at", { ascending: false })
+    ]);
+    if (lessonResult.error) setError(lessonResult.error.message);
+    else setLessons((lessonResult.data || []) as Lesson[]);
+    if (assignmentResult.error) setError(assignmentResult.error.message);
+    else {
+      const items = (assignmentResult.data || []) as Assignment[];
+      setAssignments(items);
+      if (items.length) {
+        const { data: submitted, error: submissionError } = await supabase.from("assignment_submissions").select("*").in("assignment_id", items.map(item => item.id));
+        if (submissionError) setError(submissionError.message);
+        else {
+          const rows = (submitted || []) as Submission[];
+          setSubmissions(rows);
+          setSubmissionDrafts(Object.fromEntries(rows.filter(row => row.student_id === userId).map(row => [row.assignment_id,row.response])));
+          setGradeDrafts(Object.fromEntries(rows.map(row => [row.id,{score:row.score == null ? "" : String(row.score),feedback:row.feedback || ""}])));
+        }
+      } else { setSubmissions([]); }
+    }
   }
 
   async function enrol(course: Course) {
@@ -165,6 +186,58 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
+
+  async function createAssignment(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
+    setBusy(true); setError(""); setNotice("");
+    const { error: createError } = await supabase.from("course_assignments").insert({
+      course_id: selectedCourse.id, title: assignmentForm.title.trim(),
+      instructions: assignmentForm.instructions.trim(),
+      due_at: assignmentForm.due_at ? new Date(assignmentForm.due_at).toISOString() : null,
+      points: Math.max(1, Math.min(1000, Number(assignmentForm.points) || 100)),
+      status: "published"
+    });
+    if (createError) setError(createError.message);
+    else {
+      setAssignmentForm({ title: "", instructions: "", due_at: "", points: "100" });
+      setNotice("Assignment published for enrolled students.");
+      await openCourse(selectedCourse);
+    }
+    setBusy(false);
+  }
+
+  async function submitAssignment(assignment: Assignment) {
+    if (!supabase || !userId || !isOnline) return;
+    const response = (submissionDrafts[assignment.id] || "").trim();
+    if (!response) { setError("Write your assignment response before submitting."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const existing = submissions.find(row => row.assignment_id === assignment.id && row.student_id === userId);
+    const result = existing
+      ? await supabase.from("assignment_submissions").update({ response, submitted_at: new Date().toISOString() }).eq("id", existing.id)
+      : await supabase.from("assignment_submissions").insert({ assignment_id: assignment.id, student_id: userId, response });
+    if (result.error) setError(result.error.message);
+    else { setNotice("Your assignment has been submitted."); await openCourse(selectedCourse!); }
+    setBusy(false);
+  }
+
+  async function gradeSubmission(submission: Submission, assignment: Assignment) {
+    if (!supabase || !isOnline) return;
+    const draft = gradeDrafts[submission.id] || { score: "", feedback: "" };
+    const score = Number(draft.score);
+    if (!Number.isFinite(score) || score < 0 || score > assignment.points) {
+      setError(`Enter a score from 0 to ${assignment.points}.`);
+      return;
+    }
+    setBusy(true); setError(""); setNotice("");
+    const { error: gradeError } = await supabase.from("assignment_submissions").update({
+      score, feedback: draft.feedback.trim(), graded_at: new Date().toISOString(), graded_by: userId
+    }).eq("id", submission.id);
+    if (gradeError) setError(gradeError.message);
+    else { setNotice("Submission graded."); await openCourse(selectedCourse!); }
+    setBusy(false);
+  }
+
   async function publishCourse(course: Course) {
     if (!supabase) return;
     setBusy(true); setError(""); setNotice("");
@@ -208,7 +281,47 @@ export default function LearningCentre({ profile, isOnline }: Props) {
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline || selectedCourse.price_ngn > 0} onClick={() => void enrol(selectedCourse)}>{selectedCourse.price_ngn > 0 ? "Paid enrolment not yet enabled" : "Enrol in this free course"}</button>}
       {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Short summary<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))}/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>Video lesson URL (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://..."/></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT or DOCX · maximum 20 MB{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
       <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <button key={lesson.id} className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <p><a href={activeLesson.video_url} target="_blank" rel="noreferrer">Open video lesson ↗</a></p>}{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div></article>}
+      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <p><a href={activeLesson.video_url} target="_blank" rel="noreferrer">Open video lesson ↗</a></p>}{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div></article>\n
+      <section className="sc-assignment-area">
+        <div className="sc-section-heading"><div><h3>Assignments</h3><p>Course tasks, student submissions and teacher feedback.</p></div></div>
+        {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createAssignment}>
+          <h3><Plus size={18}/> Create an assignment</h3>
+          <label>Assignment title<input required value={assignmentForm.title} onChange={e => setAssignmentForm(v => ({...v,title:e.target.value}))}/></label>
+          <label>Instructions<textarea required rows={4} value={assignmentForm.instructions} onChange={e => setAssignmentForm(v => ({...v,instructions:e.target.value}))} placeholder="Explain what students should do."/></label>
+          <div className="sc-form-row">
+            <label>Due date (optional)<input type="datetime-local" value={assignmentForm.due_at} onChange={e => setAssignmentForm(v => ({...v,due_at:e.target.value}))}/></label>
+            <label>Total marks<input type="number" min="1" max="1000" value={assignmentForm.points} onChange={e => setAssignmentForm(v => ({...v,points:e.target.value}))}/></label>
+          </div>
+          <button className="sc-primary" disabled={busy || !isOnline}>Publish assignment</button>
+        </form>}
+        {assignments.filter(item => item.status === "published" || selectedCourse.teacher_id === userId).length === 0
+          ? <div className="sc-empty"><h3>No assignments yet</h3><p>Course assignments will appear here when the teacher publishes them.</p></div>
+          : assignments.filter(item => item.status === "published" || selectedCourse.teacher_id === userId).map(item => {
+            const mine = submissions.find(row => row.assignment_id === item.id && row.student_id === userId);
+            const itemSubmissions = submissions.filter(row => row.assignment_id === item.id);
+            return <article className="sc-assignment-card" key={item.id}>
+              <div className="sc-section-heading"><div><h4>{item.title}</h4><p>{item.points} marks{item.due_at ? " · Due " + new Date(item.due_at).toLocaleString() : ""}</p></div><span>{item.status}</span></div>
+              <p className="sc-assignment-instructions">{item.instructions}</p>
+              {selectedCourse.teacher_id !== userId && <div className="sc-form">
+                <label>Your response<textarea rows={5} value={submissionDrafts[item.id] ?? mine?.response ?? ""} disabled={!!mine?.graded_at} onChange={e => setSubmissionDrafts(v => ({...v,[item.id]:e.target.value}))} placeholder="Write your answer here."/></label>
+                {mine?.graded_at ? <div className="sc-notice">Graded: {mine.score}/{item.points}. {mine.feedback || "No written feedback."}</div> : <button className="sc-primary" disabled={busy || !isOnline} onClick={() => void submitAssignment(item)}>{mine ? "Update submission" : "Submit assignment"}</button>}
+              </div>}
+              {selectedCourse.teacher_id === userId && <div className="sc-submissions">
+                <h4>Student submissions ({itemSubmissions.length})</h4>
+                {itemSubmissions.length === 0 ? <p>No students have submitted yet.</p> : itemSubmissions.map(row => <div className="sc-submission-card" key={row.id}>
+                  <p>{row.response}</p><small>Submitted {new Date(row.submitted_at).toLocaleString()}</small>
+                  <div className="sc-form-row">
+                    <label>Score (out of {item.points})<input type="number" min="0" max={item.points} value={gradeDrafts[row.id]?.score ?? (row.score == null ? "" : String(row.score))} disabled={!!row.graded_at} onChange={e => setGradeDrafts(v => ({...v,[row.id]:{score:e.target.value,feedback:v[row.id]?.feedback ?? row.feedback ?? ""}}))}/></label>
+                    <label>Feedback<textarea rows={2} value={gradeDrafts[row.id]?.feedback ?? row.feedback ?? ""} disabled={!!row.graded_at} onChange={e => setGradeDrafts(v => ({...v,[row.id]:{score:v[row.id]?.score ?? (row.score == null ? "" : String(row.score)),feedback:e.target.value}}))}/></label>
+                  </div>
+                  {!row.graded_at && <button className="sc-primary" disabled={busy || !isOnline} onClick={() => void gradeSubmission(row,item)}>Save grade</button>}
+                  {row.graded_at && <small>Graded: {row.score}/{item.points}</small>}
+                </div>)}
+              </div>}
+            </article>;
+          })}
+      </section>
+}
     </div> : <>
       {tab === "explore" && <div className="sc-course-grid">{visibleCourses.filter(course => course.status === "published").map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><BookOpen size={28}/><span>{course.category}</span></div><div className="sc-course-body"><small>{course.level}</small><h3>{course.title}</h3><p>{course.short_description}</p><div className="sc-course-meta"><span><Clock3 size={14}/>{course.estimated_minutes || "Self-paced"} min</span><span>{course.price_ngn === 0 ? "Free" : "₦" + course.price_ngn.toLocaleString()}</span></div><button onClick={() => void openCourse(course)}>View course</button></div></article>)}{visibleCourses.filter(course => course.status === "published").length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>Courses are coming</h3><p>Approved teachers will publish lessons here. Check back as the learning library grows.</p></div>}</div>}
       {tab === "my-learning" && <div className="sc-course-grid">{myCourses.map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><CheckCircle2 size={28}/><span>Enrolled</span></div><div className="sc-course-body"><small>{course.category}</small><h3>{course.title}</h3><p>{course.short_description}</p><button onClick={() => void openCourse(course)}>Continue learning</button></div></article>)}{myCourses.length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>Your learning space is ready</h3><p>Enrol in a course from Explore courses and it will appear here.</p></div>}</div>}
