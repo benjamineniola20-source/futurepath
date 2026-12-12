@@ -1,0 +1,236 @@
+-- ScholarStep learning-centre foundation
+-- Adds teacher applications, teacher-managed courses, lessons, enrolments and progress.
+-- Run in Supabase SQL Editor after the existing FuturePath schema.
+-- Student signup remains the default. No public role self-promotion is allowed.
+
+begin;
+
+create table if not exists public.teacher_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null,
+  bio text not null default '',
+  expertise text[] not null default '{}',
+  application_status text not null default 'pending'
+    check (application_status in ('pending', 'approved', 'rejected', 'suspended')),
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.courses (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references auth.users(id) on delete restrict,
+  title text not null,
+  slug text not null,
+  short_description text not null default '',
+  description text not null default '',
+  category text not null default 'General',
+  subject_id uuid,
+  level text not null default 'All levels',
+  thumbnail_path text,
+  price_ngn integer not null default 0 check (price_ngn >= 0),
+  status text not null default 'draft' check (status in ('draft', 'published', 'archived')),
+  estimated_minutes integer not null default 0 check (estimated_minutes >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (teacher_id, slug)
+);
+
+create table if not exists public.course_lessons (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  title text not null,
+  summary text not null default '',
+  content text not null default '',
+  video_url text,
+  attachment_path text,
+  sort_order integer not null default 0,
+  is_preview boolean not null default false,
+  status text not null default 'draft' check (status in ('draft', 'published')),
+  estimated_minutes integer not null default 0 check (estimated_minutes >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.course_enrollments (
+  id uuid primary key default gen_random_uuid(),
+  course_id uuid not null references public.courses(id) on delete cascade,
+  student_id uuid not null references auth.users(id) on delete cascade,
+  enrolled_at timestamptz not null default now(),
+  completed_at timestamptz,
+  unique (course_id, student_id)
+);
+
+create table if not exists public.lesson_progress (
+  id uuid primary key default gen_random_uuid(),
+  lesson_id uuid not null references public.course_lessons(id) on delete cascade,
+  student_id uuid not null references auth.users(id) on delete cascade,
+  completed_at timestamptz,
+  last_position_seconds integer not null default 0 check (last_position_seconds >= 0),
+  updated_at timestamptz not null default now(),
+  unique (lesson_id, student_id)
+);
+
+create index if not exists courses_status_created_idx on public.courses(status, created_at desc);
+create index if not exists courses_teacher_idx on public.courses(teacher_id);
+create index if not exists course_lessons_course_order_idx on public.course_lessons(course_id, sort_order);
+create index if not exists course_enrollments_student_idx on public.course_enrollments(student_id, enrolled_at desc);
+create index if not exists lesson_progress_student_idx on public.lesson_progress(student_id);
+
+alter table public.teacher_profiles enable row level security;
+alter table public.courses enable row level security;
+alter table public.course_lessons enable row level security;
+alter table public.course_enrollments enable row level security;
+alter table public.lesson_progress enable row level security;
+
+create or replace function public.is_platform_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'admin'
+  );
+$$;
+
+create or replace function public.is_approved_teacher()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.teacher_profiles tp
+    where tp.user_id = (select auth.uid())
+      and tp.application_status = 'approved'
+  );
+$$;
+
+revoke all on function public.is_platform_admin() from public;
+revoke all on function public.is_approved_teacher() from public;
+grant execute on function public.is_platform_admin() to authenticated;
+grant execute on function public.is_approved_teacher() to authenticated;
+
+drop policy if exists "Teacher reads own application or admin reads all" on public.teacher_profiles;
+create policy "Teacher reads own application or admin reads all"
+on public.teacher_profiles for select to authenticated
+using (user_id = (select auth.uid()) or public.is_platform_admin());
+
+drop policy if exists "Student submits teacher application" on public.teacher_profiles;
+create policy "Student submits teacher application"
+on public.teacher_profiles for insert to authenticated
+with check (user_id = (select auth.uid()) and application_status = 'pending' and reviewed_by is null and reviewed_at is null);
+
+drop policy if exists "Teacher edits own pending profile" on public.teacher_profiles;
+create policy "Teacher edits own pending profile"
+on public.teacher_profiles for update to authenticated
+using (user_id = (select auth.uid()) and application_status = 'pending')
+with check (user_id = (select auth.uid()) and application_status = 'pending' and reviewed_by is null and reviewed_at is null);
+
+drop policy if exists "Admin manages teacher applications" on public.teacher_profiles;
+create policy "Admin manages teacher applications"
+on public.teacher_profiles for all to authenticated
+using (public.is_platform_admin())
+with check (public.is_platform_admin());
+
+drop policy if exists "Published courses are visible" on public.courses;
+create policy "Published courses are visible"
+on public.courses for select to authenticated
+using (status = 'published' or teacher_id = (select auth.uid()) or public.is_platform_admin());
+
+drop policy if exists "Approved teachers create courses" on public.courses;
+create policy "Approved teachers create courses"
+on public.courses for insert to authenticated
+with check (teacher_id = (select auth.uid()) and public.is_approved_teacher());
+
+drop policy if exists "Teachers update own courses" on public.courses;
+create policy "Teachers update own courses"
+on public.courses for update to authenticated
+using ((teacher_id = (select auth.uid()) and public.is_approved_teacher()) or public.is_platform_admin())
+with check ((teacher_id = (select auth.uid()) and public.is_approved_teacher()) or public.is_platform_admin());
+
+drop policy if exists "Teachers delete own draft courses" on public.courses;
+create policy "Teachers delete own draft courses"
+on public.courses for delete to authenticated
+using ((teacher_id = (select auth.uid()) and status = 'draft' and public.is_approved_teacher()) or public.is_platform_admin());
+
+drop policy if exists "Published lessons or course owners can read" on public.course_lessons;
+create policy "Published lessons or course owners can read"
+on public.course_lessons for select to authenticated
+using (
+  status = 'published'
+  and exists (select 1 from public.courses c where c.id = course_id and c.status = 'published')
+  or exists (select 1 from public.courses c where c.id = course_id and (c.teacher_id = (select auth.uid()) or public.is_platform_admin()))
+);
+
+drop policy if exists "Course owners manage lessons" on public.course_lessons;
+create policy "Course owners manage lessons"
+on public.course_lessons for all to authenticated
+using (
+  exists (select 1 from public.courses c where c.id = course_id and
+    ((c.teacher_id = (select auth.uid()) and public.is_approved_teacher()) or public.is_platform_admin()))
+)
+with check (
+  exists (select 1 from public.courses c where c.id = course_id and
+    ((c.teacher_id = (select auth.uid()) and public.is_approved_teacher()) or public.is_platform_admin()))
+);
+
+drop policy if exists "Students see own enrolments and teachers see course enrolments" on public.course_enrollments;
+create policy "Students see own enrolments and teachers see course enrolments"
+on public.course_enrollments for select to authenticated
+using (
+  student_id = (select auth.uid())
+  or public.is_platform_admin()
+  or exists (select 1 from public.courses c where c.id = course_id and c.teacher_id = (select auth.uid()))
+);
+
+drop policy if exists "Students enrol themselves in published courses" on public.course_enrollments;
+create policy "Students enrol themselves in published courses"
+on public.course_enrollments for insert to authenticated
+with check (
+  student_id = (select auth.uid())
+  and exists (select 1 from public.courses c where c.id = course_id and c.status = 'published')
+);
+
+drop policy if exists "Students leave own enrolment" on public.course_enrollments;
+create policy "Students leave own enrolment"
+on public.course_enrollments for delete to authenticated
+using (student_id = (select auth.uid()));
+
+drop policy if exists "Students read own lesson progress" on public.lesson_progress;
+create policy "Students read own lesson progress"
+on public.lesson_progress for select to authenticated
+using (
+  student_id = (select auth.uid())
+  or public.is_platform_admin()
+  or exists (
+    select 1 from public.course_lessons l
+    join public.courses c on c.id = l.course_id
+    where l.id = lesson_id and c.teacher_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "Enrolled students save own lesson progress" on public.lesson_progress;
+create policy "Enrolled students save own lesson progress"
+on public.lesson_progress for insert to authenticated
+with check (
+  student_id = (select auth.uid())
+  and exists (
+    select 1 from public.course_lessons l
+    join public.course_enrollments e on e.course_id = l.course_id
+    where l.id = lesson_id and e.student_id = (select auth.uid())
+  )
+);
+
+drop policy if exists "Students update own lesson progress" on public.lesson_progress;
+create policy "Students update own lesson progress"
+on public.lesson_progress for update to authenticated
+using (student_id = (select auth.uid()))
+with check (student_id = (select auth.uid()));
+
+commit;
