@@ -84,11 +84,16 @@ alter table public.course_lessons enable row level security;
 alter table public.course_enrollments enable row level security;
 alter table public.lesson_progress enable row level security;
 
+revoke all on public.teacher_profiles, public.courses, public.course_lessons,
+  public.course_enrollments, public.lesson_progress from anon;
+grant select, insert, update, delete on public.teacher_profiles, public.courses,
+  public.course_lessons, public.course_enrollments, public.lesson_progress to authenticated;
+
 create or replace function public.is_platform_admin()
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select exists (
@@ -101,7 +106,7 @@ create or replace function public.is_approved_teacher()
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select exists (
@@ -164,7 +169,7 @@ create policy "Published lessons or course owners can read"
 on public.course_lessons for select to authenticated
 using (
   status = 'published'
-  and exists (select 1 from public.courses c where c.id = course_id and c.status = 'published')
+  and exists (select 1 from public.courses c where c.id = course_id and c.status = 'published' and c.price_ngn = 0)
   or exists (select 1 from public.courses c where c.id = course_id and (c.teacher_id = (select auth.uid()) or public.is_platform_admin()))
 );
 
