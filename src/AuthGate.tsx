@@ -13,6 +13,11 @@ export default function AuthGate({ children }: Props) {
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("signup");
   const [newPassword, setNewPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [educationLevel, setEducationLevel] = useState("Senior Secondary");
+  const [classLevel, setClassLevel] = useState("SS1");
+  const [learningGoals, setLearningGoals] = useState<string[]>(["School subjects"]);
+  const [subjectsOfInterest, setSubjectsOfInterest] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,7 +91,7 @@ export default function AuthGate({ children }: Props) {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim() } },
+          options: { data: { full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) } },
         });
         if (authError) throw authError;
         if (!data.session) {
@@ -153,7 +158,20 @@ export default function AuthGate({ children }: Props) {
         <button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
       </div>
       <form onSubmit={handleSubmit} className="auth-form">
-        {mode === "signup" && <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>}
+        {mode === "signup" && <>
+          <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
+          <label>Phone number (optional)<input type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 08012345678" /></label>
+          <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}>
+            <option>Junior Secondary</option><option>Senior Secondary</option><option>UTME Candidate</option><option>Undergraduate</option><option>Professional / Skills</option><option>Other</option>
+          </select></label>
+          {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>
+            {(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}
+          </select></label>}
+          <label>Learning goals<select value={learningGoals[0] || "School subjects"} onChange={e => setLearningGoals([e.target.value])}>
+            <option>School subjects</option><option>WAEC preparation</option><option>NECO preparation</option><option>UTME preparation</option><option>University learning</option><option>Professional skills</option>
+          </select></label>
+          <label>Subjects you are interested in (optional)<input value={subjectsOfInterest} onChange={e => setSubjectsOfInterest(e.target.value)} placeholder="e.g. Mathematics, Biology, English" /></label>
+        </>}
         {mode !== "reset" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label>}
         {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
         {mode === "login" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>Forgot password?</button>}
