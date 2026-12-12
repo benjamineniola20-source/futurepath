@@ -23,7 +23,8 @@ type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; s
 type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string };
 
 type TeacherProfile = {
-  user_id: string; display_name: string; bio: string; expertise: string[];
+  user_id: string; display_name: string; phone: string; teaching_area: string;
+  qualification: string; bio: string; expertise: string[];
   application_status: "pending" | "approved" | "rejected" | "suspended";
 };
 type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean };
