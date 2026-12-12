@@ -65,6 +65,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
+  const [preview, setPreview] = useState<{url:string;title:string;mime:string}|null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [materialForm, setMaterialForm] = useState({ title: "", description: "", type: "pdf", allow_offline: true });
   const [sessionForm, setSessionForm] = useState({ title: "", description: "", provider: "zoom", meeting_url: "", starts_at: "", ends_at: "" });
@@ -128,13 +129,16 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     try {
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
-        window.open(URL.createObjectURL(cached.blob), "_blank", "noopener,noreferrer");
+        const url = URL.createObjectURL(cached.blob);
+        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url,title:item.title,mime:item.mime_type});
+        else window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
       if (!isOnline) { setError("This file has not been saved for offline study on this device."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
+      else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     } catch { setError("Could not open this material."); }
   }
 
@@ -184,6 +188,10 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const embed = videoUrl ? videoEmbed(videoUrl) : null;
   const directVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
   return <div className="sc-extras">
+    {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
+      <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
+      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : <iframe src={preview.url} title={preview.title}/>}
+    </div>}
     {activeLesson && videoUrl && <section className="sc-extra-panel">
       <h3><PlayCircle size={19}/> Video lesson: {activeLesson.title}</h3>
       {embed ? <div className="sc-video-frame"><iframe src={embed} title={activeLesson.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin"/></div>
