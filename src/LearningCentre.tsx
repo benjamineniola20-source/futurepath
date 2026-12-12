@@ -16,6 +16,10 @@ type Lesson = {
 type Assignment = { id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string };
 type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
+type CourseQuiz = { id:string; course_id:string; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
+type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
+type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; sort_order:number; points:number };
+type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string };
 
 type TeacherProfile = {
   user_id: string; display_name: string; bio: string; expertise: string[];
@@ -46,6 +50,16 @@ export default function LearningCentre({ profile, isOnline }: Props) {
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string,string>>({});
   const [gradeDrafts, setGradeDrafts] = useState<Record<string,{score:string;feedback:string}>>({});
   const [lessonProgress, setLessonProgress] = useState<LessonProgress[]>([]);
+  const [courseQuizzes, setCourseQuizzes] = useState<CourseQuiz[]>([]);
+  const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
+  const [bankQuestions, setBankQuestions] = useState<BankQuestion[]>([]);
+  const [bankSearch, setBankSearch] = useState("");
+  const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
+  const [quizForm, setQuizForm] = useState({ title:"", instructions:"", time_limit_minutes:"15", attempts_allowed:"1" });
+  const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
+  const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string,number>>({});
+  const [quizResult, setQuizResult] = useState<{score:number;max_score:number;percentage:number}|null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -75,15 +89,31 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     setSelectedCourse(course);
     setActiveLesson(null);
     if (!supabase) return;
-    const [lessonResult, assignmentResult, progressResult] = await Promise.all([
+    const [lessonResult, assignmentResult, progressResult, quizResult] = await Promise.all([
       supabase.from("course_lessons").select("*").eq("course_id", course.id).order("sort_order"),
       supabase.from("course_assignments").select("*").eq("course_id", course.id).order("created_at", { ascending: false }),
-      supabase.from("lesson_progress").select("lesson_id,completed_at,last_position_seconds").eq("student_id", userId)
+      supabase.from("lesson_progress").select("lesson_id,completed_at,last_position_seconds").eq("student_id", userId),
+      supabase.from("course_quizzes").select("*").eq("course_id", course.id).order("created_at", { ascending: false })
     ]);
     if (lessonResult.error) setError(lessonResult.error.message);
     else setLessons((lessonResult.data || []) as Lesson[]);
     if (progressResult.error) setError(progressResult.error.message);
     else setLessonProgress((progressResult.data || []) as LessonProgress[]);
+    if (quizResult.error) setError(quizResult.error.message);
+    else {
+      const quizRows = (quizResult.data || []) as CourseQuiz[];
+      setCourseQuizzes(quizRows);
+      if (quizRows.length) {
+        const { data: attemptRows, error: attemptError } = await supabase.from("course_quiz_attempts").select("id,quiz_id,student_id,score,max_score,submitted_at").in("quiz_id", quizRows.map(q => q.id));
+        if (attemptError) setError(attemptError.message);
+        else setQuizAttempts((attemptRows || []) as QuizAttempt[]);
+      } else setQuizAttempts([]);
+    }
+    if (course.teacher_id === userId || profile?.role === "admin") {
+      const { data: bankRows, error: bankError } = await supabase.from("questions").select("id,question_text,options,correct_option,explanation,subject_id").eq("published", true).order("created_at", { ascending: false }).limit(500);
+      if (bankError) setError(bankError.message);
+      else setBankQuestions((bankRows || []) as BankQuestion[]);
+    }
     if (assignmentResult.error) setError(assignmentResult.error.message);
     else {
       const items = (assignmentResult.data || []) as Assignment[];
@@ -197,6 +227,82 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
+
+  async function createCourseQuiz(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: createError } = await supabase.from("course_quizzes").insert({
+      course_id:selectedCourse.id, title:quizForm.title.trim(), instructions:quizForm.instructions.trim(),
+      time_limit_minutes:Math.max(1,Math.min(240,Number(quizForm.time_limit_minutes)||15)),
+      attempts_allowed:Math.max(1,Math.min(10,Number(quizForm.attempts_allowed)||1)), status:"draft"
+    }).select("*").single();
+    if (createError) setError(createError.message);
+    else {
+      setQuizForm({ title:"", instructions:"", time_limit_minutes:"15", attempts_allowed:"1" });
+      setNotice("Quiz draft created. Select questions from the question bank below.");
+      await openCourse(selectedCourse);
+      setActiveCourseQuiz(data as CourseQuiz);
+    }
+    setBusy(false);
+  }
+
+  async function addSelectedQuestions(quiz:CourseQuiz) {
+    if (!supabase || !isOnline || !selectedBankQuestionIds.length) return;
+    const picked = bankQuestions.filter(q=>selectedBankQuestionIds.includes(q.id));
+    if (!picked.length) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data: existing } = await supabase.from("course_quiz_questions").select("source_question_id").eq("quiz_id",quiz.id);
+    const already = new Set((existing || []).map((row:any)=>row.source_question_id).filter(Boolean));
+    const fresh = picked.filter(q=>!already.has(q.id));
+    if (!fresh.length) { setNotice("Those questions are already included in this quiz."); setBusy(false); return; }
+    const currentCount = (existing || []).length;
+    const rows = fresh.map((q,index)=>({quiz_id:quiz.id,source_question_id:q.id,prompt:q.question_text,options:q.options,correct_option:q.correct_option,explanation:q.explanation||"",points:1,sort_order:currentCount+index}));
+    const { error: insertError } = await supabase.from("course_quiz_questions").insert(rows);
+    if (insertError) setError(insertError.message);
+    else { setSelectedBankQuestionIds([]); setNotice(fresh.length+" question(s) added to the quiz."); await openCourse(selectedCourse!); }
+    setBusy(false);
+  }
+
+  async function publishCourseQuiz(quiz:CourseQuiz) {
+    if (!supabase || !isOnline || !selectedCourse || selectedCourse.teacher_id!==userId) return;
+    const { count, error: countError } = await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);
+    if (countError) { setError(countError.message); return; }
+    if (!count) { setError("Add at least one question before publishing this quiz."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const { error: publishError } = await supabase.from("course_quizzes").update({status:"published"}).eq("id",quiz.id);
+    if (publishError) setError(publishError.message);
+    else { setNotice("Quiz published for enrolled students."); setActiveCourseQuiz(null); await openCourse(selectedCourse); }
+    setBusy(false);
+  }
+
+  async function startCourseQuiz(quiz:CourseQuiz) {
+    if (!supabase || !isOnline) return;
+    const used = quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
+    if (used >= quiz.attempts_allowed) { setError("You have used all attempts for this quiz."); return; }
+    setBusy(true); setError(""); setNotice(""); setQuizResult(null);
+    const { data, error: questionError } = await supabase.rpc("get_course_quiz_questions",{p_quiz_id:quiz.id});
+    if (questionError) setError(questionError.message);
+    else if (!data?.length) setError("This quiz does not have any questions yet.");
+    else { setActiveCourseQuiz(quiz); setActiveQuizQuestions(data as SafeQuizQuestion[]); setQuizAnswers({}); }
+    setBusy(false);
+  }
+
+  async function submitCourseQuiz() {
+    if (!supabase || !activeCourseQuiz || !isOnline) return;
+    if (activeQuizQuestions.some(q=>quizAnswers[q.question_id]===undefined)) { setError("Please answer every question before submitting."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id]}));
+    const { data, error: submitError } = await supabase.rpc("submit_course_quiz",{p_quiz_id:activeCourseQuiz.id,p_answers:payload});
+    if (submitError) setError(submitError.message);
+    else {
+      const result = Array.isArray(data) ? data[0] : data;
+      setQuizResult({score:Number(result.score),max_score:Number(result.max_score),percentage:Number(result.percentage)});
+      setNotice("Your quiz has been submitted and marked.");
+      await openCourse(selectedCourse!);
+    }
+    setBusy(false);
+  }
 
   async function createAssignment(event: FormEvent) {
     event.preventDefault();
@@ -350,6 +456,52 @@ export default function LearningCentre({ profile, isOnline }: Props) {
               </div>}
             </article>;
           })}
+      </section>
+
+      <section className="sc-quiz-area">
+        <div className="sc-section-heading"><div><h3>Course quizzes</h3><p>Teacher-prepared questions, automatic marking and recorded attempts.</p></div></div>
+        {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
+          <h3><Plus size={18}/> Create a course quiz</h3>
+          <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
+          <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
+          <div className="sc-form-row">
+            <label>Time limit (minutes)<input type="number" min="1" max="240" value={quizForm.time_limit_minutes} onChange={e=>setQuizForm(v=>({...v,time_limit_minutes:e.target.value}))}/></label>
+            <label>Allowed attempts<input type="number" min="1" max="10" value={quizForm.attempts_allowed} onChange={e=>setQuizForm(v=>({...v,attempts_allowed:e.target.value}))}/></label>
+          </div>
+          <button className="sc-primary" disabled={busy || !isOnline}>Create quiz draft</button>
+        </form>}
+        {selectedCourse.teacher_id === userId && courseQuizzes.filter(q=>q.status==="draft").map(quiz=><article className="sc-quiz-card" key={quiz.id}>
+          <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>Draft · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
+          <div className="sc-quiz-actions"><button className="sc-secondary" onClick={()=>{setActiveCourseQuiz(quiz);setActiveQuizQuestions([]);setSelectedBankQuestionIds([])}}>Choose questions</button><button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void publishCourseQuiz(quiz)}>Publish quiz</button></div>
+        </article>)}
+        {selectedCourse.teacher_id === userId && activeCourseQuiz && activeQuizQuestions.length===0 && <article className="sc-quiz-builder">
+          <div className="sc-section-heading"><div><h4>Question picker: {activeCourseQuiz.title}</h4><p>Select existing published questions from the ScholarStep question bank. Correct answers are copied securely for automatic marking.</p></div><button className="sc-secondary" onClick={()=>setActiveCourseQuiz(null)}>Close</button></div>
+          <input className="sc-quiz-search" value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search question bank…"/>
+          <div className="sc-bank-question-list">{bankQuestions.filter(q=>!bankSearch.trim()||q.question_text.toLowerCase().includes(bankSearch.toLowerCase())).slice(0,100).map(q=><label className="sc-bank-question" key={q.id}>
+            <input type="checkbox" checked={selectedBankQuestionIds.includes(q.id)} onChange={e=>setSelectedBankQuestionIds(old=>e.target.checked?[...old,q.id]:old.filter(id=>id!==q.id))}/>
+            <span><b>{q.question_text}</b><small>{q.options.length} options · {q.id.slice(0,8)}</small></span>
+          </label>)}
+          {bankQuestions.length===0&&<p>No published questions are available to select yet.</p>}
+          </div>
+          <button className="sc-primary" disabled={busy || !isOnline || !selectedBankQuestionIds.length} onClick={()=>void addSelectedQuestions(activeCourseQuiz)}>Add {selectedBankQuestionIds.length} selected question(s)</button>
+        </article>}
+        {courseQuizzes.filter(q=>q.status==="published" || selectedCourse.teacher_id===userId).map(quiz=>{
+          const used=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
+          const mine=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId);
+          return <article className="sc-quiz-card" key={quiz.id}>
+            <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
+            {quiz.instructions&&<p>{quiz.instructions}</p>}
+            {selectedCourse.teacher_id!==userId && <><button className="sc-primary" disabled={busy || !isOnline || used>=quiz.attempts_allowed} onClick={()=>void startCourseQuiz(quiz)}>{used>=quiz.attempts_allowed?"No attempts remaining":"Start quiz"}</button>{mine.map(a=><small key={a.id}>Previous result: {a.score}/{a.max_score} · {new Date(a.submitted_at).toLocaleString()}</small>)}</>}
+            {selectedCourse.teacher_id===userId && quiz.status==="published"&&<small>{quizAttempts.filter(a=>a.quiz_id===quiz.id).length} student attempt(s) recorded.</small>}
+          </article>;
+        })}
+        {courseQuizzes.filter(q=>q.status==="published" || selectedCourse.teacher_id===userId).length===0 && <div className="sc-empty"><h3>No quizzes yet</h3><p>The course teacher can create a quiz and select questions from the existing question bank.</p></div>}
+        {activeCourseQuiz && selectedCourse.teacher_id!==userId && activeQuizQuestions.length>0 && <article className="sc-active-quiz">
+          <div className="sc-section-heading"><div><h3>{activeCourseQuiz.title}</h3><p>{activeCourseQuiz.instructions || "Choose one answer for each question."}</p></div><button className="sc-secondary" onClick={()=>{setActiveCourseQuiz(null);setActiveQuizQuestions([])}}>Close</button></div>
+          {quizResult && <div className="sc-quiz-result"><b>Result: {quizResult.score}/{quizResult.max_score}</b><strong>{quizResult.percentage.toFixed(1)}%</strong></div>}
+          {activeQuizQuestions.map((q,index)=><div className="sc-quiz-question" key={q.question_id}><b>{index+1}. {q.prompt}</b>{q.options.map((option,i)=><label key={i}><input type="radio" name={"course-quiz-"+q.question_id} checked={quizAnswers[q.question_id]===i} disabled={!!quizResult} onChange={()=>setQuizAnswers(v=>({...v,[q.question_id]:i}))}/><span>{String.fromCharCode(65+i)}. {option}</span></label>)}</div>)}
+          {!quizResult&&<button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void submitCourseQuiz()}>Submit answers and see result</button>}
+        </article>}
       </section>
     </div> : <>
       {tab === "explore" && <div className="sc-course-grid">{visibleCourses.filter(course => course.status === "published").map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><BookOpen size={28}/><span>{course.category}</span></div><div className="sc-course-body"><small>{course.level}</small><h3>{course.title}</h3><p>{course.short_description}</p><div className="sc-course-meta"><span><Clock3 size={14}/>{course.estimated_minutes || "Self-paced"} min</span><span>{course.price_ngn === 0 ? "Free" : "₦" + course.price_ngn.toLocaleString()}</span></div><button onClick={() => void openCourse(course)}>View course</button></div></article>)}{visibleCourses.filter(course => course.status === "published").length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>Courses are coming</h3><p>Approved teachers will publish lessons here. Check back as the learning library grows.</p></div>}</div>}
