@@ -94,7 +94,7 @@ export default function AuthGate({ children }: Props) {
         } else {
           const account = { id: data.session.user.id, email: data.session.user.email || "", full_name: fullName.trim() };
           setOfflineAccount(account); await saveOfflineAccount(account);
-          setMessage("Your account is ready. Welcome to FuturePath!");
+          setMessage("Your account is ready. Welcome to ScholarStep!");
         }
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -119,7 +119,7 @@ export default function AuthGate({ children }: Props) {
   }
 
   if (checkingSession && isSupabaseConfigured) {
-    return <main className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Future<span>Path</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></main>;
+    return <main className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></main>;
   }
 
   if ((session && mode !== "reset") || (!navigator.onLine && offlineAccount)) {
@@ -135,19 +135,19 @@ export default function AuthGate({ children }: Props) {
   if (!navigator.onLine && !offlineAccount) {
     return <main className="auth-screen">
       <section className="auth-card">
-        <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Future<span>Path</span></span></div>
+        <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div>
         <h1>Connect before offline study</h1>
-        <p className="auth-intro">You need to sign in while connected to the internet and download your learning materials first. Then you can return to FuturePath offline on this device.</p>
+        <p className="auth-intro">You need to sign in while connected to the internet and download your learning materials first. Then you can return to ScholarStep offline on this device.</p>
       </section>
     </main>;
   }
 
   return <main className="auth-screen">
     <section className="auth-card">
-      <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Future<span>Path</span></span></div>
+      <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div>
       <div className="auth-eyebrow">YOUR LEARNING JOURNEY STARTS HERE</div>
       <h1>{mode === "signup" ? "Create your student account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
-      <p className="auth-intro">{mode === "signup" ? "Join FuturePath and prepare for your next big step." : mode === "forgot" ? "Enter the email address linked to your FuturePath account." : mode === "reset" ? "Create a new password for your account." : "Sign in to continue your preparation."}</p>
+      <p className="auth-intro">{mode === "signup" ? "Join ScholarStep and prepare for your next big step." : mode === "forgot" ? "Enter the email address linked to your ScholarStep account." : mode === "reset" ? "Create a new password for your account." : "Sign in to continue your preparation."}</p>
       <div className="auth-tabs">
         <button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
         <button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
@@ -161,7 +161,7 @@ export default function AuthGate({ children }: Props) {
         {mode === "reset" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
-        <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to FuturePath"}</button>
+        <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>
       </form>
       <p className="auth-footnote">Your account is for your own learning progress. Keep your password private.</p>
     </section>
