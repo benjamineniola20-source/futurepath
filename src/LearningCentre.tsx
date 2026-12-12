@@ -5,7 +5,7 @@ import CourseExtras from "./CourseExtras";
 
 type Course = {
   id: string; teacher_id: string; title: string; slug: string; short_description: string;
-  description: string; category: string; level: string; status: "draft" | "published" | "archived";
+  description: string; category: string; level: string; education_level: string; class_level: string; curriculum: string; subject_name: string; status: "draft" | "published" | "archived";
   price_ngn: number; estimated_minutes: number; created_at: string;
 };
 type Lesson = {
