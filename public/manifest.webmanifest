@@ -1,7 +1,7 @@
 {
-  "name": "FuturePath - UTME and Post-UTME Preparation",
-  "short_name": "FuturePath",
-  "description": "Study notes, past questions and offline CBT practice.",
+  "name": "ScholarStep - UTME and Post-UTME Preparation",
+  "short_name": "ScholarStep",
+  "description": "Courses, teaching resources and offline CBT practice.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
