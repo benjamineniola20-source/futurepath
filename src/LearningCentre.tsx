@@ -322,17 +322,18 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     }).select("id").single();
     if (createError || !created) setError(createError?.message || "Could not create assignment.");
     else {
+      let attachmentFailed = false;
       if (assignmentFile) {
         const safeName = assignmentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
         const path = `assignments/${selectedCourse.id}/${created.id}/${Date.now()}-${safeName}`;
         const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, assignmentFile, {contentType:assignmentFile.type,upsert:false});
-        if (uploadError) setError("Assignment created, but attachment upload failed: " + uploadError.message);
+        if (uploadError) { attachmentFailed = true; setError("Assignment created, but attachment upload failed: " + uploadError.message); }
         else {
           const {error: linkError}=await supabase.from("course_assignments").update({attachment_path:path,attachment_name:assignmentFile.name}).eq("id",created.id);
-          if(linkError) setError("Attachment uploaded but could not be linked: "+linkError.message);
+          if(linkError) { attachmentFailed = true; setError("Attachment uploaded but could not be linked: "+linkError.message); }
         }
       }
-      if (!error) setNotice("Assignment published for enrolled students.");
+      if (!attachmentFailed) setNotice("Assignment published for enrolled students.");
       setAssignmentForm({ title: "", instructions: "", due_at: "", points: "100" }); setAssignmentFile(null);
       await openCourse(selectedCourse);
     }
