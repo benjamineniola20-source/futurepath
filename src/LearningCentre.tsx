@@ -369,8 +369,20 @@ export default function LearningCentre({ profile, isOnline }: Props) {
     setBusy(false);
   }
 
+  async function publishLesson(lesson:Lesson) {
+    if (!supabase || !isOnline || !selectedCourse || selectedCourse.teacher_id!==userId) return;
+    setBusy(true); setError(""); setNotice("");
+    const {error:publishError}=await supabase.from("course_lessons").update({status:"published"}).eq("id",lesson.id);
+    if (publishError) setError(publishError.message);
+    else { setNotice("Lesson published for enrolled students."); await openCourse(selectedCourse); }
+    setBusy(false);
+  }
+
   async function publishCourse(course: Course) {
-    if (!supabase) return;
+    if (!supabase || !isOnline) return;
+    const {count, error:lessonCheckError}=await supabase.from("course_lessons").select("id",{count:"exact",head:true}).eq("course_id",course.id).eq("status","published");
+    if (lessonCheckError) { setError(lessonCheckError.message); return; }
+    if (!count) { setError("Publish at least one lesson before publishing this course."); return; }
     setBusy(true); setError(""); setNotice("");
     const { error: publishError } = await supabase.from("courses").update({ status: "published" }).eq("id", course.id);
     if (publishError) setError(publishError.message);
@@ -415,7 +427,7 @@ export default function LearningCentre({ profile, isOnline }: Props) {
         <div><b>Your course progress</b><span>{lessons.length ? Math.round((lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100) : 0}% complete</span></div>
         <div className="sc-progress-track"><span style={{width:(lessons.length ? (lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100 : 0)+"%"}}/></div>
       </div>}
-      <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <button key={lesson.id} className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>)}</div>
+      <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
       {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <p><a href={activeLesson.video_url} target="_blank" rel="noreferrer">Open video lesson ↗</a></p>}{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div>{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <section className="sc-assignment-area">
