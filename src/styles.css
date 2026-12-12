@@ -617,3 +617,9 @@
 @media(max-width:760px){.fp-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-admin-overview-grid{grid-template-columns:1fr}.fp-admin-overview-grid .fp-admin-panel:nth-child(2) .fp-admin-subject{display:inline-flex;width:calc(50% - 8px);margin-right:8px;vertical-align:top}.fp-topbar{padding:0 16px}.fp-content{padding:20px 16px 28px}}
 @media(max-width:480px){.fp-dashboard-actions{grid-template-columns:1fr 1fr;gap:8px}.fp-dashboard-actions>button{min-width:0;padding:13px}.fp-stat-grid,.fp-admin-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fp-admin-control-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fp-admin-overview-grid .fp-admin-subject{width:100%;margin-right:0}.fp-welcome{gap:12px}.fp-welcome>svg{width:36px;flex-shrink:0}.fp-offline-status{align-items:flex-start;flex-direction:column;gap:5px}}
 @media(prefers-reduced-motion:reduce){.fp-splash:before,.fp-splash:after,.fp-splash-mark,.fp-splash-name,.fp-splash p,.fp-splash-track,.fp-splash-track span{animation:none!important}.fp-splash-mark,.fp-splash-name,.fp-splash p,.fp-splash-track{opacity:1;transform:none}}
+
+/* ScholarStep audience and registration fields */
+.auth-form select,.sc-form select,.sc-audience-filters select,.sc-audience-filters input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--fp-border,#dbe3ef);border-radius:10px;background:var(--fp-card,#fff);color:inherit;font:inherit}
+.auth-form label,.sc-audience-filters label{display:flex;flex-direction:column;gap:7px}
+.sc-audience-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:16px;border:1px solid var(--fp-border,#dbe3ef);border-radius:14px;background:var(--fp-card,#fff)}
+@media(max-width:620px){.sc-audience-filters{grid-template-columns:1fr}}
