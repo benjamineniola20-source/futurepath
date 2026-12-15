@@ -245,3 +245,112 @@ using (student_id = (select auth.uid()))
 with check (student_id = (select auth.uid()));
 
 commit;
+
+-- Teacher question contributions with administrator approval.
+begin;
+
+create table if not exists public.teacher_question_submissions (
+  id uuid primary key default gen_random_uuid(),
+  teacher_id uuid not null references auth.users(id) on delete cascade,
+  subject_id uuid not null references public.subjects(id) on delete restrict,
+  topic_id uuid references public.topics(id) on delete set null,
+  question_text text not null check (length(trim(question_text)) >= 8),
+  options jsonb not null check (jsonb_typeof(options) = 'array' and jsonb_array_length(options) = 4),
+  correct_option smallint not null check (correct_option between 0 and 3),
+  explanation text not null default '',
+  exam_type text not null check (exam_type in ('UTME','POST_UTME','PRACTICE')),
+  exam_year integer,
+  source_label text not null default '',
+  status text not null default 'pending' check (status in ('pending','approved','rejected')),
+  review_feedback text,
+  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_at timestamptz,
+  approved_question_id uuid references public.questions(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists teacher_question_submissions_status_created_idx
+  on public.teacher_question_submissions(status, created_at desc);
+create index if not exists teacher_question_submissions_teacher_idx
+  on public.teacher_question_submissions(teacher_id, created_at desc);
+
+alter table public.teacher_question_submissions enable row level security;
+revoke all on public.teacher_question_submissions from anon;
+grant select, insert on public.teacher_question_submissions to authenticated;
+
+drop policy if exists "Teachers submit own questions" on public.teacher_question_submissions;
+create policy "Teachers submit own questions"
+on public.teacher_question_submissions for insert to authenticated
+with check (
+  teacher_id = (select auth.uid())
+  and status = 'pending'
+  and reviewed_by is null
+  and reviewed_at is null
+  and public.is_approved_teacher()
+);
+
+drop policy if exists "Teachers read own question submissions or admin reads all" on public.teacher_question_submissions;
+create policy "Teachers read own question submissions or admin reads all"
+on public.teacher_question_submissions for select to authenticated
+using (teacher_id = (select auth.uid()) or public.is_platform_admin());
+
+create or replace function public.review_teacher_question_submission(
+  p_submission_id uuid,
+  p_approve boolean,
+  p_feedback text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin uuid := auth.uid();
+  v_submission public.teacher_question_submissions%rowtype;
+  v_question_id uuid;
+begin
+  if v_admin is null or not public.is_platform_admin() then
+    raise exception 'Administrator access required';
+  end if;
+
+  select * into v_submission
+  from public.teacher_question_submissions
+  where id = p_submission_id
+  for update;
+
+  if not found then raise exception 'Question submission not found'; end if;
+  if v_submission.status <> 'pending' then raise exception 'This submission has already been reviewed'; end if;
+
+  if p_approve then
+    insert into public.questions(
+      subject_id, topic_id, question_text, options, correct_option, explanation,
+      exam_type, exam_year, source_label, published, created_by
+    ) values (
+      v_submission.subject_id, v_submission.topic_id, v_submission.question_text,
+      v_submission.options, v_submission.correct_option, v_submission.explanation,
+      v_submission.exam_type, v_submission.exam_year,
+      coalesce(nullif(v_submission.source_label, ''), 'Teacher contribution · reviewed'),
+      true, v_admin
+    ) returning id into v_question_id;
+  end if;
+
+  update public.teacher_question_submissions
+  set status = case when p_approve then 'approved' else 'rejected' end,
+      review_feedback = nullif(trim(coalesce(p_feedback, '')), ''),
+      reviewed_by = v_admin,
+      reviewed_at = now(),
+      approved_question_id = v_question_id
+  where id = p_submission_id;
+
+  return jsonb_build_object(
+    'submission_id', p_submission_id,
+    'status', case when p_approve then 'approved' else 'rejected' end,
+    'question_id', v_question_id
+  );
+end;
+$$;
+
+revoke all on function public.review_teacher_question_submission(uuid, boolean, text) from public, anon;
+grant execute on function public.review_teacher_question_submission(uuid, boolean, text) to authenticated;
+
+commit;
