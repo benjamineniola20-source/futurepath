@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - scholarstep-account-separation
   pull_request:
     branches:
       - main
