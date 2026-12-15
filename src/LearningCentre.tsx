@@ -107,7 +107,15 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       supabase.from("course_quizzes").select("*").eq("course_id", course.id).order("created_at", { ascending: false })
     ]);
     if (lessonResult.error) setError(lessonResult.error.message);
-    else setLessons((lessonResult.data || []) as Lesson[]);
+    else {
+      const lessonRows = (lessonResult.data || []) as Lesson[];
+      setLessons(lessonRows);
+      if (targetLessonId) {
+        const target = lessonRows.find(lesson => lesson.id === targetLessonId);
+        if (target) setActiveLesson(target);
+        else setError("That lesson is not available to this account. Check that you are signed in and enrolled in the course, or that the lesson is marked as a preview.");
+      }
+    }
     if (progressResult.error) setError(progressResult.error.message);
     else setLessonProgress((progressResult.data || []) as LessonProgress[]);
     if (quizResult.error) setError(quizResult.error.message);
@@ -496,7 +504,14 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     {notice && <div className="sc-notice">{notice}</div>}
 
     {selectedCourse ? <div className="sc-course-detail">
-      <button className="sc-back" onClick={() => { setSelectedCourse(null); setActiveLesson(null); }}>← Back to courses</button>
+      <button className="sc-back" onClick={() => {
+        setSelectedCourse(null);
+        setActiveLesson(null);
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("courseId");
+        cleanUrl.searchParams.delete("lessonId");
+        window.history.replaceState({}, "", cleanUrl.toString());
+      }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline || selectedCourse.price_ngn > 0} onClick={() => void enrol(selectedCourse)}>{selectedCourse.price_ngn > 0 ? "Paid enrolment not yet enabled" : "Enrol in this free course"}</button>}
       {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Lesson introduction / teacher remarks<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))} placeholder="Explain what students should know before starting."/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>YouTube / Vimeo lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Paste a video link; teachers do not need to upload video files to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.mp3,.m4a,.wav,.ogg,.webm" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT, DOCX or audio · maximum 20 MB{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
