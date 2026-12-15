@@ -27,9 +27,9 @@ type TeacherProfile = {
   qualification: string; bio: string; expertise: string[];
   application_status: "pending" | "approved" | "rejected" | "suspended";
 };
-type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean };
+type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean; initialTab?: "explore" | "my-learning" | "teach" | "review" };
 
-export default function LearningCentre({ profile, isOnline }: Props) {
+export default function LearningCentre({ profile, isOnline, initialTab = "explore" }: Props) {
   const [userId, setUserId] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
@@ -38,7 +38,7 @@ export default function LearningCentre({ profile, isOnline }: Props) {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [tab, setTab] = useState<"explore" | "my-learning" | "teach" | "review">("explore");
+  const [tab, setTab] = useState<"explore" | "my-learning" | "teach" | "review">(initialTab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -439,9 +439,9 @@ export default function LearningCentre({ profile, isOnline }: Props) {
       <div className="sc-hero-icon"><GraduationCap size={34}/></div>
     </div>
     <div className="sc-tabs">
-      <button className={tab === "explore" ? "active" : ""} onClick={() => setTab("explore")}><BookOpen size={16}/> Explore courses</button>
+      {profile?.role === "teacher" ? <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> My teaching</button> : <><button className={tab === "explore" ? "active" : ""} onClick={() => setTab("explore")}><BookOpen size={16}/> Explore courses</button>
       <button className={tab === "my-learning" ? "active" : ""} onClick={() => setTab("my-learning")}><CheckCircle2 size={16}/> My learning</button>
-      <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> Teach on ScholarStep</button>
+      <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> Teach on ScholarStep</button></> }
       {profile?.role === "admin" && <button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ShieldCheck size={16}/> Teacher approvals ({pendingTeachers.length})</button>}
     </div>
     {!isOnline && <div className="sc-info">You are offline. Your existing CBT content remains available, but course enrolment and teacher actions need an internet connection.</div>}
