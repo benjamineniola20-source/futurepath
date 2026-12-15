@@ -18,6 +18,12 @@ create table if not exists public.teacher_profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Keep teacher application fields aligned with the teacher application form.
+alter table public.teacher_profiles
+  add column if not exists phone text not null default '',
+  add column if not exists teaching_area text not null default '',
+  add column if not exists qualification text not null default '';
+
 create table if not exists public.courses (
   id uuid primary key default gen_random_uuid(),
   teacher_id uuid not null references auth.users(id) on delete restrict,
