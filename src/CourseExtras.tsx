@@ -10,6 +10,19 @@ type LiveSession = { id: string; title: string; description: string; provider: s
 
 const DB_NAME = "scholarstep-offline-materials";
 const STORE = "files";
+const metadataKey = (courseId: string) => `scholarstep-offline-materials:${courseId}`;
+function readCachedMaterials(courseId: string): Material[] {
+  try {
+    const value = localStorage.getItem(metadataKey(courseId));
+    return value ? (JSON.parse(value) as Material[]).filter(item => item.status === "published") : [];
+  } catch { return []; }
+}
+function writeCachedMaterials(courseId: string, materials: Material[]) {
+  try {
+    // Cache only published metadata; draft materials must never appear in a student's offline list.
+    localStorage.setItem(metadataKey(courseId), JSON.stringify(materials.filter(item => item.status === "published")));
+  } catch { /* storage may be full or disabled */ }
+}
 
 function openOfflineDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -80,20 +93,38 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const [sessionForm, setSessionForm] = useState({ title: "", description: "", provider: "zoom", meeting_url: "", starts_at: "", ends_at: "" });
 
   async function load() {
-    if (!supabase) return;
+    const cachedMaterials = readCachedMaterials(course.id);
+    if (!supabase || !isOnline) {
+      setMaterials(cachedMaterials);
+      setSessions([]);
+      const saved: string[] = [];
+      for (const item of cachedMaterials) {
+        try { if (await getOffline(item.id)) saved.push(item.id); } catch { /* offline cache unavailable */ }
+      }
+      setOfflineIds(saved);
+      if (!cachedMaterials.length) setNotice("No course materials have been saved for offline study on this device yet.");
+      return;
+    }
     const [m, s] = await Promise.all([
       supabase.from("course_materials").select("*").eq("course_id", course.id).order("created_at", { ascending: false }),
       supabase.from("course_live_sessions").select("*").eq("course_id", course.id).order("starts_at", { ascending: true })
     ]);
-    if (m.error) setError(m.error.message); else setMaterials((m.data || []) as Material[]);
-    if (s.error) setError(s.error.message); else setSessions((s.data || []) as LiveSession[]);
+    const materialRows = (m.data || []) as Material[];
+    if (m.error) {
+      setMaterials(cachedMaterials);
+      if (!cachedMaterials.length) setError(m.error.message);
+    } else {
+      setMaterials(materialRows);
+      writeCachedMaterials(course.id, materialRows);
+    }
+    if (s.error) setSessions([]); else setSessions((s.data || []) as LiveSession[]);
     const saved: string[] = [];
-    for (const item of (m.data || []) as Material[]) {
+    for (const item of (m.error ? cachedMaterials : materialRows)) {
       try { if (await getOffline(item.id)) saved.push(item.id); } catch { /* offline cache unavailable */ }
     }
     setOfflineIds(saved);
   }
-  useEffect(() => { void load(); }, [course.id]);
+  useEffect(() => { void load(); }, [course.id, isOnline]);
 
   useEffect(() => {
     if (!materials.length) return;
@@ -146,7 +177,6 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   }
 
   async function openMaterial(item: Material) {
-    if (!supabase) return;
     setError("");
     try {
       const cached = await getOffline(item.id);
@@ -157,6 +187,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
         return;
       }
       if (!isOnline) { setError("This file has not been saved for offline study on this device."); return; }
+      if (!supabase) { setError("Connect to the internet to retrieve this material."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
       if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("text/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
