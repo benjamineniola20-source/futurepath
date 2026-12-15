@@ -50,6 +50,12 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
   const [lessonFile, setLessonFile] = useState<File | null>(null);
   const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (documentViewer?.url) URL.revokeObjectURL(documentViewer.url);
+    };
+  }, [documentViewer]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });
@@ -405,9 +411,17 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   async function openAssignmentAttachment(assignment: Assignment) {
     if (!supabase || !assignment.attachment_path) return;
-    const {data,error:fileError}=await supabase.storage.from("scholarstep-course-files").createSignedUrl(assignment.attachment_path,300);
-    if(fileError || !data?.signedUrl) { setError(fileError?.message || "Attachment is unavailable."); return; }
-    window.open(data.signedUrl,"_blank","noopener,noreferrer");
+    setError("");
+    const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").download(assignment.attachment_path);
+    if (fileError || !data) {
+      setError(fileError?.message || "This assignment attachment is not available to your account.");
+      return;
+    }
+    setDocumentViewer({
+      url: URL.createObjectURL(data),
+      name: assignment.attachment_name || assignment.title,
+      type: data.type || "application/octet-stream"
+    });
   }
 
   async function submitAssignment(assignment: Assignment) {
@@ -622,6 +636,20 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       </div>}
       {tab === "review" && profile?.role === "admin" && <div className="sc-review-list"><h2>Teacher applications</h2>{pendingTeachers.map(item => <article className="sc-review-card" key={item.user_id}><div><h3>{item.display_name}</h3><p>{item.bio || "No biography supplied."}</p><small>{item.phone ? item.phone + " · " : ""}{item.teaching_area || "Teaching"} · {item.expertise.join(" · ")}{item.qualification ? " · " + item.qualification : ""}</small></div><div className="sc-review-actions"><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"approved")}>Approve</button><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"rejected")}>Decline</button></div></article>)}{pendingTeachers.length === 0 && <div className="sc-empty"><Users size={28}/><p>No pending teacher applications.</p></div>}</div>}
     </>}
+    {documentViewer && <div className="sc-document-overlay" role="dialog" aria-modal="true" aria-label={documentViewer.name} onClick={event => {
+      if (event.target === event.currentTarget) setDocumentViewer(null);
+    }}>
+      <div className="sc-document-reader">
+        <div className="sc-document-toolbar"><strong>{documentViewer.name}</strong><button type="button" onClick={() => setDocumentViewer(null)}>Close</button></div>
+        {documentViewer.type === "application/pdf" || documentViewer.type.startsWith("text/")
+          ? <iframe title={documentViewer.name} src={documentViewer.url}/>
+          : documentViewer.type.startsWith("image/")
+            ? <img src={documentViewer.url} alt={documentViewer.name}/>
+            : documentViewer.type.startsWith("audio/")
+              ? <audio controls src={documentViewer.url}/>
+              : <p>This file type cannot be previewed inside ScholarStep yet. <a href={documentViewer.url} download={documentViewer.name}>Download the file</a>.</p>}
+      </div>
+    </div>}
     <div className="sc-refresh"><button onClick={() => void load()}><RefreshCw size={15}/> Refresh learning centre</button></div>
   </section>;
 }
