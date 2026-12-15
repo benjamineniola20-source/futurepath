@@ -14,7 +14,7 @@ export type OfflineSnapshot = {
   downloadedAt: string | null; packVersion?: number;
 };
 export type OfflineAttempt = {
-  id: string; client_attempt_id: string; subject_id: string; mode: "quiz" | "practice" | "mock";
+  id: string; client_attempt_id: string; subject_id: string | null; mode: "quiz" | "practice" | "mock";
   started_at: string; submitted_at: string; duration_seconds: number; total_questions: number;
   correct_answers: number; score_percent: number; answers: { question_id: string; selected_option: number | null }[];
   synced: boolean;
