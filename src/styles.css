@@ -815,3 +815,12 @@
  .fp-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .fp-stat-grid article:last-child{grid-column:span 2}
 }
+
+/* Mobile navigation: use one clear bottom navigation instead of a duplicate side rail. */
+@media(max-width:760px){
+ .fp-sidebar{display:none!important;transform:none!important}
+ .fp-main{margin-left:0!important;min-width:0}
+ .fp-content{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+.fp-account-actions{margin-top:16px}
+.fp-account-actions .fp-secondary{min-height:42px}
