@@ -55,3 +55,5 @@
 .teacher-portal-user{gap:10px}
 .sc-wallet-status{padding:13px 15px}
 .sc-wallet-status p{margin:5px 0;font-size:13px}
+
+.sc-lesson-quick-tests{margin-top:18px;padding:15px;border:1px solid #cfe0ef;border-radius:13px;background:#eef5fc;display:grid;gap:10px}.sc-lesson-quick-tests h4{margin:0;color:#174d78}.sc-lesson-quick-tests>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #d8e5f1}.sc-lesson-quick-tests>div span{font-weight:750}.sc-lesson-quick-tests>div small{width:100%;color:#64788d;font-size:12px}.sc-lesson-quick-tests .sc-primary{padding:9px 13px;font-size:12px}
