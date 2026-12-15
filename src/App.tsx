@@ -48,7 +48,7 @@ function OfflineCalculator(){
 }
 
 export default function App(){
- const [page,setPage]=useState<Page>("dashboard"),[subjects,setSubjects]=useState<Subject[]>([]),[topics,setTopics]=useState<Topic[]>([]),[notes,setNotes]=useState<Note[]>([]),[attempts,setAttempts]=useState<Attempt[]>([]);
+ const [page,setPage]=useState<Page>(()=>new URLSearchParams(window.location.search).has("courseId")?"learning":"dashboard"),[subjects,setSubjects]=useState<Subject[]>([]),[topics,setTopics]=useState<Topic[]>([]),[notes,setNotes]=useState<Note[]>([]),[attempts,setAttempts]=useState<Attempt[]>([]);
  const [profile,setProfile]=useState<{full_name:string;role:string;phone?:string;education_level?:string;class_level?:string;learning_goals?:string[];subjects_of_interest?:string[];target_university?:string;target_course?:string;avatar_path?:string}|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
  const [avatarUrl,setAvatarUrl]=useState("");
  const [subjectId,setSubjectId]=useState(""),[search,setSearch]=useState(""),[activeNote,setActiveNote]=useState<Note|null>(null),[activeTopic,setActiveTopic]=useState<Topic|null>(null),[mobile,setMobile]=useState(false);
