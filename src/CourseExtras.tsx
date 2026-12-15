@@ -97,9 +97,9 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   async function addMaterial(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !file || !isTeacher || !isOnline) return;
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint"];
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
     if (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024) {
-      setError("Choose a PDF, PowerPoint, DOCX, TXT or image file under 20 MB.");
+      setError("Choose a PDF, PowerPoint, DOCX, TXT, image or audio file under 20 MB.");
       return;
     }
     setBusy(true); setError(""); setNotice("");
@@ -138,19 +138,19 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
         const url = URL.createObjectURL(cached.blob);
-        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url,title:item.title,mime:item.mime_type});
+        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/")) setPreview({url,title:item.title,mime:item.mime_type});
         else window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
       if (!isOnline) { setError("This file has not been saved for offline study on this device."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
-      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
+      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
       else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     } catch { setError("Could not open this material."); }
   }
 
-  async function saveOffline(item: Material) {
+  async function shareMaterial(item: Material) {\n    if (!supabase || !isTeacher || item.status !== "published" || !isOnline) return;\n    setBusy(true); setError(""); setNotice("");\n    const { data, error: shareError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 86400);\n    if (shareError || !data?.signedUrl) setError(shareError?.message || "Could not create a share link.");\n    else { try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Share link copied. Anyone with this link can open the file for 24 hours."); } catch { setError("Could not copy the link. Check clipboard permission."); } }\n    setBusy(false);\n  }\n\n  async function shareLiveSession(item: LiveSession) {\n    const invite = `${item.title}\\n${formatDate(item.starts_at)}\\n${item.description ? item.description + "\\n" : ""}${item.meeting_url}`;\n    try { await navigator.clipboard.writeText(invite); setNotice("Live-class invitation copied. You can share it with students."); }\n    catch { setError("Could not copy the invitation. Check clipboard permission."); }\n  }\n\n  async function saveOffline(item: Material) {
     if (!supabase || !isOnline || !item.allow_offline) return;
     setBusy(true); setError(""); setNotice("");
     try {
@@ -198,7 +198,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   return <div className="sc-extras">
     {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
       <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
-      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : <iframe src={preview.url} title={preview.title}/>}
+      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : <iframe src={preview.url} title={preview.title}/>}
     </div>}
     {activeLesson && videoUrl && <section className="sc-extra-panel">
       <h3><PlayCircle size={19}/> Video lesson: {activeLesson.title}</h3>
@@ -209,14 +209,14 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     </section>}
 
     <section className="sc-extra-panel">
-      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>Course PDFs, PowerPoint slides, documents and supporting images.</p></div></div>
+      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>PDFs, slides, documents, images and short audio explanations.</p></div></div>
       {isTeacher && <form className="sc-extra-form" onSubmit={addMaterial}>
         <h4><Plus size={17}/> Add course material</h4>
         <label>Material title<input required value={materialForm.title} onChange={e=>setMaterialForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Week 1 Biology slides"/></label>
         <label>Description<textarea rows={2} value={materialForm.description} onChange={e=>setMaterialForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="sc-extra-grid">
-          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="other">Other</option></select></label>
-          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="other">Other</option></select></label>
+          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
         </div>
         <label className="sc-extra-check"><input type="checkbox" checked={materialForm.allow_offline} onChange={e=>setMaterialForm(v=>({...v,allow_offline:e.target.checked}))}/> Allow students to save this file for offline study</label>
         <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB."}</small>
@@ -225,7 +225,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <div className="sc-material-list">
         {materials.filter(m=>m.status==="published" || isTeacher).map(item=><article className="sc-material-row" key={item.id}>
           <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{item.file_name} · {(item.file_size/1024/1024).toFixed(1)} MB · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
-          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void saveOffline(item)} disabled={busy || !isOnline}>{offlineIds.includes(item.id)?"Saved offline":"Save offline"} <Download size={14}/></button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}</div>
+          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void saveOffline(item)} disabled={busy || !isOnline}>{offlineIds.includes(item.id)?"Saved offline":"Save offline"} <Download size={14}/></button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
         </article>)}
         {materials.filter(m=>m.status==="published" || isTeacher).length===0&&<p className="sc-extra-muted">No notes or slides have been added to this course yet.</p>}
       </div>
@@ -245,7 +245,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <div className="sc-live-list">
         {sessions.filter(s=>isTeacher || enrolled).map(item=><article className="sc-live-row" key={item.id}>
           <div className="sc-live-icon"><Video size={19}/></div><div className="sc-live-info"><b>{item.title}</b><small>{item.provider.replace("_"," ")} · {formatDate(item.starts_at)} · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
-          <div className="sc-material-actions">{item.status!=="cancelled"&&item.status!=="completed"&&<a href={item.meeting_url} target="_blank" rel="noreferrer">Join class <ExternalLink size={14}/></a>}{item.recording_url&&<a href={item.recording_url} target="_blank" rel="noreferrer">Recording</a>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void updateSession(item,"live")} disabled={busy}>Mark live</button>}{isTeacher&&item.status==="live"&&<button onClick={()=>void updateSession(item,"completed")} disabled={busy}>Finish class</button>}{isTeacher&&item.status!=="cancelled"&&item.status!=="completed"&&<button onClick={()=>void updateSession(item,"cancelled")} disabled={busy}>Cancel</button>}</div>
+          <div className="sc-material-actions">{item.status!=="cancelled"&&item.status!=="completed"&&<a href={item.meeting_url} target="_blank" rel="noreferrer">Join class <ExternalLink size={14}/></a>}{item.recording_url&&<a href={item.recording_url} target="_blank" rel="noreferrer">Recording</a>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void shareLiveSession(item)}>Copy invite</button>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void updateSession(item,"live")} disabled={busy}>Mark live</button>}{isTeacher&&item.status==="live"&&<button onClick={()=>void updateSession(item,"completed")} disabled={busy}>Finish class</button>}{isTeacher&&item.status!=="cancelled"&&item.status!=="completed"&&<button onClick={()=>void updateSession(item,"cancelled")} disabled={busy}>Cancel</button>}</div>
         </article>)}
         {sessions.filter(s=>isTeacher || enrolled).length===0&&<p className="sc-extra-muted">No live classes have been scheduled for this course.</p>}
       </div>
