@@ -5,3 +5,25 @@
 
 
 .sc-quiz-timer{display:inline-flex;align-items:center;justify-content:center;min-width:72px;padding:7px 11px;border-radius:9px;background:#eef2ff;color:#263b78;font-variant-numeric:tabular-nums;font-weight:800;font-size:1.05rem}.sc-quiz-timer.urgent{background:#fff0f0;color:#b42318}.sc-active-quiz .sc-info{margin:12px 0}
+
+
+.sc-question-contributions{margin:24px 0;padding:18px;border:1px solid var(--sc-border,#e2e8f0);border-radius:16px;background:var(--sc-card,#fff)}
+.sc-question-contributions .sc-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sc-question-contributions .sc-section-heading h3{margin:0 0 5px}
+.sc-question-contributions .sc-section-heading p{margin:0;color:var(--sc-muted,#64748b);font-size:13px;line-height:1.5}
+.sc-question-contributions .sc-form{margin:16px 0}
+.sc-question-submission-list{margin-top:22px}
+.sc-question-submission-list>h4{margin:0 0 12px}
+.sc-question-submission{padding:15px 0;border-top:1px solid var(--sc-border,#e2e8f0)}
+.sc-question-submission .sc-section-heading{align-items:center}
+.sc-question-submission .sc-section-heading>div{display:grid;gap:4px}
+.sc-question-submission .sc-section-heading small{font-size:11px;color:var(--sc-muted,#64748b)}
+.sc-question-submission>p{font-size:13px;line-height:1.55}
+.sc-question-submission ol{padding-left:24px;font-size:13px;line-height:1.7}
+.sc-question-status{display:inline-flex;align-items:center;gap:5px;text-transform:capitalize;font-size:12px;font-weight:700}
+.sc-question-status.pending{color:#a16207}.sc-question-status.approved{color:#15803d}.sc-question-status.rejected{color:#b91c1c}
+.sc-question-review-actions{display:grid;gap:10px;margin-top:12px}
+.sc-question-review-actions label{display:grid;gap:6px;font-size:12px;font-weight:700}
+.sc-question-review-actions textarea{width:100%;border:1px solid var(--sc-border,#cbd5e1);border-radius:10px;padding:10px}
+.sc-question-review-actions>div{display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:600px){.sc-question-contributions{padding:13px}.sc-question-review-actions>div>*{flex:1}}
