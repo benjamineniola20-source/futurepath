@@ -858,3 +858,14 @@
 .fp-personal-overview-note b{font-size:14px}
 .fp-personal-overview-note p{margin:6px 0 0;color:var(--muted,#64748b);font-size:13px;line-height:1.5}
 .fp-personal-tools{padding-bottom:12px}
+
+.fp-personal-segments{margin-bottom:18px}
+.fp-profile-photo{display:flex;align-items:center;gap:15px;padding:15px;margin:12px 0 18px;border:1px solid var(--line,rgba(100,116,139,.18));border-radius:14px;background:var(--surface,#fff)}
+.fp-profile-photo>div:last-child{display:grid;gap:6px;min-width:0}
+.fp-profile-photo small{font-size:12px;line-height:1.45;color:var(--muted,#64748b)}
+.fp-profile-photo-preview{width:68px;height:68px;flex:0 0 68px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e8f1fa;color:#27638e}
+.fp-profile-photo-preview img,.fp-user-avatar img{width:100%;height:100%;object-fit:cover}
+.fp-photo-upload{display:inline-flex!important;width:max-content;max-width:100%;padding:8px 12px;border-radius:9px;background:#eaf3fc;color:#155987;font-size:12px;font-weight:800;cursor:pointer}
+.fp-photo-upload input{display:none}
+.fp-user-avatar{overflow:hidden;padding:0!important;display:grid;place-items:center}
+@media(max-width:560px){.fp-profile-photo{align-items:flex-start}.fp-profile-photo-preview{width:58px;height:58px;flex-basis:58px}}
