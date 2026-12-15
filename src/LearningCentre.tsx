@@ -440,8 +440,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     </div>
     <div className="sc-tabs">
       {profile?.role === "teacher" ? <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> My teaching</button> : <><button className={tab === "explore" ? "active" : ""} onClick={() => setTab("explore")}><BookOpen size={16}/> Explore courses</button>
-      <button className={tab === "my-learning" ? "active" : ""} onClick={() => setTab("my-learning")}><CheckCircle2 size={16}/> My learning</button>
-      <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> Teach on ScholarStep</button></> }
+      <button className={tab === "my-learning" ? "active" : ""} onClick={() => setTab("my-learning")}><CheckCircle2 size={16}/> My learning</button></> }
       {profile?.role === "admin" && <button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ShieldCheck size={16}/> Teacher approvals ({pendingTeachers.length})</button>}
     </div>
     {!isOnline && <div className="sc-info">You are offline. Your existing CBT content remains available, but course enrolment and teacher actions need an internet connection.</div>}
