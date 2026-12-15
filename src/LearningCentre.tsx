@@ -18,7 +18,7 @@ type Lesson = {
 type Assignment = { id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
 type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
-type CourseQuiz = { id:string; course_id:string; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
+type CourseQuiz = { id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
 type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
 type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; sort_order:number; points:number };
 type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string };
@@ -60,7 +60,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [bankQuestions, setBankQuestions] = useState<BankQuestion[]>([]);
   const [bankSearch, setBankSearch] = useState("");
   const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
-  const [quizForm, setQuizForm] = useState({ title:"", instructions:"", time_limit_minutes:"15", attempts_allowed:"1" });
+  const [quizForm, setQuizForm] = useState({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
   const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<string,number>>({});
@@ -181,9 +181,9 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   async function addLesson(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId) return;
-    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
+    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
     if (lessonFile && (!allowedTypes.includes(lessonFile.type) || lessonFile.size > 20 * 1024 * 1024)) {
-      setError("Choose a PDF, image, text file or DOCX file under 20 MB.");
+      setError("Choose a PDF, image, text, DOCX or audio file under 20 MB.");
       return;
     }
     setBusy(true); setError(""); setNotice("");
@@ -241,13 +241,13 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
     setBusy(true); setError(""); setNotice("");
     const { data, error: createError } = await supabase.from("course_quizzes").insert({
-      course_id:selectedCourse.id, title:quizForm.title.trim(), instructions:quizForm.instructions.trim(),
+      course_id:selectedCourse.id, lesson_id:quizForm.lesson_id || null, title:quizForm.title.trim(), instructions:quizForm.instructions.trim(),
       time_limit_minutes:Math.max(1,Math.min(240,Number(quizForm.time_limit_minutes)||15)),
       attempts_allowed:Math.max(1,Math.min(10,Number(quizForm.attempts_allowed)||1)), status:"draft"
     }).select("*").single();
     if (createError) setError(createError.message);
     else {
-      setQuizForm({ title:"", instructions:"", time_limit_minutes:"15", attempts_allowed:"1" });
+      setQuizForm({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
       setNotice("Quiz draft created. Select questions from the question bank below.");
       await openCourse(selectedCourse);
       setActiveCourseQuiz(data as CourseQuiz);
@@ -452,13 +452,13 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       <button className="sc-back" onClick={() => { setSelectedCourse(null); setActiveLesson(null); }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline || selectedCourse.price_ngn > 0} onClick={() => void enrol(selectedCourse)}>{selectedCourse.price_ngn > 0 ? "Paid enrolment not yet enabled" : "Enrol in this free course"}</button>}
-      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Short summary<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))}/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>YouTube / Vimeo lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Paste a video link; teachers do not need to upload video files to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT or DOCX · maximum 20 MB{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
+      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Lesson introduction / teacher remarks<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))} placeholder="Explain what students should know before starting."/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>YouTube / Vimeo lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Paste a video link; teachers do not need to upload video files to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT, DOCX or audio · maximum 20 MB{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
       {selectedCourse.teacher_id !== userId && enrolledIds.includes(selectedCourse.id) && <div className="sc-progress-card">
         <div><b>Your course progress</b><span>{lessons.length ? Math.round((lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100) : 0}% complete</span></div>
         <div className="sc-progress-track"><span style={{width:(lessons.length ? (lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100 : 0)+"%"}}/></div>
       </div>}
       <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div>{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
+      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button></p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=><div key={q.id}><span>{q.title}</span><button className="sc-primary" disabled={busy || !isOnline || quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>Take quick test</button></div>)}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} activeLesson={activeLesson} />
 
@@ -505,11 +505,11 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       </section>
 
       <section className="sc-quiz-area">
-        <div className="sc-section-heading"><div><h3>Course quizzes</h3><p>Teacher-prepared questions, automatic marking and recorded attempts.</p></div></div>
+        <div className="sc-section-heading"><div><h3>Course quizzes</h3><p>Create a short test for a specific lesson or the whole course. Students can take lesson tests after studying that lesson.</p></div></div>
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
           <h3><Plus size={18}/> Create a course quiz</h3>
           <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
-          <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
+          <label>Attach this quick test to a lesson (optional)<select value={quizForm.lesson_id} onChange={e=>setQuizForm(v=>({...v,lesson_id:e.target.value}))}><option value="">General course quiz</option>{lessons.map(lesson=><option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>\n           <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
           <div className="sc-form-row">
             <label>Time limit (minutes)<input type="number" min="1" max="240" value={quizForm.time_limit_minutes} onChange={e=>setQuizForm(v=>({...v,time_limit_minutes:e.target.value}))}/></label>
             <label>Allowed attempts<input type="number" min="1" max="10" value={quizForm.attempts_allowed} onChange={e=>setQuizForm(v=>({...v,attempts_allowed:e.target.value}))}/></label>
@@ -517,7 +517,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           <button className="sc-primary" disabled={busy || !isOnline}>Create quiz draft</button>
         </form>}
         {selectedCourse.teacher_id === userId && courseQuizzes.filter(q=>q.status==="draft").map(quiz=><article className="sc-quiz-card" key={quiz.id}>
-          <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>Draft · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
+          <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>Draft · {quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title || "Lesson test" : "Whole course"} · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
           <div className="sc-quiz-actions"><button className="sc-secondary" onClick={()=>{setActiveCourseQuiz(quiz);setActiveQuizQuestions([]);setSelectedBankQuestionIds([])}}>Choose questions</button><button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void publishCourseQuiz(quiz)}>Publish quiz</button></div>
         </article>)}
         {selectedCourse.teacher_id === userId && activeCourseQuiz && activeQuizQuestions.length===0 && <article className="sc-quiz-builder">
@@ -535,7 +535,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           const used=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
           const mine=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId);
           return <article className="sc-quiz-card" key={quiz.id}>
-            <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
+            <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title + " · " : "Whole course · "}{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
             {quiz.instructions&&<p>{quiz.instructions}</p>}
             {selectedCourse.teacher_id!==userId && <><button className="sc-primary" disabled={busy || !isOnline || used>=quiz.attempts_allowed} onClick={()=>void startCourseQuiz(quiz)}>{used>=quiz.attempts_allowed?"No attempts remaining":"Start quiz"}</button>{mine.map(a=><small key={a.id}>Previous result: {a.score}/{a.max_score} · {new Date(a.submitted_at).toLocaleString()}</small>)}</>}
             {selectedCourse.teacher_id===userId && quiz.status==="published"&&<small>{quizAttempts.filter(a=>a.quiz_id===quiz.id).length} student attempt(s) recorded.</small>}
