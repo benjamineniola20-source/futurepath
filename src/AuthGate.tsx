@@ -1,15 +1,23 @@
 import { FormEvent, ReactNode, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { GraduationCap, LogIn, UserPlus } from "lucide-react";
+import { GraduationCap, LogIn, UserPlus, BookOpen, Presentation } from "lucide-react";
+import TeacherDashboard from "./TeacherDashboard";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import { clearOfflineAccount, getOfflineAccount, saveOfflineAccount, type OfflineAccount } from "./lib/offline";
 
 type Props = { children: ReactNode };
+type Portal = "student" | "teacher";
 
 export default function AuthGate({ children }: Props) {
   const [session, setSession] = useState<Session | null>(null);
   const [offlineAccount, setOfflineAccount] = useState<OfflineAccount | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [portal, setPortal] = useState<Portal | null>(null);
+  const [accountView, setAccountView] = useState<"loading"|"student"|"admin"|"teacher-application"|"teacher-pending"|"teacher-rejected"|"teacher-suspended"|"teacher-dashboard"|"portal-mismatch">("loading");
+  const [teacherArea, setTeacherArea] = useState("");
+  const [teacherQualification, setTeacherQualification] = useState("");
+  const [teacherExpertise, setTeacherExpertise] = useState("");
+  const [teacherBio, setTeacherBio] = useState("");
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("signup");
   const [newPassword, setNewPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -64,6 +72,59 @@ export default function AuthGate({ children }: Props) {
     window.addEventListener("offline", offline);
     return () => { active = false; window.removeEventListener("offline", offline); data.subscription.unsubscribe(); };
   }, []);
+
+  useEffect(() => {
+    if (!session || !supabase) { if (!checkingSession) setAccountView("student"); return; }
+    let active = true;
+    setAccountView("loading");
+    (async () => {
+      const client = supabase;
+      const [{ data: profile, error: profileError }, { data: teacher, error: teacherError }] = await Promise.all([
+        client.from("profiles").select("role").eq("id", session.user.id).maybeSingle(),
+        client.from("teacher_profiles").select("application_status").eq("user_id", session.user.id).maybeSingle()
+      ]);
+      if (profileError) throw profileError;
+      if (teacherError) throw teacherError;
+      if (profile?.role === "admin") { if (active) setAccountView("admin"); return; }
+      let status = teacher?.application_status as string | undefined;
+      const meta = session.user.user_metadata || {};
+      if (!status && meta.account_type === "teacher") {
+        const details = meta.teacher_application || {};
+        const { error: insertError } = await client.from("teacher_profiles").insert({
+          user_id: session.user.id, display_name: String(details.display_name || meta.full_name || ""),
+          phone: String(details.phone || meta.phone || ""), teaching_area: String(details.teaching_area || ""),
+          qualification: String(details.qualification || ""), expertise: Array.isArray(details.expertise) ? details.expertise : [],
+          bio: String(details.bio || ""), application_status: "pending"
+        });
+        if (insertError && insertError.code !== "23505") throw insertError;
+        const { data: fresh, error: freshError } = await client.from("teacher_profiles").select("application_status").eq("user_id", session.user.id).maybeSingle();
+        if (freshError) throw freshError;
+        status = fresh?.application_status;
+      }
+      if (status) {
+        if (portal === "student") { if (active) setAccountView("portal-mismatch"); return; }
+        if (active) setAccountView(status === "approved" ? "teacher-dashboard" : status === "rejected" ? "teacher-rejected" : status === "suspended" ? "teacher-suspended" : "teacher-pending");
+        return;
+      }
+      if (portal === "teacher") { if (active) setAccountView("teacher-application"); return; }
+      if (active) setAccountView("student");
+    })().catch(err => { if (active) { setError(err instanceof Error ? err.message : "Could not verify account access."); setAccountView("student"); }});
+    return () => { active = false; };
+  }, [session, portal, checkingSession]);
+
+  async function submitTeacherApplication(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !session) return;
+    setBusy(true); setError("");
+    const { error: insertError } = await supabase.from("teacher_profiles").insert({
+      user_id: session.user.id, display_name: fullName.trim(), phone: phone.trim(),
+      teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(),
+      expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim(),
+      application_status: "pending"
+    });
+    if (insertError) setError(insertError.message); else setAccountView("teacher-pending");
+    setBusy(false);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
