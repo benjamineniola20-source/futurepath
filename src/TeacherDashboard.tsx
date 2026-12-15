@@ -57,7 +57,7 @@ export default function TeacherDashboard({ onSignOut }: Props) {
     const slug = title.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + "-" + Math.random().toString(36).slice(2, 7);
     const { error: insertError } = await supabase.from("courses").insert({
       teacher_id: data.user.id, title: title.trim(), slug, short_description: description.trim(),
-      description: description.trim(), category, level: "All levels", price_ngn: 0, status: "draft"
+      description: description.trim(), category, level: "All levels", education_level: "UTME Preparation", class_level: "", curriculum: "UTME", subject_name: category, estimated_minutes: 0, price_ngn: 0, status: "draft"
     });
     if (insertError) setError(insertError.message);
     else { setTitle(""); setDescription(""); setShowForm(false); setNotice("Your course draft has been created."); await loadDashboard(); }
