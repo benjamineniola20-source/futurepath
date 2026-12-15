@@ -87,3 +87,55 @@ create index if not exists attempts_user_started_idx
   on public.attempts(user_id, started_at desc);
 create index if not exists attempt_answers_attempt_idx
   on public.attempt_answers(attempt_id);
+
+-- Selective offline question packs.
+-- Routine refreshes pass an empty subject array and receive no questions;
+-- students explicitly request one or more subjects to download question packs.
+drop function if exists public.get_offline_content();
+create function public.get_offline_content(
+  p_subject_ids uuid[] default null,
+  p_exam_type text default null,
+  p_exam_year integer default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Sign in to download ScholarStep content';
+  end if;
+  if p_exam_type is not null and p_exam_type not in ('UTME', 'POST_UTME', 'PRACTICE') then
+    raise exception 'Invalid examination type';
+  end if;
+  if p_exam_year is not null and p_exam_type is distinct from 'UTME' then
+    raise exception 'A year filter is only available for UTME packs';
+  end if;
+
+  return jsonb_build_object(
+    'subjects', coalesce((select jsonb_agg(to_jsonb(s) order by s.sort_order, s.name) from public.subjects s), '[]'::jsonb),
+    'topics', coalesce((select jsonb_agg(to_jsonb(t) order by t.sort_order, t.title) from public.topics t), '[]'::jsonb),
+    'notes', coalesce((select jsonb_agg(to_jsonb(n) order by n.title) from public.study_notes n where n.published = true), '[]'::jsonb),
+    'questions', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', q.id, 'subject_id', q.subject_id, 'topic_id', q.topic_id, 'topic_title', t.title,
+        'question_text', q.question_text, 'options', q.options, 'correct_option', q.correct_option,
+        'explanation', q.explanation, 'exam_type', q.exam_type, 'exam_year', q.exam_year,
+        'source_label', q.source_label
+      ) order by q.created_at)
+      from public.questions q
+      left join public.topics t on t.id = q.topic_id
+      where q.published = true
+        and p_subject_ids is not null
+        and cardinality(p_subject_ids) > 0
+        and q.subject_id = any(p_subject_ids)
+        and (p_exam_type is null or q.exam_type = p_exam_type)
+        and (p_exam_year is null or q.exam_year = p_exam_year)
+    ), '[]'::jsonb)
+  );
+end;
+$$;
+revoke all on function public.get_offline_content(uuid[], text, integer) from public, anon;
+grant execute on function public.get_offline_content(uuid[], text, integer) to authenticated;
+
