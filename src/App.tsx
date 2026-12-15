@@ -149,7 +149,7 @@ export default function App(){
   };
  },[]);
  useEffect(()=>{if(!subjectId&&subjects.length)setSubjectId(subjects[0].id)},[subjects,subjectId]);
- const subjectName=(id:string|null)=>subjects.find(s=>s.id===id)?.name||"General";
+ const subjectName=(id:string|null)=>id?(subjects.find(s=>s.id===id)?.name||"General"):"Full UTME mock";
  const avg=attempts.length?attempts.reduce((v,a)=>v+Number(a.score_percent),0)/attempts.length:0;
  const count=attempts.reduce((v,a)=>v+Number(a.total_questions||0),0);
  const bestScore=attempts.length?Math.max(...attempts.map(a=>Number(a.score_percent)||0)):0;
