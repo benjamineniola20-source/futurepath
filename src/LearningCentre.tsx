@@ -305,9 +305,12 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(true); setError(""); setNotice("");
     const { data: existing } = await supabase.from("course_quiz_questions").select("source_question_id").eq("quiz_id",quiz.id);
     const already = new Set((existing || []).map((row:any)=>row.source_question_id).filter(Boolean));
-    const fresh = picked.filter(q=>!already.has(q.id));
-    if (!fresh.length) { setNotice("Those questions are already included in this quiz."); setBusy(false); return; }
     const currentCount = (existing || []).length;
+    const targetCount = Math.max(1, Math.min(100, Number(quizQuestionLimit) || 10));
+    const remaining = Math.max(0, targetCount - currentCount);
+    if (!remaining) { setError("This quiz has reached its selected question limit. Increase the limit to add more."); setBusy(false); return; }
+    const fresh = picked.filter(q=>!already.has(q.id)).slice(0, remaining);
+    if (!fresh.length) { setNotice("Those questions are already included in this quiz."); setBusy(false); return; }
     const rows = fresh.map((q,index)=>({quiz_id:quiz.id,source_question_id:q.id,prompt:q.question_text,options:q.options,correct_option:q.correct_option,explanation:q.explanation||"",points:1,sort_order:currentCount+index}));
     const { error: insertError } = await supabase.from("course_quiz_questions").insert(rows);
     if (insertError) setError(insertError.message);
