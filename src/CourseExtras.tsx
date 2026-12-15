@@ -42,13 +42,21 @@ async function getOffline(id: string): Promise<{ blob: Blob; name: string } | nu
 function videoEmbed(url: string) {
   try {
     const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.slice(1);
-    if (parsed.hostname.includes("youtube.com")) {
-      const id = parsed.searchParams.get("v");
-      if (id) return "https://www.youtube-nocookie.com/embed/" + id;
-      if (parsed.pathname.startsWith("/live/")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.split("/")[2];
+    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+    let videoId = "";
+    if (host === "youtu.be") videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+      videoId = parsed.searchParams.get("v") || "";
+      if (!videoId) {
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        if (["embed", "live", "shorts", "v"].includes(parts[0] || "")) videoId = parts[1] || "";
+      }
     }
-    if (parsed.hostname.includes("vimeo.com")) return "https://player.vimeo.com/video/" + parsed.pathname.split("/").filter(Boolean).pop();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return "https://www.youtube-nocookie.com/embed/" + videoId;
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const id = parsed.pathname.split("/").filter(Boolean).pop() || "";
+      if (/^\\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
+    }
   } catch { /* handled as external link */ }
   return null;
 }
