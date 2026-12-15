@@ -59,7 +59,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [bankQuestions, setBankQuestions] = useState<BankQuestion[]>([]);
   const [bankSearch, setBankSearch] = useState("");
-  const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
+  const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);\n  const [quizQuestionLimit, setQuizQuestionLimit] = useState("10");\n  const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
   const [quizForm, setQuizForm] = useState({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
   const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
@@ -262,7 +262,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
-  async function addSelectedQuestions(quiz:CourseQuiz) {
+  async function openQuizQuestionPicker(quiz:CourseQuiz) {\n    if (!supabase) return;\n    setActiveCourseQuiz(quiz); setActiveQuizQuestions([]); setSelectedBankQuestionIds([]); setExistingQuizQuestionCount(0);\n    const { count, error: countError } = await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);\n    if (countError) setError(countError.message); else setExistingQuizQuestionCount(count || 0);\n  }\n\n  async function addSelectedQuestions(quiz:CourseQuiz) {
     if (!supabase || !isOnline || !selectedBankQuestionIds.length) return;
     const picked = bankQuestions.filter(q=>selectedBankQuestionIds.includes(q.id));
     if (!picked.length) return;
@@ -275,7 +275,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     const rows = fresh.map((q,index)=>({quiz_id:quiz.id,source_question_id:q.id,prompt:q.question_text,options:q.options,correct_option:q.correct_option,explanation:q.explanation||"",points:1,sort_order:currentCount+index}));
     const { error: insertError } = await supabase.from("course_quiz_questions").insert(rows);
     if (insertError) setError(insertError.message);
-    else { setSelectedBankQuestionIds([]); setNotice(fresh.length+" question(s) added to the quiz."); await openCourse(selectedCourse!); }
+    else { setSelectedBankQuestionIds([]); setExistingQuizQuestionCount(currentCount + fresh.length); setNotice(fresh.length+" question(s) added. "+(currentCount+fresh.length)+" of "+targetCount+" selected questions are now in this quiz."); await openCourse(selectedCourse!); }
     setBusy(false);
   }
 
@@ -464,7 +464,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         <div><b>Your course progress</b><span>{lessons.length ? Math.round((lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100) : 0}% complete</span></div>
         <div className="sc-progress-track"><span style={{width:(lessons.length ? (lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100 : 0)+"%"}}/></div>
       </div>}
-      <div className="sc-lesson-list"><h3>Course lessons</h3>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
+      <div className="sc-lesson-list"><h3>Course series</h3><p>Add each video or teaching part as a separate lesson. You can publish Part 1 now and add the next parts whenever they are ready.</p>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
       {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)} disabled={!isOnline}>Copy share link (24 hours)</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} activeLesson={activeLesson} />
@@ -525,18 +525,18 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         </form>}
         {selectedCourse.teacher_id === userId && courseQuizzes.filter(q=>q.status==="draft").map(quiz=><article className="sc-quiz-card" key={quiz.id}>
           <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>Draft · {quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title || "Lesson test" : "Whole course"} · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
-          <div className="sc-quiz-actions"><button className="sc-secondary" onClick={()=>{setActiveCourseQuiz(quiz);setActiveQuizQuestions([]);setSelectedBankQuestionIds([])}}>Choose questions</button><button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void publishCourseQuiz(quiz)}>Publish quiz</button></div>
+          <div className="sc-quiz-actions"><button className="sc-secondary" onClick={()=>void openQuizQuestionPicker(quiz)}>Choose questions</button><button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void publishCourseQuiz(quiz)}>Publish quiz</button></div>
         </article>)}
         {selectedCourse.teacher_id === userId && activeCourseQuiz && activeQuizQuestions.length===0 && <article className="sc-quiz-builder">
-          <div className="sc-section-heading"><div><h4>Question picker: {activeCourseQuiz.title}</h4><p>Select existing published questions from the ScholarStep question bank. Correct answers are copied securely for automatic marking.</p></div><button className="sc-secondary" onClick={()=>setActiveCourseQuiz(null)}>Close</button></div>
+          <div className="sc-section-heading"><div><h4>Question picker: {activeCourseQuiz.title}</h4><p>Select existing published questions from the ScholarStep question bank. Correct answers are copied securely for automatic marking.</p><label>Number of questions in this test<input type="number" min="1" max="100" value={quizQuestionLimit} onChange={e=>setQuizQuestionLimit(e.target.value)}/></label><small>{existingQuizQuestionCount} already added · {Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)} more can be added</small></div><button className="sc-secondary" onClick={()=>setActiveCourseQuiz(null)}>Close</button></div>
           <input className="sc-quiz-search" value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search question bank…"/>
           <div className="sc-bank-question-list">{bankQuestions.filter(q=>!bankSearch.trim()||q.question_text.toLowerCase().includes(bankSearch.toLowerCase())).slice(0,100).map(q=><label className="sc-bank-question" key={q.id}>
-            <input type="checkbox" checked={selectedBankQuestionIds.includes(q.id)} onChange={e=>setSelectedBankQuestionIds(old=>e.target.checked?[...old,q.id]:old.filter(id=>id!==q.id))}/>
+            <input type="checkbox" checked={selectedBankQuestionIds.includes(q.id)} disabled={!selectedBankQuestionIds.includes(q.id) && selectedBankQuestionIds.length>=Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)} onChange={e=>setSelectedBankQuestionIds(old=>e.target.checked && old.length<Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)?[...old,q.id]:old.filter(id=>id!==q.id))}/>
             <span><b>{q.question_text}</b><small>{q.options.length} options · {q.id.slice(0,8)}</small></span>
           </label>)}
           {bankQuestions.length===0&&<p>No published questions are available to select yet.</p>}
           </div>
-          <button className="sc-primary" disabled={busy || !isOnline || !selectedBankQuestionIds.length} onClick={()=>void addSelectedQuestions(activeCourseQuiz)}>Add {selectedBankQuestionIds.length} selected question(s)</button>
+          <button className="sc-primary" disabled={busy || !isOnline || !selectedBankQuestionIds.length} onClick={()=>void addSelectedQuestions(activeCourseQuiz)}>Add {selectedBankQuestionIds.length} of {Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)} remaining question(s)</button>
         </article>}
         {courseQuizzes.filter(q=>!q.lesson_id && (q.status==="published" || selectedCourse.teacher_id===userId)).map(quiz=>{
           const used=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
