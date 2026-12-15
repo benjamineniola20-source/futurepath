@@ -524,6 +524,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         const cleanUrl = new URL(window.location.href);
         cleanUrl.searchParams.delete("courseId");
         cleanUrl.searchParams.delete("lessonId");
+        cleanUrl.searchParams.delete("materialId");
         window.history.replaceState({}, "", cleanUrl.toString());
       }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
