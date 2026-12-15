@@ -76,9 +76,11 @@ async function allValues<T>(storeName: string): Promise<T[]> {
 
 export async function getOfflineSnapshot(): Promise<OfflineSnapshot> {
   const cached = await readValue<OfflineSnapshot>(CONTENT_STORE, "snapshot");
-  if (cached?.packVersion === bundledPack.pack_version && cached?.subjects?.length && Array.isArray(cached?.questions)) return cached;
+  // Keep any existing local snapshot, including content downloaded from Supabase.
+  // Bundled pack version changes must never silently erase a student's saved offline content.
+  if (cached && Array.isArray(cached.subjects) && Array.isArray(cached.questions)) return cached;
 
-  // Seed IndexedDB from the bundled question pack on a fresh install.
+  // Seed IndexedDB from the bundled learning pack on a fresh install.
   const snapshot: OfflineSnapshot = {
     subjects: (bundledPack.subjects || []) as OfflineSubject[],
     topics: (bundledPack.topics || []) as OfflineTopic[],
