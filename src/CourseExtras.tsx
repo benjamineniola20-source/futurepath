@@ -73,6 +73,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
+  const [openedDeepLinkId, setOpenedDeepLinkId] = useState("");
   const [preview, setPreview] = useState<{url:string;title:string;mime:string}|null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [materialForm, setMaterialForm] = useState({ title: "", description: "", type: "pdf", allow_offline: true });
@@ -93,6 +94,19 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     setOfflineIds(saved);
   }
   useEffect(() => { void load(); }, [course.id]);
+
+  useEffect(() => {
+    if (!materials.length) return;
+    const materialId = new URLSearchParams(window.location.search).get("materialId");
+    if (!materialId || materialId === openedDeepLinkId) return;
+    const item = materials.find(material => material.id === materialId);
+    setOpenedDeepLinkId(materialId);
+    if (!item || (item.status !== "published" && !isTeacher)) {
+      setError("This material is not available to this account. Sign in and check your course access.");
+      return;
+    }
+    void openMaterial(item);
+  }, [materials, openedDeepLinkId, isTeacher, isOnline]);
 
   async function addMaterial(event: FormEvent) {
     event.preventDefault();
@@ -138,27 +152,29 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
         const url = URL.createObjectURL(cached.blob);
-        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/")) setPreview({url,title:item.title,mime:item.mime_type});
+        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("text/")) setPreview({url,title:item.title,mime:item.mime_type});
         else window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
       if (!isOnline) { setError("This file has not been saved for offline study on this device."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
-      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
+      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("text/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
       else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     } catch { setError("Could not open this material."); }
   }
 
   async function shareMaterial(item: Material) {
-    if (!supabase || !isTeacher || item.status !== "published" || !isOnline) return;
+    if (!isTeacher || item.status !== "published") return;
     setBusy(true); setError(""); setNotice("");
-    const { data, error: shareError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 86400);
-    if (shareError || !data?.signedUrl) setError(shareError?.message || "Could not create a share link.");
-    else {
-      try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Share link copied. Anyone with this link can open the file for 24 hours."); }
-      catch { setError("Could not copy the link. Check clipboard permission."); }
-    }
+    const shareUrl = new URL(window.location.href);
+    shareUrl.search = "";
+    shareUrl.searchParams.set("courseId", course.id);
+    shareUrl.searchParams.set("materialId", item.id);
+    try {
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setNotice("Permanent ScholarStep material link copied. Students must sign in and have course access to open the file.");
+    } catch { setError("Could not copy the link. Check clipboard permission."); }
     setBusy(false);
   }
 
