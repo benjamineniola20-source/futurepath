@@ -216,7 +216,7 @@ export default function App(){
    const now=new Date().toISOString();
    const duration=Math.max(0,Math.floor((Date.now()-examStartedAt)/1000));
    const localAttempt:OfflineAttempt={
-    id:clientId,client_attempt_id:clientId,subject_id:questions[0].subject_id,mode:quizMode,
+    id:clientId,client_attempt_id:clientId,subject_id:isFullExam?null:questions[0].subject_id,mode:quizMode,
     started_at:new Date(examStartedAt).toISOString(),submitted_at:now,duration_seconds:duration,
     total_questions:questions.length,correct_answers:correct,score_percent:Number((correct/questions.length*100).toFixed(2)),
     answers:answerRows,synced:false
