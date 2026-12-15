@@ -17,3 +17,7 @@ alter table public.profiles
   check (char_length(target_course) <= 120);
 
 -- Existing profile-own-update RLS policy limits edits to the signed-in user's row.
+
+-- The student profile form updates the authenticated user's existing profile row.
+-- Keep row-level security policies in place; grant only the table operation required.
+grant update on table public.profiles to authenticated;
