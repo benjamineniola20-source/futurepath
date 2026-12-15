@@ -224,7 +224,14 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
-  async function copyLessonAttachment(lesson: Lesson) {\n    if (!supabase || !lesson.attachment_path || !isOnline) return;\n    const { data, error: linkError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 86400);\n    if (linkError || !data?.signedUrl) { setError(linkError?.message || "Could not create a share link."); return; }\n    try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Lesson attachment link copied. Anyone with this link can open the file for 24 hours."); }\n    catch { setError("Could not copy the link. Check clipboard permission."); }\n  }\n\n  async function openAttachment(lesson: Lesson) {
+  async function copyLessonAttachment(lesson: Lesson) {
+    if (!supabase || !lesson.attachment_path || !isOnline) return;
+    const { data, error: linkError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 86400);
+    if (linkError || !data?.signedUrl) { setError(linkError?.message || "Could not create a share link."); return; }
+    try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Lesson attachment link copied. Anyone with this link can open the file for 24 hours."); }
+    catch { setError("Could not copy the link. Check clipboard permission."); }
+  }
+  async function openAttachment(lesson: Lesson) {
     if (!supabase || !lesson.attachment_path) return;
     setError("");
     const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 300);
