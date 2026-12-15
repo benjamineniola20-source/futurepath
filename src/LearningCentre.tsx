@@ -59,7 +59,9 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [bankQuestions, setBankQuestions] = useState<BankQuestion[]>([]);
   const [bankSearch, setBankSearch] = useState("");
-  const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);\n  const [quizQuestionLimit, setQuizQuestionLimit] = useState("10");\n  const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
+  const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
+  const [quizQuestionLimit, setQuizQuestionLimit] = useState("10");
+  const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
   const [quizForm, setQuizForm] = useState({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
   const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
@@ -262,7 +264,14 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
-  async function openQuizQuestionPicker(quiz:CourseQuiz) {\n    if (!supabase) return;\n    setActiveCourseQuiz(quiz); setActiveQuizQuestions([]); setSelectedBankQuestionIds([]); setExistingQuizQuestionCount(0);\n    const { count, error: countError } = await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);\n    if (countError) setError(countError.message); else setExistingQuizQuestionCount(count || 0);\n  }\n\n  async function addSelectedQuestions(quiz:CourseQuiz) {
+  async function openQuizQuestionPicker(quiz:CourseQuiz) {
+    if (!supabase) return;
+    setActiveCourseQuiz(quiz); setActiveQuizQuestions([]); setSelectedBankQuestionIds([]); setExistingQuizQuestionCount(0);
+    const { count, error: countError } = await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);
+    if (countError) setError(countError.message); else setExistingQuizQuestionCount(count || 0);
+  }
+
+  async function addSelectedQuestions(quiz:CourseQuiz) {
     if (!supabase || !isOnline || !selectedBankQuestionIds.length) return;
     const picked = bankQuestions.filter(q=>selectedBankQuestionIds.includes(q.id));
     if (!picked.length) return;
@@ -516,7 +525,8 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
           <h3><Plus size={18}/> Create a course quiz</h3>
           <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
-          <label>Attach this quick test to a lesson (optional)<select value={quizForm.lesson_id} onChange={e=>setQuizForm(v=>({...v,lesson_id:e.target.value}))}><option value="">General course quiz</option>{lessons.map(lesson=><option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>\n           <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
+          <label>Attach this quick test to a lesson (optional)<select value={quizForm.lesson_id} onChange={e=>setQuizForm(v=>({...v,lesson_id:e.target.value}))}><option value="">General course quiz</option>{lessons.map(lesson=><option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>
+           <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
           <div className="sc-form-row">
             <label>Time limit (minutes)<input type="number" min="1" max="240" value={quizForm.time_limit_minutes} onChange={e=>setQuizForm(v=>({...v,time_limit_minutes:e.target.value}))}/></label>
             <label>Allowed attempts<input type="number" min="1" max="10" value={quizForm.attempts_allowed} onChange={e=>setQuizForm(v=>({...v,attempts_allowed:e.target.value}))}/></label>
