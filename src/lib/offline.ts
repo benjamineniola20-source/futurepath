@@ -110,6 +110,31 @@ export async function syncOfflineContent(): Promise<OfflineSnapshot> {
   return snapshot;
 }
 
+export async function downloadOfflineQuestionPack(subjectId: string, examType: "UTME" | "POST_UTME" | "PRACTICE", examYear?: number | null): Promise<number> {
+  if (!supabase || !navigator.onLine) throw new Error("Connect to the internet to download this question pack.");
+  if (!subjectId) throw new Error("Choose a subject first.");
+  const { data, error } = await supabase.rpc("get_offline_content", {
+    p_subject_ids: [subjectId],
+    p_exam_type: examType,
+    p_exam_year: examType === "UTME" ? (examYear || null) : null,
+  });
+  if (error) throw error;
+  const current = await getOfflineSnapshot();
+  const incoming = (data?.questions || []) as OfflineQuestion[];
+  const merged = new Map(current.questions.map(question => [question.id, question]));
+  incoming.forEach(question => merged.set(question.id, question));
+  const snapshot: OfflineSnapshot = {
+    ...current,
+    subjects: data?.subjects || current.subjects,
+    topics: data?.topics || current.topics,
+    notes: data?.notes || current.notes,
+    questions: Array.from(merged.values()),
+    downloadedAt: new Date().toISOString(),
+  };
+  await writeValue(CONTENT_STORE, snapshot, "snapshot");
+  return incoming.length;
+}
+
 export async function getLocalAttempts(): Promise<OfflineAttempt[]> {
   return (await allValues<OfflineAttempt>(ATTEMPT_STORE)).sort(
     (a, b) => new Date(b.started_at).getTime() - new Date(a.started_at).getTime()
