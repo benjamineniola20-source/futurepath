@@ -45,3 +45,13 @@
 .sc-teacher-section>.sc-form{margin:0;border:0;border-radius:0}
 .sc-teacher-section>.sc-question-contributions{padding:0 16px 12px}
 @media(max-width:650px){.sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sc-teacher-overview-grid article:last-child{grid-column:1/-1}}
+
+.teacher-avatar-upload{position:relative;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:0 0 auto}
+.teacher-avatar-upload>span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#e8f1fa;color:#155987;font-weight:800}
+.teacher-avatar-upload img{width:100%;height:100%;object-fit:cover}
+.teacher-avatar-upload>svg{position:absolute;right:-3px;bottom:-2px;padding:2px;border-radius:50%;background:#155987;color:#fff}
+.teacher-avatar-upload input{display:none}
+.teacher-photo-message{display:block;font-size:10px;color:#286442;margin-top:3px;max-width:170px}
+.teacher-portal-user{gap:10px}
+.sc-wallet-status{padding:13px 15px}
+.sc-wallet-status p{margin:5px 0;font-size:13px}
