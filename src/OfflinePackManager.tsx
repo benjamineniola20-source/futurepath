@@ -1,0 +1,51 @@
+import { useState } from "react";
+import { Download, Wifi, WifiOff, CheckCircle2 } from "lucide-react";
+import { downloadOfflineQuestionPack, type OfflineQuestion, type OfflineSubject } from "./lib/offline";
+
+type Props = {
+  subjects: OfflineSubject[];
+  questions: OfflineQuestion[];
+  isOnline: boolean;
+  onDownloaded: () => Promise<void>;
+};
+
+export default function OfflinePackManager({ subjects, questions, isOnline, onDownloaded }: Props) {
+  const [subjectId, setSubjectId] = useState(subjects[0]?.id || "");
+  const [examType, setExamType] = useState<"UTME" | "POST_UTME" | "PRACTICE">("UTME");
+  const [year, setYear] = useState("all");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const localCount = questions.filter(q => q.subject_id === subjectId && q.exam_type === examType &&
+    (examType !== "UTME" || year === "all" || String(q.exam_year || "") === year)).length;
+
+  async function download() {
+    if (!subjectId || !isOnline || busy) return;
+    setBusy(true); setError(""); setMessage("");
+    try {
+      const added = await downloadOfflineQuestionPack(subjectId, examType, examType === "UTME" && year !== "all" ? Number(year) : null);
+      await onDownloaded();
+      setMessage(added ? added + " questions added to this device. They will be available offline." : "No matching published questions were found for that selection.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not download this question pack.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="fp-offline-pack">
+    <div className="fp-offline-pack-head">
+      <div><small>OFFLINE QUESTION PACKS</small><h2>Download questions to your device</h2><p>Choose a subject and examination type. Routine app refreshes will not use your data to download the full question bank again.</p></div>
+      {isOnline ? <Wifi size={22}/> : <WifiOff size={22}/>}
+    </div>
+    <div className="fp-offline-pack-controls">
+      <label>Subject<select value={subjectId} onChange={e=>setSubjectId(e.target.value)}><option value="">Choose subject</option>{subjects.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+      <label>Question type<select value={examType} onChange={e=>setExamType(e.target.value as typeof examType)}><option value="UTME">UTME</option><option value="POST_UTME">Post-UTME</option><option value="PRACTICE">ScholarStep practice</option></select></label>
+      {examType === "UTME" && <label>Year<select value={year} onChange={e=>setYear(e.target.value)}><option value="all">All available years</option>{Array.from({length: 2026 - 2000 + 1},(_,i)=>String(2026-i)).map(y=><option key={y} value={y}>{y}</option>)}</select></label>}
+    </div>
+    <div className="fp-offline-pack-footer"><span><b>{localCount}</b> matching questions already saved on this device</span><button className="fp-primary" type="button" disabled={!isOnline || !subjectId || busy} onClick={download}><Download size={16}/>{busy ? "Downloading…" : "Download question pack"}</button></div>
+    {!isOnline && <p className="fp-offline-pack-hint">Connect to the internet to download a new pack. Previously saved questions remain available offline.</p>}
+    {message && <p className="fp-offline-pack-success"><CheckCircle2 size={16}/>{message}</p>}
+    {error && <p className="fp-offline-pack-error">{error}</p>}
+  </section>;
+}
