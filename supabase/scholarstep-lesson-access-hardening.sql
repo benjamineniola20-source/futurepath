@@ -13,13 +13,14 @@ using (
         c.teacher_id = (select auth.uid())
         or public.is_platform_admin()
         or (
-          status = 'published'
+          course_lessons.status = 'published'
+          and c.status = 'published'
           and (
             exists (
               select 1 from public.course_enrollments e
               where e.course_id = c.id and e.student_id = (select auth.uid())
             )
-            or (is_preview = true and c.status = 'published')
+            or course_lessons.is_preview = true
           )
         )
       )
