@@ -91,11 +91,11 @@ create index if not exists attempt_answers_attempt_idx
 -- Selective offline question packs.
 -- Routine refreshes pass an empty subject array and receive no questions;
 -- students explicitly request one or more subjects to download question packs.
-drop function if exists public.get_offline_content();
+-- Keep the original no-argument function for older installed app versions.
 create function public.get_offline_content(
-  p_subject_ids uuid[] default null,
-  p_exam_type text default null,
-  p_exam_year integer default null
+  p_subject_ids uuid[],
+  p_exam_type text,
+  p_exam_year integer
 )
 returns jsonb
 language plpgsql
