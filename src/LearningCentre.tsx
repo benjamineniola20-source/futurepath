@@ -48,7 +48,8 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [courseForm, setCourseForm] = useState({ title: "", short_description: "", description: "", category: "School subjects", level: "All levels", education_level: "Senior Secondary", class_level: "SS1", curriculum: "Nigerian curriculum", subject_name: "", price_ngn: "0" });
   const [audienceFilter, setAudienceFilter] = useState({ education_level: "All", class_level: "All", subject_name: "" });
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
-  const [lessonFile, setLessonFile] = useState<File | null>(null);\n  const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
+  const [lessonFile, setLessonFile] = useState<File | null>(null);
+  const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });
