@@ -48,7 +48,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [courseForm, setCourseForm] = useState({ title: "", short_description: "", description: "", category: "School subjects", level: "All levels", education_level: "Senior Secondary", class_level: "SS1", curriculum: "Nigerian curriculum", subject_name: "", price_ngn: "0" });
   const [audienceFilter, setAudienceFilter] = useState({ education_level: "All", class_level: "All", subject_name: "" });
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
-  const [lessonFile, setLessonFile] = useState<File | null>(null);
+  const [lessonFile, setLessonFile] = useState<File | null>(null);\n  const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });
@@ -95,7 +95,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   useEffect(() => { void load(); }, [load]);
 
-  async function openCourse(course: Course) {
+  async function openCourse(course: Course, targetLessonId?: string) {
     setSelectedCourse(course);
     setActiveLesson(null);
     if (!supabase) return;
@@ -140,6 +140,16 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       } else { setSubmissions([]); }
     }
   }
+
+  useEffect(() => {
+    if (!userId || !courses.length || selectedCourse) return;
+    const params = new URLSearchParams(window.location.search);
+    const courseId = params.get("courseId");
+    const lessonId = params.get("lessonId");
+    if (!courseId) return;
+    const course = courses.find(item => item.id === courseId);
+    if (course) void openCourse(course, lessonId || undefined);
+  }, [userId, courses, selectedCourse]);
 
   async function enrol(course: Course) {
     if (!supabase || !userId || !isOnline) return;
@@ -239,21 +249,26 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   }
 
   async function copyLessonAttachment(lesson: Lesson) {
-    if (!supabase || !lesson.attachment_path || !isOnline) return;
-    const { data, error: linkError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 86400);
-    if (linkError || !data?.signedUrl) { setError(linkError?.message || "Could not create a share link."); return; }
-    try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Lesson attachment link copied. Anyone with this link can open the file for 24 hours."); }
-    catch { setError("Could not copy the link. Check clipboard permission."); }
+    if (!selectedCourse || !lesson.attachment_path) return;
+    const shareUrl = new URL(window.location.href);
+    shareUrl.search = "";
+    shareUrl.searchParams.set("courseId", selectedCourse.id);
+    shareUrl.searchParams.set("lessonId", lesson.id);
+    try {
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setNotice("Permanent ScholarStep lesson link copied. Students must sign in and have course access to view its attachment.");
+    } catch { setError("Could not copy the link. Check clipboard permission."); }
   }
   async function openAttachment(lesson: Lesson) {
     if (!supabase || !lesson.attachment_path) return;
     setError("");
-    const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(lesson.attachment_path, 300);
-    if (fileError || !data?.signedUrl) {
+    const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").download(lesson.attachment_path);
+    if (fileError || !data) {
       setError(fileError?.message || "This attachment is not available to your account.");
       return;
     }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    const url = URL.createObjectURL(data);
+    setDocumentViewer({url,name:lesson.title,type:data.type || "application/octet-stream"});
   }
 
 
@@ -486,7 +501,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         <div className="sc-progress-track"><span style={{width:(lessons.length ? (lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100 : 0)+"%"}}/></div>
       </div>}
       <div className="sc-lesson-list"><h3>Course series</h3><p>Add each video or teaching part as a separate lesson. You can publish Part 1 now and add the next parts whenever they are ready.</p>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)} disabled={!isOnline}>Copy share link (24 hours)</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
+      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)}>Copy permanent lesson link</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} activeLesson={activeLesson} />
 
