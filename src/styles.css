@@ -769,3 +769,49 @@
 .teacher-portal-shell .sc-hero{margin-bottom:12px}
 .teacher-portal-shell .sc-tabs{margin-bottom:10px}
 @media(max-width:620px){.fp-personal-shortcuts{gap:8px}.fp-personal-shortcuts button{padding:11px;gap:8px}.fp-personal-shortcuts button b{font-size:11px}.fp-personal-shortcuts button small{font-size:9px}.teacher-portal-content{padding:15px 12px 40px}.teacher-portal-welcome{padding:17px}.teacher-portal-welcome h1{font-size:20px}.teacher-portal-user>span{display:none}}
+
+/* Final compact dashboard pass: reduce visual noise and mobile scrolling */
+.fp-content{padding:24px 30px 22px}
+.fp-welcome{margin-bottom:14px}
+.fp-welcome h1,.fp-page h1{font-size:24px;margin:6px 0 4px}
+.fp-dashboard-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0 16px}
+.fp-dashboard-actions button{padding:12px;gap:5px;min-height:92px}
+.fp-stat-grid{gap:9px;margin:12px 0 16px}
+.fp-stat-grid article{padding:12px;gap:5px}
+.fp-stat-grid strong{font-size:20px}
+.fp-encouragement{margin:12px 0 15px;padding:14px 17px}
+.fp-section-head{margin:18px 0 10px}
+.fp-admin-control-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fp-admin-control-card{min-height:94px;padding:12px;gap:5px}
+.fp-admin-control-card b{font-size:12px}
+.fp-admin-control-card small{font-size:10px}
+.fp-admin-control-hub{padding:16px;margin:16px 0}
+.fp-resource-grid{gap:9px;margin:14px 0 18px}
+.fp-resource-grid>button,.fp-resource-grid>article{min-height:108px;padding:13px}
+@media(max-width:760px){
+ .fp-content{padding:18px 14px 88px}
+ .fp-welcome{margin-bottom:10px}
+ .fp-welcome h1,.fp-page h1{font-size:21px}
+ .fp-dashboard-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0 13px}
+ .fp-dashboard-actions button{min-height:82px;padding:11px}
+ .fp-stat-grid{gap:7px;margin:10px 0 13px}
+ .fp-stat-grid article{padding:10px;gap:4px}
+ .fp-stat-grid strong{font-size:18px}
+ .fp-stat-grid em{font-size:8px}
+ .fp-encouragement{padding:12px 13px;margin:10px 0 13px}
+ .fp-encouragement h2{font-size:13px}
+ .fp-section-head{margin:15px 0 9px}
+ .fp-admin-control-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .fp-admin-control-card{min-height:88px;padding:10px}
+ .fp-admin-control-card b{font-size:11px}
+ .fp-admin-control-card small{font-size:9px}
+ .fp-admin-control-card span{font-size:9px}
+ .fp-admin-control-hub{padding:11px;margin:12px 0 16px}
+ .fp-resource-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 15px}
+ .fp-resource-grid>button,.fp-resource-grid>article{min-height:96px;padding:11px;gap:6px}
+}
+@media(max-width:380px){
+ .fp-content{padding-left:11px;padding-right:11px}
+ .fp-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-stat-grid article:last-child{grid-column:span 2}
+}
