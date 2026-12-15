@@ -739,3 +739,33 @@
 .teacher-approval-error,.teacher-approval-notice{padding:9px 11px;border-radius:8px;font-size:10px}
 .teacher-approval-error{background:#fff0f0;color:#a33c3c}.teacher-approval-notice{background:#edf8f1;color:#26764a}
 @media(max-width:620px){.teacher-approval-panel{padding:13px}.teacher-application-row{flex-direction:column}.teacher-application-actions{justify-content:flex-start;padding-left:44px}}
+
+/* Simplified navigation and grouped personal tools */
+.fp-sidebar nav{gap:5px;padding:8px 0}
+.fp-sidebar .fp-nav{min-height:43px;border-radius:10px;font-size:12px}
+.fp-personal-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 22px}
+.fp-personal-shortcuts button{display:flex;align-items:center;gap:11px;min-width:0;padding:14px;border:1px solid var(--fp-border,#e1e7ef);border-radius:12px;background:var(--fp-card,#fff);color:#3479ae;text-align:left;cursor:pointer}
+.fp-personal-shortcuts button>svg{width:20px;height:20px;flex-shrink:0}
+.fp-personal-shortcuts button span{display:grid;gap:4px;min-width:0}
+.fp-personal-shortcuts button b{font-size:12px;color:var(--fp-text,#293b52)}
+.fp-personal-shortcuts button small{font-size:10px;line-height:1.4;color:var(--fp-muted,#7b899b)}
+.fp-personal-shortcuts button:active{background:#eef5fc}
+.teacher-portal-shell{min-height:100vh;background:#f5f8fc;color:#273b54}
+.teacher-portal-bar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100% - 1120px)/2));background:#fff;border-bottom:1px solid #e5ebf2}
+.teacher-portal-brand,.teacher-portal-user{display:flex;align-items:center;gap:10px}
+.teacher-portal-brand{color:#244f7c;font-size:14px}
+.teacher-portal-brand>span{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#eaf3fc}
+.teacher-portal-brand b{display:flex;align-items:center;gap:8px}
+.teacher-portal-brand small{font-size:9px;letter-spacing:1px;color:#8292a5}
+.teacher-portal-user>span{font-size:11px;color:#667a91}
+.teacher-portal-user button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #dfe7ef;border-radius:8px;background:#fff;color:#50647b;font-size:10px;font-weight:750}
+.teacher-portal-content{max-width:1120px;margin:0 auto;padding:22px 20px 60px}
+.teacher-portal-welcome{position:relative;margin-bottom:18px;padding:22px 24px;border:1px solid #e4edf6;border-radius:15px;background:linear-gradient(120deg,#eef5fc,#fff)}
+.teacher-portal-welcome>small{font-size:9px;letter-spacing:1.3px;font-weight:800;color:#6384a5}
+.teacher-portal-welcome h1{margin:6px 0;font-size:23px;color:#263e59}
+.teacher-portal-welcome p{margin:0;max-width:700px;font-size:12px;line-height:1.6;color:#74859a}
+.teacher-portal-online,.teacher-portal-offline{display:inline-block;margin-top:10px;font-size:10px;font-weight:800;color:#26764a}
+.teacher-portal-offline{color:#9a6b22}
+.teacher-portal-shell .sc-hero{margin-bottom:12px}
+.teacher-portal-shell .sc-tabs{margin-bottom:10px}
+@media(max-width:620px){.fp-personal-shortcuts{gap:8px}.fp-personal-shortcuts button{padding:11px;gap:8px}.fp-personal-shortcuts button b{font-size:11px}.fp-personal-shortcuts button small{font-size:9px}.teacher-portal-content{padding:15px 12px 40px}.teacher-portal-welcome{padding:17px}.teacher-portal-welcome h1{font-size:20px}.teacher-portal-user>span{display:none}}
