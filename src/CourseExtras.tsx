@@ -150,7 +150,24 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     } catch { setError("Could not open this material."); }
   }
 
-  async function shareMaterial(item: Material) {\n    if (!supabase || !isTeacher || item.status !== "published" || !isOnline) return;\n    setBusy(true); setError(""); setNotice("");\n    const { data, error: shareError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 86400);\n    if (shareError || !data?.signedUrl) setError(shareError?.message || "Could not create a share link.");\n    else { try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Share link copied. Anyone with this link can open the file for 24 hours."); } catch { setError("Could not copy the link. Check clipboard permission."); } }\n    setBusy(false);\n  }\n\n  async function shareLiveSession(item: LiveSession) {\n    const invite = `${item.title}\\n${formatDate(item.starts_at)}\\n${item.description ? item.description + "\\n" : ""}${item.meeting_url}`;\n    try { await navigator.clipboard.writeText(invite); setNotice("Live-class invitation copied. You can share it with students."); }\n    catch { setError("Could not copy the invitation. Check clipboard permission."); }\n  }\n\n  async function saveOffline(item: Material) {
+  async function shareMaterial(item: Material) {
+    if (!supabase || !isTeacher || item.status !== "published" || !isOnline) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: shareError } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 86400);
+    if (shareError || !data?.signedUrl) setError(shareError?.message || "Could not create a share link.");
+    else {
+      try { await navigator.clipboard.writeText(data.signedUrl); setNotice("Share link copied. Anyone with this link can open the file for 24 hours."); }
+      catch { setError("Could not copy the link. Check clipboard permission."); }
+    }
+    setBusy(false);
+  }
+
+  async function shareLiveSession(item: LiveSession) {
+    const invite = [item.title, formatDate(item.starts_at), item.description, item.meeting_url].filter(Boolean).join("\n");
+    try { await navigator.clipboard.writeText(invite); setNotice("Live-class invitation copied. You can share it with students."); }
+    catch { setError("Could not copy the invitation. Check clipboard permission."); }
+  }
+  async function saveOffline(item: Material) {
     if (!supabase || !isOnline || !item.allow_offline) return;
     setBusy(true); setError(""); setNotice("");
     try {
