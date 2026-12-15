@@ -57,3 +57,15 @@
 .sc-wallet-status p{margin:5px 0;font-size:13px}
 
 .sc-lesson-quick-tests{margin-top:18px;padding:15px;border:1px solid #cfe0ef;border-radius:13px;background:#eef5fc;display:grid;gap:10px}.sc-lesson-quick-tests h4{margin:0;color:#174d78}.sc-lesson-quick-tests>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #d8e5f1}.sc-lesson-quick-tests>div span{font-weight:750}.sc-lesson-quick-tests>div small{width:100%;color:#64788d;font-size:12px}.sc-lesson-quick-tests .sc-primary{padding:9px 13px;font-size:12px}
+
+/* Protected in-app course document reader */
+.sc-document-overlay{position:fixed;inset:0;z-index:10000;background:rgba(10,22,38,.78);display:grid;place-items:center;padding:12px}
+.sc-document-reader{width:min(100%,1000px);height:min(92vh,900px);background:#fff;border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.sc-document-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #dbe3ec;color:#203247}
+.sc-document-toolbar strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-document-toolbar button{border:0;border-radius:9px;background:#eaf1f8;color:#174d78;padding:9px 14px;font-weight:750}
+.sc-document-reader iframe{border:0;width:100%;height:100%;flex:1;min-height:0;background:#f3f6fa}
+.sc-document-reader img{display:block;max-width:100%;max-height:100%;object-fit:contain;margin:auto}
+.sc-document-reader audio{width:calc(100% - 32px);margin:24px 16px}
+.sc-document-reader>p{padding:20px;color:#536579}
+@media(max-width:600px){.sc-document-overlay{padding:0}.sc-document-reader{width:100%;height:100dvh;border-radius:0}.sc-document-toolbar{padding:12px}}
