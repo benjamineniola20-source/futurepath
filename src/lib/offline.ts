@@ -96,16 +96,24 @@ export async function getOfflineSnapshot(): Promise<OfflineSnapshot> {
 
 export async function syncOfflineContent(): Promise<OfflineSnapshot> {
   if (!supabase || !navigator.onLine) throw new Error("Connect to the internet to download learning materials.");
-  const { data, error } = await supabase.rpc("get_offline_content");
+  // Routine refresh updates the syllabus and notes only. Question packs are downloaded
+  // explicitly by subject so the app does not consume a student's data on every launch.
+  const { data, error } = await supabase.rpc("get_offline_content", {
+    p_subject_ids: [],
+    p_exam_type: null,
+    p_exam_year: null,
+  });
   if (error) throw error;
-  const snapshot = {
-    subjects: data?.subjects || [],
-    topics: data?.topics || [],
-    notes: data?.notes || [],
-    questions: data?.questions || [],
+  const current = await getOfflineSnapshot();
+  const snapshot: OfflineSnapshot = {
+    ...current,
+    subjects: data?.subjects || current.subjects,
+    topics: data?.topics || current.topics,
+    notes: data?.notes || current.notes,
+    questions: current.questions,
     downloadedAt: new Date().toISOString(),
     packVersion: bundledPack.pack_version || 1,
-  } as OfflineSnapshot;
+  };
   await writeValue(CONTENT_STORE, snapshot, "snapshot");
   return snapshot;
 }
