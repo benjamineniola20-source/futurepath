@@ -363,7 +363,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     if (!supabase || !activeCourseQuiz || !isOnline) return;
     
     setBusy(true); setError(""); setNotice("");
-    const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id]}));
+    const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id] ?? null}));
     const { data, error: submitError } = await supabase.rpc("submit_course_quiz",{p_quiz_id:activeCourseQuiz.id,p_answers:payload});
     if (submitError) setError(submitError.message);
     else {
