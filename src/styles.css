@@ -713,3 +713,29 @@
 .teacher-alert.success{background:#edf8f1;color:#26764a}
 .teacher-footnote{margin-top:16px;font-size:10px;color:#8996a6;line-height:1.6}
 @media(max-width:620px){.portal-choice-grid{grid-template-columns:1fr}.portal-choice-grid button{padding:16px}.teacher-content{padding:22px 14px 55px}.teacher-heading{align-items:flex-start}.teacher-heading h1{font-size:21px}.teacher-stats{gap:8px}.teacher-stats article{padding:12px}.teacher-stats b{font-size:20px}.teacher-actions{grid-template-columns:1fr}.teacher-course-row{align-items:flex-start}.teacher-status{margin-left:auto}.teacher-course-info p{line-height:1.5}}
+
+/* Admin teacher application review */
+.teacher-approval-panel{margin:18px 0 22px;padding:17px;border:1px solid #e3eaf2;border-radius:13px;background:#fff}
+.teacher-approval-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.teacher-approval-heading small{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#6f8dab}
+.teacher-approval-heading h2{font-size:15px;margin:5px 0;color:#2d4058}
+.teacher-approval-heading p{font-size:10px;color:#8794a5;margin:0}
+.teacher-approval-heading>button{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #dfe7f0;border-radius:8px;background:#fff;color:#52677f;font-size:10px;font-weight:700}
+.teacher-application-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:13px 0;border-top:1px solid #edf1f5}
+.teacher-application-main{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.teacher-application-avatar{width:34px;height:34px;display:grid;place-items:center;flex-shrink:0;border-radius:9px;background:#edf5fc;color:#347db8}
+.teacher-application-main>div:last-child{display:grid;gap:4px;min-width:0}
+.teacher-application-main b{font-size:11px;color:#30445e}
+.teacher-application-main small{font-size:9px;color:#8794a5;line-height:1.4}
+.teacher-application-main p{font-size:10px;line-height:1.5;color:#63768c;margin:4px 0 0}
+.teacher-application-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.teacher-application-status{display:inline-flex;align-items:center;gap:4px;padding:5px 7px;border-radius:20px;background:#f1f4f7;color:#708095;font-size:9px;font-weight:800;text-transform:capitalize}
+.teacher-application-status.approved{background:#eaf7ef;color:#26764a}
+.teacher-application-status.rejected,.teacher-application-status.suspended{background:#fff0f0;color:#a33c3c}
+.teacher-application-actions button{padding:7px 9px;border:0;border-radius:7px;background:#eaf5ed;color:#26764a;font-size:9px;font-weight:800}
+.teacher-application-actions button.reject{background:#fff0f0;color:#a33c3c}
+.teacher-application-actions button:disabled{opacity:.5}
+.teacher-approval-empty{padding:14px 0;color:#8996a6;font-size:10px}
+.teacher-approval-error,.teacher-approval-notice{padding:9px 11px;border-radius:8px;font-size:10px}
+.teacher-approval-error{background:#fff0f0;color:#a33c3c}.teacher-approval-notice{background:#edf8f1;color:#26764a}
+@media(max-width:620px){.teacher-approval-panel{padding:13px}.teacher-application-row{flex-direction:column}.teacher-application-actions{justify-content:flex-start;padding-left:44px}}
