@@ -13,7 +13,7 @@ export default function AuthGate({ children }: Props) {
   const [offlineAccount, setOfflineAccount] = useState<OfflineAccount | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [portal, setPortal] = useState<Portal | null>(null);
-  const [accountView, setAccountView] = useState<"loading"|"student"|"admin"|"teacher-application"|"teacher-pending"|"teacher-rejected"|"teacher-suspended"|"teacher-dashboard"|"portal-mismatch">("loading");
+  const [accountView, setAccountView] = useState<"loading"|"student"|"admin"|"teacher-application"|"teacher-pending"|"teacher-rejected"|"teacher-suspended"|"teacher-dashboard"|"portal-mismatch"|"verification-error">("loading");
   const [teacherArea, setTeacherArea] = useState("");
   const [teacherQualification, setTeacherQualification] = useState("");
   const [teacherExpertise, setTeacherExpertise] = useState("");
@@ -108,7 +108,7 @@ export default function AuthGate({ children }: Props) {
       }
       if (portal === "teacher") { if (active) setAccountView("teacher-application"); return; }
       if (active) setAccountView("student");
-    })().catch(err => { if (active) { setError(err instanceof Error ? err.message : "Could not verify account access."); setAccountView("student"); }});
+    })().catch(err => { if (active) { setError(err instanceof Error ? err.message : "Could not verify account access."); setAccountView("verification-error"); }});
     return () => { active = false; };
   }, [session, portal, checkingSession]);
 
@@ -198,6 +198,7 @@ export default function AuthGate({ children }: Props) {
     if (accountView === "student" || accountView === "admin") return <div className="authenticated-app"><div className="account-strip"><span>Signed in as <strong>{session.user.email}</strong></span><button onClick={signOut}>Sign out</button></div>{children}</div>;
     if (accountView === "teacher-dashboard") return <TeacherDashboard onSignOut={signOut}/>;
     if (accountView === "teacher-pending" || accountView === "teacher-rejected" || accountView === "teacher-suspended") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">TEACHER PORTAL</div><h1>{accountView === "teacher-pending" ? "Application under review" : accountView === "teacher-rejected" ? "Application not approved" : "Teacher access paused"}</h1><p className="auth-intro">{accountView === "teacher-pending" ? "Your teacher application has been received. The admin team will review it. Your teacher dashboard will open after approval." : accountView === "teacher-rejected" ? "Your application was not approved. Please contact the platform administrator for clarification." : "Teacher access is currently suspended. Please contact the platform administrator."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
+    if (accountView === "verification-error") return <main className="auth-screen"><section className="auth-card"><h1>We could not verify this account</h1><p className="auth-intro">{error || "Please try again while connected to the internet."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
     if (accountView === "portal-mismatch") return <main className="auth-screen"><section className="auth-card"><h1>This account belongs to the Teacher Portal</h1><p className="auth-intro">Please sign out and choose Teacher Portal to continue.</p><button className="auth-submit" onClick={signOut}>Change portal</button></section></main>;
     if (accountView === "teacher-application") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><h1>Complete your teacher application</h1><p className="auth-intro">Provide your teaching details. Your dashboard becomes available after admin approval.</p><form className="auth-form" onSubmit={submitTeacherApplication}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Phone number<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)}/></label><label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)}/></label><label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label><label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)}/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={busy}>{busy?"Submitting…":"Submit teacher application"}</button></form><button className="text-button" onClick={signOut}>Sign out</button></section></main>;
   }
