@@ -152,15 +152,15 @@ export default function AuthGate({ children }: Props) {
         const { data, error: authError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) } },
+          options: { data: portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) } },
         });
         if (authError) throw authError;
         if (!data.session) {
-          setMessage("Your account has been created. Check your email for the confirmation link, then sign in.");
+          setMode("login"); setMessage("Your account has been created. Check your email for the confirmation link, then sign in through the " + (portal === "teacher" ? "Teacher" : "Student") + " Portal.");
         } else {
           const account = { id: data.session.user.id, email: data.session.user.email || "", full_name: fullName.trim() };
           setOfflineAccount(account); await saveOfflineAccount(account);
-          setMessage("Your account is ready. Welcome to ScholarStep!");
+          setSession(data.session); setMessage(portal === "teacher" ? "Your teacher application is being prepared for review." : "Your student account is ready. Welcome to ScholarStep!");
         }
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({
@@ -188,15 +188,20 @@ export default function AuthGate({ children }: Props) {
     return <main className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></main>;
   }
 
-  if ((session && mode !== "reset") || (!navigator.onLine && offlineAccount)) {
-    return <div className="authenticated-app">
-      <div className="account-strip">
-        <span>{session ? "Signed in as" : "Offline access for"} <strong>{session?.user.email || offlineAccount?.email}</strong></span>
-        {offlineAccount?.id !== "offline-guest" && <button onClick={async () => { await clearOfflineAccount(); setOfflineAccount(null); await supabase?.auth.signOut(); }}>Sign out</button>}
-      </div>
-      {children}
-    </div>;
+  async function signOut() {
+    await clearOfflineAccount(); setOfflineAccount(null); setSession(null); setPortal(null); setAccountView("loading"); setMode("login");
+    await supabase?.auth.signOut();
   }
+
+  if (session && mode !== "reset") {
+    if (accountView === "loading") return <main className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Opening your dashboard…</p><div className="fp-splash-track"><span/></div></main>;
+    if (accountView === "student" || accountView === "admin") return <div className="authenticated-app"><div className="account-strip"><span>Signed in as <strong>{session.user.email}</strong></span><button onClick={signOut}>Sign out</button></div>{children}</div>;
+    if (accountView === "teacher-dashboard") return <TeacherDashboard onSignOut={signOut}/>;
+    if (accountView === "teacher-pending" || accountView === "teacher-rejected" || accountView === "teacher-suspended") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">TEACHER PORTAL</div><h1>{accountView === "teacher-pending" ? "Application under review" : accountView === "teacher-rejected" ? "Application not approved" : "Teacher access paused"}</h1><p className="auth-intro">{accountView === "teacher-pending" ? "Your teacher application has been received. The admin team will review it. Your teacher dashboard will open after approval." : accountView === "teacher-rejected" ? "Your application was not approved. Please contact the platform administrator for clarification." : "Teacher access is currently suspended. Please contact the platform administrator."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
+    if (accountView === "portal-mismatch") return <main className="auth-screen"><section className="auth-card"><h1>This account belongs to the Teacher Portal</h1><p className="auth-intro">Please sign out and choose Teacher Portal to continue.</p><button className="auth-submit" onClick={signOut}>Change portal</button></section></main>;
+    if (accountView === "teacher-application") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><h1>Complete your teacher application</h1><p className="auth-intro">Provide your teaching details. Your dashboard becomes available after admin approval.</p><form className="auth-form" onSubmit={submitTeacherApplication}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Phone number<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)}/></label><label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)}/></label><label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label><label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)}/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={busy}>{busy?"Submitting…":"Submit teacher application"}</button></form><button className="text-button" onClick={signOut}>Sign out</button></section></main>;
+  }
+  if (!navigator.onLine && offlineAccount) return <div className="authenticated-app"><div className="account-strip">Offline access for <strong>{offlineAccount.email}</strong></div>{children}</div>;
 
   if (!navigator.onLine && !offlineAccount) {
     return <main className="auth-screen">
@@ -208,12 +213,14 @@ export default function AuthGate({ children }: Props) {
     </main>;
   }
 
+  if (!portal) return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">YOUR LEARNING JOURNEY STARTS HERE</div><h1>Welcome to ScholarStep</h1><p className="auth-intro">Choose the portal that matches your account.</p><div className="portal-choice-grid"><button type="button" onClick={()=>{setPortal("student");setMode("login");setError("");setMessage("");}}><BookOpen size={26}/><b>Student portal</b><small>Practise CBT, learn and track your progress.</small><span>Student login <LogIn size={14}/></span></button><button type="button" onClick={()=>{setPortal("teacher");setMode("login");setError("");setMessage("");}}><Presentation size={26}/><b>Teacher portal</b><small>Manage courses, lessons and student learning.</small><span>Teacher login <LogIn size={14}/></span></button></div><p className="auth-footnote">Administrators use their authorised account through the secure sign-in process.</p></section></main>;
+
   return <main className="auth-screen">
     <section className="auth-card">
       <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div>
-      <div className="auth-eyebrow">YOUR LEARNING JOURNEY STARTS HERE</div>
-      <h1>{mode === "signup" ? "Create your student account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
-      <p className="auth-intro">{mode === "signup" ? "Join ScholarStep and prepare for your next big step." : mode === "forgot" ? "Enter the email address linked to your ScholarStep account." : mode === "reset" ? "Create a new password for your account." : "Sign in to continue your preparation."}</p>
+      <div className="auth-eyebrow">{portal === "teacher" ? "TEACHER PORTAL" : "STUDENT PORTAL"}</div>
+      <h1>{mode === "signup" ? (portal === "teacher" ? "Create your teacher account" : "Create your student account") : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
+      <p className="auth-intro">{mode === "signup" ? (portal === "teacher" ? "Apply to teach on ScholarStep. Your dashboard opens after approval." : "Join ScholarStep and prepare for your next big step.") : mode === "forgot" ? "Enter the email address linked to your account." : mode === "reset" ? "Create a new password for your account." : "Sign in to your " + portal + " workspace."}</p>
       <div className="auth-tabs">
         <button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
         <button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
@@ -221,7 +228,18 @@ export default function AuthGate({ children }: Props) {
       <form onSubmit={handleSubmit} className="auth-form">
         {mode === "signup" && <>
           <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
+          {portal === "student" ? <>
           <label>Phone number (optional)<input type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 08012345678" /></label>
+          <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>
+          {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>{(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}</select></label>}
+          <label>Learning goal<select value={learningGoals[0] || "UTME preparation"} onChange={e => setLearningGoals([e.target.value])}><option>UTME preparation</option><option>WAEC preparation</option><option>NECO preparation</option><option>School subjects</option><option>University learning</option></select></label>
+          <label>Subjects you are interested in (optional)<input value={subjectsOfInterest} onChange={e => setSubjectsOfInterest(e.target.value)} placeholder="e.g. Mathematics, Biology, English"/></label>
+        </> : <>
+          <label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)} placeholder="e.g. Mathematics"/></label>
+          <label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)} placeholder="Your relevant qualification"/></label>
+          <label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label>
+          <label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)} placeholder="Briefly describe your teaching experience"/></label>
+        </>}
           <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}>
             <option>Junior Secondary</option><option>Senior Secondary</option><option>UTME Candidate</option><option>Undergraduate</option><option>Professional / Skills</option><option>Other</option>
           </select></label>
@@ -242,7 +260,8 @@ export default function AuthGate({ children }: Props) {
         {message && <p className="auth-message" role="status">{message}</p>}
         <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>
       </form>
-      <p className="auth-footnote">Your account is for your own learning progress. Keep your password private.</p>
+      <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
+      <p className="auth-footnote">Your account details are private. Never share your password.</p>
     </section>
   </main>;
 }
