@@ -849,3 +849,12 @@
 .fp-profile-summary-grid b{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
 .fp-profile-summary>.fp-primary{width:100%}
 @media(max-width:560px){.fp-profile-summary-grid{grid-template-columns:1fr}}
+
+/* Personal space is segmented to avoid a long scrolling profile page */
+.fp-personal-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;margin:16px 0 18px;border:1px solid var(--line,rgba(100,116,139,.18));border-radius:14px;background:var(--surface,#fff);position:sticky;top:8px;z-index:5}
+.fp-personal-segments button{border:0;border-radius:10px;padding:11px 8px;background:transparent;color:var(--muted,#64748b);font:inherit;font-size:13px;font-weight:750}
+.fp-personal-segments button.active{background:#eaf3fc;color:#165987;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.fp-personal-overview-note{margin:16px 0;padding:16px;border:1px solid var(--line,rgba(100,116,139,.18));border-radius:14px;background:var(--surface,#fff)}
+.fp-personal-overview-note b{font-size:14px}
+.fp-personal-overview-note p{margin:6px 0 0;color:var(--muted,#64748b);font-size:13px;line-height:1.5}
+.fp-personal-tools{padding-bottom:12px}
