@@ -249,14 +249,14 @@ export default function AuthGate({ children }: Props) {
     <section className="auth-card">
       <div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div>
       <div className="auth-eyebrow">{portal === "teacher" ? "TEACHER PORTAL" : "STUDENT PORTAL"}</div>
-      <h1>{mode === "signup" ? (portal === "teacher" ? "Create your teacher account" : "Create your student account") : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
-      <p className="auth-intro">{mode === "signup" ? (portal === "teacher" ? "Apply to teach on ScholarStep. Your dashboard opens after approval." : "Join ScholarStep and prepare for your next big step.") : mode === "forgot" ? "Enter the email address linked to your account." : mode === "reset" ? "Create a new password for your account." : "Sign in to your " + portal + " workspace."}</p>
+      <h1>{phoneOtpPending ? "Verify your phone number" : mode === "signup" ? (portal === "teacher" ? "Create your teacher account" : "Create your student account") : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
+      <p className="auth-intro">{phoneOtpPending ? "Enter the 6-digit code sent to your phone. You will stay on this page." : mode === "signup" ? (portal === "teacher" ? "Apply to teach on ScholarStep. Your dashboard opens after approval." : "Join ScholarStep and prepare for your next big step.") : mode === "forgot" ? "Enter the email address linked to your account." : mode === "reset" ? "Create a new password for your account." : "Sign in to your " + portal + " workspace."}</p>
       {!phoneOtpPending && <div className="auth-tabs">
         <button type="button" className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
         <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
       </div>}
       <form onSubmit={handleSubmit} className="auth-form">
-        {mode === "signup" && <>
+        {mode === "signup" && !phoneOtpPending && <>
           <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
           {portal === "student" ? <>
           <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>
