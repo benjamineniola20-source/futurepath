@@ -27,6 +27,7 @@ export default function AuthGate({ children }: Props) {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [educationLevel, setEducationLevel] = useState("Senior Secondary");
+  const [studentStream,setStudentStream]=useState("Science");
   const [classLevel, setClassLevel] = useState("SS1");
   const [learningGoals, setLearningGoals] = useState<string[]>(["School subjects"]);
   const [subjectsOfInterest, setSubjectsOfInterest] = useState("");
@@ -153,6 +154,8 @@ export default function AuthGate({ children }: Props) {
     catch(err){setError(err instanceof Error?err.message:"Could not verify that code. Check it and try again.");}finally{setBusy(false)}
   }
 
+  async function signInWithGoogle(){if(!supabase)return;setBusy(true);setError("");setMessage("");try{const {error:oauthError}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin,queryParams:{prompt:"select_account"}}});if(oauthError)throw oauthError;}catch(err){setError(err instanceof Error?err.message:"Google sign-in could not start.");setBusy(false);}}
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -176,7 +179,7 @@ export default function AuthGate({ children }: Props) {
         setMode("login");
         setMessage("Your password has been changed. Sign in with your new password.");
       } else if (mode === "signup") {
-        const metadata = portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) };
+        const metadata = portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", student_stream: (educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary") ? studentStream : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) };
         const { data, error: authError } = await supabase.auth.signUp({
           ...(loginMethod === "phone" ? { phone: normalizedPhone(phone) } : { email: email.trim() }),
           password,
@@ -261,6 +264,7 @@ export default function AuthGate({ children }: Props) {
           {portal === "student" ? <>
           <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>
           {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>{(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}</select></label>}
+          {(educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary") && <label>Student category<select value={studentStream} onChange={e=>setStudentStream(e.target.value)}><option>Science</option><option>Social Science</option><option>Commercial</option></select><small>This helps ScholarStep recommend relevant WAEC and NECO subjects and courses.</small></label>}
           <label>Learning goal<select value={learningGoals[0] || "UTME preparation"} onChange={e => setLearningGoals([e.target.value])}><option>UTME preparation</option><option>WAEC preparation</option><option>NECO preparation</option><option>School subjects</option><option>University learning</option></select></label>
           <label>Subjects you are interested in (optional)<input value={subjectsOfInterest} onChange={e => setSubjectsOfInterest(e.target.value)} placeholder="e.g. Mathematics, Biology, English"/></label>
         </> : <>
@@ -286,6 +290,7 @@ export default function AuthGate({ children }: Props) {
         {!phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
       </form>
       <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
+      {portal === "student" && mode !== "forgot" && mode !== "reset" && !phoneOtpPending && <div className="auth-google-wrap"><div className="auth-divider"><span>or continue with</span></div><button type="button" className="auth-google-button" onClick={()=>void signInWithGoogle()} disabled={busy}><span className="auth-google-mark">G</span>Continue with Google</button></div>}
       <p className="auth-footnote">Your account details are private. Never share your password. You can use any email address, not only Gmail. Phone registration requires an SMS provider to be configured; Nigeria (+234) is selected by default.</p>
     </section>
   </main>;
