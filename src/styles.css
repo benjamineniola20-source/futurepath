@@ -926,3 +926,16 @@
 .fp-finance-toggle span{font-weight:700;color:#40536b}
 .fp-finance-toggle input[type="checkbox"]{width:18px!important;min-height:18px!important;height:18px;margin:0;accent-color:#245d91}
 .fp-dark .fp-finance-toggle span{color:#dce7f4}
+
+/* Google sign-in and course discovery controls */
+.auth-google-wrap{display:grid;gap:10px;margin:16px 0 4px}
+.auth-divider{display:flex;align-items:center;gap:12px;color:#8391a2;font-size:12px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;background:#e4eaf0;flex:1}
+.auth-google-button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;border:1px solid #d9e1e9;border-radius:12px;background:#fff;color:#25384d;font-weight:700;cursor:pointer}
+.auth-google-button:disabled{opacity:.6;cursor:not-allowed}
+.auth-google-mark{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:17px;font-weight:900;color:#4285f4;border:1px solid #e5eaf0}
+.sc-course-discovery{display:grid;gap:13px;padding:16px;margin:0 0 18px;background:#f7f9fc;border:1px solid #e4eaf1;border-radius:16px}
+.sc-course-search{display:grid;gap:7px;font-weight:700;color:#30465e}
+.sc-course-search input{width:100%;min-height:46px;padding:11px 13px;border:1px solid #d8e1eb;border-radius:11px;background:#fff;font:inherit}
+.sc-course-discovery .sc-audience-filters{margin:0}
+.sc-course-discovery>small{color:#73849a;font-size:11px;line-height:1.5}
