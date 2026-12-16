@@ -27,6 +27,9 @@ export default function AuthGate({ children }: Props) {
   const [learningGoals, setLearningGoals] = useState<string[]>(["School subjects"]);
   const [subjectsOfInterest, setSubjectsOfInterest] = useState("");
   const [email, setEmail] = useState("");
+  const [loginMethod, setLoginMethod] = useState<"email"|"phone">("email");
+  const [phoneOtp, setPhoneOtp] = useState("");
+  const [phoneOtpPending, setPhoneOtpPending] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -126,6 +129,14 @@ export default function AuthGate({ children }: Props) {
     setBusy(false);
   }
 
+  function normalizedPhone(value:string){ const digits=value.replace(/[^0-9+]/g,""); if(digits.startsWith("+"))return digits; const local=digits.replace(/^0/,""); return "+234"+local; }
+
+  async function verifyPhoneOtp(){
+    if(!supabase)return; setBusy(true);setError("");
+    try{const target=normalizedPhone(phone);const {data,error:verifyError}=await supabase.auth.verifyOtp({phone:target,token:phoneOtp.trim(),type:"sms"});if(verifyError)throw verifyError;if(data.session){const account={id:data.session.user.id,email:data.session.user.email||"",full_name:String(data.session.user.user_metadata?.full_name||fullName)};setOfflineAccount(account);await saveOfflineAccount(account);setSession(data.session);setPhoneOtpPending(false);setMessage("Phone number verified. Your account is ready.");}}
+    catch(err){setError(err instanceof Error?err.message:"Could not verify that code. Check it and try again.");}finally{setBusy(false)}
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!supabase) return;
@@ -149,14 +160,16 @@ export default function AuthGate({ children }: Props) {
         setMode("login");
         setMessage("Your password has been changed. Sign in with your new password.");
       } else if (mode === "signup") {
+        const metadata = portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) };
         const { data, error: authError } = await supabase.auth.signUp({
-          email: email.trim(),
+          ...(loginMethod === "phone" ? { phone: normalizedPhone(phone) } : { email: email.trim() }),
           password,
-          options: { data: portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) } },
+          options: { data: metadata },
         });
         if (authError) throw authError;
         if (!data.session) {
-          setMode("login"); setMessage("Your account has been created. Check your email for the confirmation link, then sign in through the " + (portal === "teacher" ? "Teacher" : "Student") + " Portal.");
+          if(loginMethod === "phone"){setPhoneOtpPending(true);setMessage("We sent a verification code by SMS. Enter it below to verify your phone number.");}
+          else {setMode("login"); setMessage("Your account has been created. Check your email for the confirmation link, then sign in through the " + (portal === "teacher" ? "Teacher" : "Student") + " Portal.");}
         } else {
           const account = { id: data.session.user.id, email: data.session.user.email || "", full_name: fullName.trim() };
           setOfflineAccount(account); await saveOfflineAccount(account);
@@ -164,7 +177,7 @@ export default function AuthGate({ children }: Props) {
         }
       } else {
         const { data, error: authError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          ...(loginMethod === "phone" ? { phone: normalizedPhone(phone) } : { email: email.trim() }),
           password,
         });
         if (authError) throw authError;
@@ -252,11 +265,15 @@ export default function AuthGate({ children }: Props) {
           </select></label>
           <label>Subjects you are interested in (optional)<input value={subjectsOfInterest} onChange={e => setSubjectsOfInterest(e.target.value)} placeholder="e.g. Mathematics, Biology, English" /></label>
         </>}
-        {mode !== "reset" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label>}
+        {mode !== "reset" && <>
+          <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setPhoneOtpPending(false);setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setPhoneOtpPending(false);setError("");}}>Phone number</button></div>
+          {loginMethod==="email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label> : <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required /></label>}
+        </>}
         {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
-        {mode === "login" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>Forgot password?</button>}
+        {mode === "login" && loginMethod==="email" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setLoginMethod("email"); setError(""); setMessage(""); }}>Forgot password?</button>}
         {mode === "forgot" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
         {mode === "reset" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
+        {phoneOtpPending && <><label>SMS verification code<input inputMode="numeric" autoComplete="one-time-code" value={phoneOtp} onChange={e=>setPhoneOtp(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="Enter the code sent to your phone" required /></label><button type="button" className="auth-submit" disabled={busy||phoneOtp.length<4} onClick={verifyPhoneOtp}>{busy?"Verifying…":"Verify phone number"}</button></>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
         <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>
