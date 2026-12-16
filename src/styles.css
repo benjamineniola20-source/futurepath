@@ -869,3 +869,30 @@
 .fp-photo-upload input{display:none}
 .fp-user-avatar{overflow:hidden;padding:0!important;display:grid;place-items:center}
 @media(max-width:560px){.fp-profile-photo{align-items:flex-start}.fp-profile-photo-preview{width:58px;height:58px;flex-basis:58px}}
+
+
+/* Teacher workspace quick access */
+.teacher-quick-access{margin:22px 0 26px;padding:20px;background:#fff;border:1px solid #e5edf5;border-radius:16px}
+.teacher-quick-heading{display:flex;justify-content:space-between;align-items:end;margin-bottom:14px}
+.teacher-quick-heading small,.fp-admin-nav-groups>div>small{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#7890aa}
+.teacher-quick-heading h2{font:800 19px Manrope,sans-serif;color:#203b5a;margin:5px 0}
+.teacher-quick-heading p{font-size:11px;color:#8493a5;margin:0}
+.teacher-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.teacher-quick-grid button{display:flex;align-items:center;gap:11px;text-align:left;padding:13px;border:1px solid #e7edf4;border-radius:11px;background:#fbfdff;color:#2c5d8c}
+.teacher-quick-grid button>svg:first-child{width:20px;height:20px;flex-shrink:0}
+.teacher-quick-grid button>svg:last-child{width:15px;height:15px;margin-left:auto;color:#9aaabd}
+.teacher-quick-grid button span{display:grid;gap:4px;min-width:0}
+.teacher-quick-grid button b{font-size:11px;color:#2b405a}
+.teacher-quick-grid button small{font-size:9px;color:#8392a4;line-height:1.4}
+.teacher-quick-grid button:hover{border-color:#a9c8e5;background:#f2f7fd}
+#teacher-wallet,#teacher-question-contributions,#teacher-create-course,#teacher-your-courses,#teacher-live-classes{scroll-margin-top:18px}
+.fp-admin-nav-groups{display:grid;gap:12px;margin:20px 0}
+.fp-admin-nav-groups>div{padding:12px;background:#f9fbfe;border:1px solid #e8eef5;border-radius:12px}
+.fp-admin-nav-groups>div>small{display:block;margin:0 0 8px 3px}
+.fp-admin-nav{margin:0;padding:0;border:0;display:flex;flex-wrap:wrap;gap:7px}
+.fp-admin-nav button{font-size:10px;padding:9px 12px}
+.fp-exam-subject-list{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;margin:12px 0}
+.fp-exam-subject-list .fp-exam-subject-option{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 13px;background:#fff;border:1px solid #e4eaf1;border-radius:9px;color:#3b4e65;font-size:12px;font-weight:650}
+.fp-exam-subject-list .fp-exam-subject-option input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#286da8}
+.fp-exam-subject-list .fp-exam-subject-option.selected{border-color:#91b9dc;background:#f0f7fd;color:#245b8d}
+@media(max-width:650px){.teacher-quick-access{padding:15px;margin:16px 0 20px}.teacher-quick-grid{grid-template-columns:1fr}.teacher-quick-grid button{min-height:58px}.fp-admin-nav-groups>div{padding:10px}.fp-admin-nav{display:flex;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.fp-admin-nav button{white-space:nowrap;flex:0 0 auto}.fp-exam-subject-list .fp-exam-subject-option{min-height:44px}}
