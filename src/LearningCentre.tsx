@@ -101,10 +101,10 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       supabase.from("courses").select("*").order("created_at", { ascending: false }),
       supabase.from("course_enrollments").select("course_id").eq("student_id", id),
       supabase.from("teacher_profiles").select("*").eq("user_id", id).maybeSingle(),
-      supabase.from("profiles").select("student_stream").eq("id",id).maybeSingle()
+      supabase.from("profiles").select("student_stream,education_level,class_level").eq("id",id).maybeSingle()
     ]);
     if (studentProfileResult.error) setError(studentProfileResult.error.message);
-    else setStudentStream(String(studentProfileResult.data?.student_stream||""));
+    else { const stream=String(studentProfileResult.data?.student_stream||""); const education=String(studentProfileResult.data?.education_level||""); const schoolClass=String(studentProfileResult.data?.class_level||""); setStudentStream(stream); setAudienceFilter(v=>({...v,student_stream:stream||"All",education_level:education||"All",class_level:schoolClass||"All"})); }
     if (courseResult.error) setError(courseResult.error.message);
     else setCourses((courseResult.data || []) as Course[]);
     if (!enrolResult.error) setEnrolledIds((enrolResult.data || []).map((row: any) => row.course_id));
