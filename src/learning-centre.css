@@ -69,3 +69,25 @@
 .sc-document-reader audio{width:calc(100% - 32px);margin:24px 16px}
 .sc-document-reader>p{padding:20px;color:#536579}
 @media(max-width:600px){.sc-document-overlay{padding:0}.sc-document-reader{width:100%;height:100dvh;border-radius:0}.sc-document-toolbar{padding:12px}}
+
+
+/* Teacher marketplace wallet - responsive web and mobile */
+.sc-wallet-hub{margin:16px 0 18px;padding:18px;background:linear-gradient(135deg,#f3f8fd,#fff);border:1px solid #dce8f3;border-radius:17px;color:var(--fp-text,#24364b)}
+.sc-wallet-hub-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sc-wallet-hub-head>div>small{font-size:9px;letter-spacing:1.1px;font-weight:850;color:#6f8ca8}
+.sc-wallet-hub-head h3{font-size:19px;margin:5px 0;color:#244d72}
+.sc-wallet-hub-head p{font-size:12px;line-height:1.5;color:#718197;margin:0;max-width:520px}
+.sc-wallet-pending{font-size:10px;font-weight:800;color:#805b16;background:#fff4d8;border:1px solid #f0dfb4;padding:7px 10px;border-radius:999px;white-space:nowrap}
+.sc-wallet-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+.sc-wallet-metrics article{display:grid;gap:5px;padding:12px;background:#fff;border:1px solid #e4ebf2;border-radius:12px;min-width:0}
+.sc-wallet-metrics small{font-size:10px;color:#728398;font-weight:700}
+.sc-wallet-metrics strong{font-size:22px;color:#244d72}
+.sc-wallet-metrics span{font-size:10px;color:#8795a5;line-height:1.4}
+.sc-wallet-setup{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;background:#fff;border:1px solid #dfe9f2;border-radius:12px}
+.sc-wallet-setup>div>b{display:flex;align-items:center;gap:7px;color:#315e85;font-size:13px}
+.sc-wallet-setup p,.sc-wallet-footer p{margin:5px 0 0;color:#728398;font-size:11px;line-height:1.55}
+.sc-wallet-setup>span{font-size:10px;font-weight:800;color:#8493a3;white-space:nowrap}
+.sc-wallet-footer{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.sc-wallet-footer>div{padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.75)}
+.sc-wallet-footer b{font-size:11px;color:#405c78}
+@media(max-width:650px){.sc-wallet-hub{padding:14px}.sc-wallet-hub-head{display:grid}.sc-wallet-pending{justify-self:start}.sc-wallet-metrics{grid-template-columns:1fr}.sc-wallet-metrics article{grid-template-columns:1fr auto;align-items:center}.sc-wallet-metrics article span{grid-column:1/-1}.sc-wallet-setup{align-items:flex-start;flex-direction:column}.sc-wallet-footer{grid-template-columns:1fr}}
