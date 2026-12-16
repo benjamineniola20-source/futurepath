@@ -18,6 +18,10 @@ export default function AuthGate({ children }: Props) {
   const [teacherQualification, setTeacherQualification] = useState("");
   const [teacherExpertise, setTeacherExpertise] = useState("");
   const [teacherBio, setTeacherBio] = useState("");
+  const [qualificationInstitution,setQualificationInstitution]=useState("");
+  const [teachingExperience,setTeachingExperience]=useState("");
+  const [sampleLessonUrl,setSampleLessonUrl]=useState("");
+  const [verificationFile,setVerificationFile]=useState<File|null>(null);
   const [mode, setMode] = useState<"login" | "signup" | "forgot" | "reset">("signup");
   const [newPassword, setNewPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -93,16 +97,14 @@ export default function AuthGate({ children }: Props) {
       const meta = session.user.user_metadata || {};
       if (!status && meta.account_type === "teacher") {
         const details = meta.teacher_application || {};
-        const { error: insertError } = await client.from("teacher_profiles").insert({
-          user_id: session.user.id, display_name: String(details.display_name || meta.full_name || ""),
-          phone: String(details.phone || meta.phone || ""), teaching_area: String(details.teaching_area || ""),
-          qualification: String(details.qualification || ""), expertise: Array.isArray(details.expertise) ? details.expertise : [],
-          bio: String(details.bio || ""), application_status: "pending"
-        });
-        if (insertError && insertError.code !== "23505") throw insertError;
-        const { data: fresh, error: freshError } = await client.from("teacher_profiles").select("application_status").eq("user_id", session.user.id).maybeSingle();
-        if (freshError) throw freshError;
-        status = fresh?.application_status;
+        setFullName(String(details.display_name || meta.full_name || ""));
+        setPhone(String(details.phone || meta.phone || ""));
+        setTeacherArea(String(details.teaching_area || ""));
+        setTeacherQualification(String(details.qualification || ""));
+        setTeacherExpertise(Array.isArray(details.expertise) ? details.expertise.join(", ") : "");
+        setTeacherBio(String(details.bio || ""));
+        if (active) setAccountView("teacher-application");
+        return;
       }
       if (status) {
         if (portal === "student") { if (active) setAccountView("portal-mismatch"); return; }
@@ -119,13 +121,25 @@ export default function AuthGate({ children }: Props) {
     event.preventDefault();
     if (!supabase || !session) return;
     setBusy(true); setError("");
-    const { error: insertError } = await supabase.from("teacher_profiles").insert({
-      user_id: session.user.id, display_name: fullName.trim(), phone: phone.trim(),
-      teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(),
-      expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim(),
-      application_status: "pending"
-    });
-    if (insertError) setError(insertError.message); else setAccountView("teacher-pending");
+    try {
+      let documentPath:string|null=null;
+      if(verificationFile){
+        if(!["application/pdf","image/jpeg","image/png"].includes(verificationFile.type))throw new Error("Upload a PDF, JPG or PNG qualification document.");
+        if(verificationFile.size>10*1024*1024)throw new Error("The verification document must be 10 MB or smaller.");
+        const safe=verificationFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+        documentPath=session.user.id+"/"+Date.now()+"-"+safe;
+        const {error:uploadError}=await supabase.storage.from("teacher-verification-documents").upload(documentPath,verificationFile,{contentType:verificationFile.type,upsert:false});
+        if(uploadError)throw uploadError;
+      }
+      const { error: insertError } = await supabase.from("teacher_profiles").insert({
+        user_id: session.user.id, display_name: fullName.trim(), phone: phone.trim(),
+        teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(),
+        qualification_institution:qualificationInstitution.trim(),teaching_experience:teachingExperience.trim(),sample_lesson_url:sampleLessonUrl.trim(),verification_document_path:documentPath,
+        expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim(), application_status: "pending"
+      });
+      if(insertError){if(documentPath)await supabase.storage.from("teacher-verification-documents").remove([documentPath]);throw insertError;}
+      setAccountView("teacher-pending");
+    } catch(err){setError(err instanceof Error?err.message:"Could not submit your teacher application.");}
     setBusy(false);
   }
 
@@ -213,7 +227,7 @@ export default function AuthGate({ children }: Props) {
     if (accountView === "teacher-pending" || accountView === "teacher-rejected" || accountView === "teacher-suspended") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">TEACHER PORTAL</div><h1>{accountView === "teacher-pending" ? "Application under review" : accountView === "teacher-rejected" ? "Application not approved" : "Teacher access paused"}</h1><p className="auth-intro">{accountView === "teacher-pending" ? "Your teacher application has been received. The admin team will review it. Your teacher dashboard will open after approval." : accountView === "teacher-rejected" ? "Your application was not approved. Please contact the platform administrator for clarification." : "Teacher access is currently suspended. Please contact the platform administrator."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
     if (accountView === "verification-error") return <main className="auth-screen"><section className="auth-card"><h1>We could not verify this account</h1><p className="auth-intro">{error || "Please try again while connected to the internet."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
     if (accountView === "portal-mismatch") return <main className="auth-screen"><section className="auth-card"><h1>This account belongs to the Teacher Portal</h1><p className="auth-intro">Please sign out and choose Teacher Portal to continue.</p><button className="auth-submit" onClick={signOut}>Change portal</button></section></main>;
-    if (accountView === "teacher-application") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><h1>Complete your teacher application</h1><p className="auth-intro">Provide your teaching details. Your dashboard becomes available after admin approval.</p><form className="auth-form" onSubmit={submitTeacherApplication}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Phone number<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)}/></label><label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)}/></label><label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label><label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)}/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={busy}>{busy?"Submitting…":"Submit teacher application"}</button></form><button className="text-button" onClick={signOut}>Sign out</button></section></main>;
+    if (accountView === "teacher-application") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><h1>Complete your teacher application</h1><p className="auth-intro">Provide your teaching details. Your dashboard becomes available after admin approval.</p><form className="auth-form" onSubmit={submitTeacherApplication}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Phone number<input value={phone} onChange={e=>setPhone(e.target.value)}/></label><label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)}/></label><label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)}/></label><label>School / institution<input value={qualificationInstitution} onChange={e=>setQualificationInstitution(e.target.value)} placeholder="Where did you study?"/></label><label>Teaching experience<input required value={teachingExperience} onChange={e=>setTeachingExperience(e.target.value)} placeholder="e.g. 2 years, private tutoring"/></label><label>Subjects / expertise<input required value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label><label>Sample lesson link<input type="url" value={sampleLessonUrl} onChange={e=>setSampleLessonUrl(e.target.value)} placeholder="YouTube or Google Drive link"/></label><label>Qualification evidence (PDF, JPG or PNG)<input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>setVerificationFile(e.target.files?.[0]||null)}/></label>{verificationFile&&<small>{verificationFile.name} · {(verificationFile.size/1024/1024).toFixed(2)} MB</small>}<label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)}/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={busy}>{busy?"Submitting…":"Submit teacher application"}</button></form><button className="text-button" onClick={signOut}>Sign out</button></section></main>;
   }
   if (!navigator.onLine && offlineAccount) return <div className="authenticated-app"><div className="account-strip">Offline access is active on this device.</div>{children}</div>;
 
