@@ -251,10 +251,10 @@ export default function AuthGate({ children }: Props) {
       <div className="auth-eyebrow">{portal === "teacher" ? "TEACHER PORTAL" : "STUDENT PORTAL"}</div>
       <h1>{mode === "signup" ? (portal === "teacher" ? "Create your teacher account" : "Create your student account") : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h1>
       <p className="auth-intro">{mode === "signup" ? (portal === "teacher" ? "Apply to teach on ScholarStep. Your dashboard opens after approval." : "Join ScholarStep and prepare for your next big step.") : mode === "forgot" ? "Enter the email address linked to your account." : mode === "reset" ? "Create a new password for your account." : "Sign in to your " + portal + " workspace."}</p>
-      <div className="auth-tabs">
-        <button className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
-        <button className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
-      </div>
+      {!phoneOtpPending && <div className="auth-tabs">
+        <button type="button" className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
+        <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
+      </div>}
       <form onSubmit={handleSubmit} className="auth-form">
         {mode === "signup" && <>
           <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
@@ -270,22 +270,23 @@ export default function AuthGate({ children }: Props) {
           <label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)} placeholder="Briefly describe your teaching experience"/></label>
         </>}
         </>}
-        {mode !== "reset" && mode !== "forgot" && <>
-          <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setPhoneOtpPending(false);setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setPhoneOtpPending(false);setError("");}}>Phone number</button></div>
+        {mode !== "reset" && mode !== "forgot" && !phoneOtpPending && <>
+          <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setError("");}}>Phone number</button></div>
           {loginMethod==="email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label> : <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required /></label>}
+          {mode==="signup" && loginMethod==="email" && <label>Phone number (optional)<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="For contact and account recovery"/></label>}
         </>}
         {mode === "forgot" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required /></label>}
-        {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
+        {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && !phoneOtpPending && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
         {mode === "login" && loginMethod==="email" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setLoginMethod("email"); setError(""); setMessage(""); }}>Forgot password?</button>}
         {mode === "forgot" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
         {mode === "reset" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
-        {phoneOtpPending && <><label>SMS verification code<input inputMode="numeric" autoComplete="one-time-code" value={phoneOtp} onChange={e=>setPhoneOtp(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="Enter the code sent to your phone" required /></label><button type="button" className="auth-submit" disabled={busy||phoneOtp.length<4} onClick={verifyPhoneOtp}>{busy?"Verifying…":"Verify phone number"}</button></>}
+        {phoneOtpPending && <section className="auth-otp-step"><h2>Verify your phone number</h2><p>Enter the 6-digit code sent by SMS to <b>{phone}</b>. You will stay on this page. After verification, your account will open automatically.</p><label>6-digit verification code<input inputMode="numeric" autoComplete="one-time-code" value={phoneOtp} onChange={e=>setPhoneOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" maxLength={6} required /></label><button type="button" className="auth-submit" disabled={busy||phoneOtp.length!==6} onClick={verifyPhoneOtp}>{busy?"Verifying…":"Verify and continue"}</button><button type="button" className="text-button" onClick={()=>{setPhoneOtpPending(false);setPhoneOtp("");setMessage("You can check the phone number and try registration again.");}}>Change phone number</button></section>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
         {!phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
       </form>
       <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
-      <p className="auth-footnote">Your account details are private. Never share your password. Phone registration requires SMS verification to be enabled in Supabase. Nigeria (+234) is the default; international numbers can use the +country-code format when supported.</p>
+      <p className="auth-footnote">Your account details are private. Never share your password. You can use any email address, not only Gmail. Phone registration requires an SMS provider to be configured; Nigeria (+234) is selected by default.</p>
     </section>
   </main>;
 }
