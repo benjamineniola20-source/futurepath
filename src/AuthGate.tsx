@@ -268,16 +268,6 @@ export default function AuthGate({ children }: Props) {
           <label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label>
           <label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)} placeholder="Briefly describe your teaching experience"/></label>
         </>}
-          <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}>
-            <option>Junior Secondary</option><option>Senior Secondary</option><option>UTME Candidate</option><option>Undergraduate</option><option>Professional / Skills</option><option>Other</option>
-          </select></label>
-          {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>
-            {(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}
-          </select></label>}
-          <label>Learning goals<select value={learningGoals[0] || "School subjects"} onChange={e => setLearningGoals([e.target.value])}>
-            <option>School subjects</option><option>WAEC preparation</option><option>NECO preparation</option><option>UTME preparation</option><option>University learning</option><option>Professional skills</option>
-          </select></label>
-          <label>Subjects you are interested in (optional)<input value={subjectsOfInterest} onChange={e => setSubjectsOfInterest(e.target.value)} placeholder="e.g. Mathematics, Biology, English" /></label>
         </>}
         {mode !== "reset" && <>
           <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setPhoneOtpPending(false);setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setPhoneOtpPending(false);setError("");}}>Phone number</button></div>
@@ -290,7 +280,7 @@ export default function AuthGate({ children }: Props) {
         {phoneOtpPending && <><label>SMS verification code<input inputMode="numeric" autoComplete="one-time-code" value={phoneOtp} onChange={e=>setPhoneOtp(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="Enter the code sent to your phone" required /></label><button type="button" className="auth-submit" disabled={busy||phoneOtp.length<4} onClick={verifyPhoneOtp}>{busy?"Verifying…":"Verify phone number"}</button></>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
-        <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>
+        {!phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
       </form>
       <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
       <p className="auth-footnote">Your account details are private. Never share your password.</p>
