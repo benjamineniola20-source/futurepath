@@ -906,3 +906,17 @@
 .fp-admin-queue span{font-size:11px;color:#718197;line-height:1.4}
 .fp-admin-queue button{margin-top:5px;padding:0;border:0;background:transparent;color:#286797;font-size:11px;font-weight:800}
 @media(min-width:760px){.fp-admin-queue{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Marketplace finance preparation panel */
+.fp-marketplace-finance .fp-admin-panel-head{align-items:flex-start}
+.fp-marketplace-finance .fp-admin-panel-head>div>small{font-size:9px;letter-spacing:1px;font-weight:850;color:#7890a5}
+.fp-payment-inactive{padding:7px 10px;border-radius:999px;background:#fff4d8;color:#805b16;font-size:10px;font-weight:800;white-space:nowrap}
+.fp-finance-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0}
+.fp-finance-flow>div{display:grid;gap:5px;padding:13px;background:#f5f9fd;border:1px solid #e4edf5;border-radius:11px}
+.fp-finance-flow b{font-size:11px;color:#315b80}
+.fp-finance-flow small,.fp-finance-notes p{font-size:10px;line-height:1.5;color:#718197}
+.fp-finance-notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.fp-finance-notes p{margin:0;padding:11px;background:#fbfcfe;border:1px solid #edf1f5;border-radius:9px}
+.fp-finance-notes b{color:#405b76}
+@media(max-width:650px){.fp-marketplace-finance .fp-admin-panel-head{display:grid}.fp-finance-flow{grid-template-columns:1fr}.fp-finance-notes{grid-template-columns:1fr}}
