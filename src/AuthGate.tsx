@@ -257,7 +257,6 @@ export default function AuthGate({ children }: Props) {
         {mode === "signup" && <>
           <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
           {portal === "student" ? <>
-          <label>Phone number (optional)<input type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 08012345678" /></label>
           <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>
           {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>{(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}</select></label>}
           <label>Learning goal<select value={learningGoals[0] || "UTME preparation"} onChange={e => setLearningGoals([e.target.value])}><option>UTME preparation</option><option>WAEC preparation</option><option>NECO preparation</option><option>School subjects</option><option>University learning</option></select></label>
