@@ -920,3 +920,9 @@
 .fp-finance-notes p{margin:0;padding:11px;background:#fbfcfe;border:1px solid #edf1f5;border-radius:9px}
 .fp-finance-notes b{color:#405b76}
 @media(max-width:650px){.fp-marketplace-finance .fp-admin-panel-head{display:grid}.fp-finance-flow{grid-template-columns:1fr}.fp-finance-notes{grid-template-columns:1fr}}
+
+
+.fp-finance-toggle{display:flex!important;align-items:center;gap:12px!important;flex-wrap:wrap}
+.fp-finance-toggle span{font-weight:700;color:#40536b}
+.fp-finance-toggle input[type="checkbox"]{width:18px!important;min-height:18px!important;height:18px;margin:0;accent-color:#245d91}
+.fp-dark .fp-finance-toggle span{color:#dce7f4}
