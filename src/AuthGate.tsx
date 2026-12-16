@@ -268,10 +268,11 @@ export default function AuthGate({ children }: Props) {
           <label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)} placeholder="Briefly describe your teaching experience"/></label>
         </>}
         </>}
-        {mode !== "reset" && <>
+        {mode !== "reset" && mode !== "forgot" && <>
           <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setPhoneOtpPending(false);setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setPhoneOtpPending(false);setError("");}}>Phone number</button></div>
           {loginMethod==="email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label> : <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required /></label>}
         </>}
+        {mode === "forgot" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required /></label>}
         {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
         {mode === "login" && loginMethod==="email" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setLoginMethod("email"); setError(""); setMessage(""); }}>Forgot password?</button>}
         {mode === "forgot" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
@@ -282,7 +283,7 @@ export default function AuthGate({ children }: Props) {
         {!phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
       </form>
       <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
-      <p className="auth-footnote">Your account details are private. Never share your password.</p>
+      <p className="auth-footnote">Your account details are private. Never share your password. Phone registration requires SMS verification to be enabled in Supabase. Nigeria (+234) is the default; international numbers can use the +country-code format when supported.</p>
     </section>
   </main>;
 }
