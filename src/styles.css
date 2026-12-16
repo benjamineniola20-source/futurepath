@@ -896,3 +896,13 @@
 .fp-exam-subject-list .fp-exam-subject-option input{width:17px;height:17px;flex:0 0 17px;margin:0;accent-color:#286da8}
 .fp-exam-subject-list .fp-exam-subject-option.selected{border-color:#91b9dc;background:#f0f7fd;color:#245b8d}
 @media(max-width:650px){.teacher-quick-access{padding:15px;margin:16px 0 20px}.teacher-quick-grid{grid-template-columns:1fr}.teacher-quick-grid button{min-height:58px}.fp-admin-nav-groups>div{padding:10px}.fp-admin-nav{display:flex;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}.fp-admin-nav button{white-space:nowrap;flex:0 0 auto}.fp-exam-subject-list .fp-exam-subject-option{min-height:44px}}
+
+
+/* Admin overview: actionable work queues */
+.fp-admin-queue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.fp-admin-queue>div{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:14px;background:#fff;border:1px solid #e5ebf2;border-radius:13px;min-width:0}
+.fp-admin-queue small{font-size:9px;letter-spacing:1px;font-weight:800;color:#7890a5}
+.fp-admin-queue b{font-size:24px;line-height:1.2;color:#203b5a}
+.fp-admin-queue span{font-size:11px;color:#718197;line-height:1.4}
+.fp-admin-queue button{margin-top:5px;padding:0;border:0;background:transparent;color:#286797;font-size:11px;font-weight:800}
+@media(min-width:760px){.fp-admin-queue{grid-template-columns:repeat(4,minmax(0,1fr))}}
