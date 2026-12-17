@@ -435,7 +435,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
-  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){quizAutoSubmitRef.current=true;window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult]);
+  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult]);
 
   async function submitCourseQuiz() {
     if (!supabase || !activeCourseQuiz || !isOnline || quizAutoSubmitRef.current) return;
