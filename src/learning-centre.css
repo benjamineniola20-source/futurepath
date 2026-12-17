@@ -91,3 +91,11 @@
 .sc-wallet-footer>div{padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.75)}
 .sc-wallet-footer b{font-size:11px;color:#405c78}
 @media(max-width:650px){.sc-wallet-hub{padding:14px}.sc-wallet-hub-head{display:grid}.sc-wallet-pending{justify-self:start}.sc-wallet-metrics{grid-template-columns:1fr}.sc-wallet-metrics article{grid-template-columns:1fr auto;align-items:center}.sc-wallet-metrics article span{grid-column:1/-1}.sc-wallet-setup{align-items:flex-start;flex-direction:column}.sc-wallet-footer{grid-template-columns:1fr}}
+
+/* Teacher dashboard bottom navigation */
+.sc-teacher-workspace{padding-bottom:92px}
+.sc-teacher-bottom-nav{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;background:var(--fp-card,#fff);border:1px solid var(--fp-border,#dce4ee);border-radius:18px;box-shadow:0 10px 35px #10243b22}
+.sc-teacher-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;border-radius:12px;background:transparent;color:var(--fp-muted,#68788d);padding:8px 3px;font-size:10px;font-weight:750}
+.sc-teacher-bottom-nav button.active{background:#e9f2ff;color:#164f80}
+.sc-teacher-bottom-nav button span{white-space:nowrap}
+.sc-teacher-section,.sc-wallet-hub,.sc-teacher-overview-grid{scroll-margin-top:24px}
