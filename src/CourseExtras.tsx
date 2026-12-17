@@ -52,6 +52,16 @@ async function getOffline(id: string): Promise<{ blob: Blob; name: string } | nu
   db.close();
   return result ? { blob: result.blob, name: result.name } : null;
 }
+async function deleteOffline(id: string): Promise<void> {
+  const db = await openOfflineDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
 function videoEmbed(url: string) {
   try {
     const parsed = new URL(url);
@@ -229,6 +239,16 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     setBusy(false);
   }
 
+  async function removeOfflineCopy(item: Material) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await deleteOffline(item.id);
+      setOfflineIds(old => old.filter(id => id !== item.id));
+      setNotice("Offline copy removed from this device. The original course material is unchanged.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not remove the offline copy."); }
+    setBusy(false);
+  }
+
   async function addLiveSession(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !isTeacher || !isOnline) return;
@@ -289,7 +309,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <div className="sc-material-list">
         {materials.filter(m=>m.status==="published" || isTeacher).map(item=><article className="sc-material-row" key={item.id}>
           <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{item.file_name} · {(item.file_size/1024/1024).toFixed(1)} MB · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
-          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void saveOffline(item)} disabled={busy || !isOnline}>{offlineIds.includes(item.id)?"Saved offline":"Save offline"} <Download size={14}/></button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
+          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void (offlineIds.includes(item.id)?removeOfflineCopy(item):saveOffline(item))} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>{offlineIds.includes(item.id)?"Remove offline copy":"Save offline"} {offlineIds.includes(item.id)?<FileText size={14}/>:<Download size={14}/>}</button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
         </article>)}
         {materials.filter(m=>m.status==="published" || isTeacher).length===0&&<p className="sc-extra-muted">No notes or slides have been added to this course yet.</p>}
       </div>
