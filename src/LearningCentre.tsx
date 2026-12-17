@@ -16,7 +16,7 @@ type Lesson = {
 };
 
 type Assignment = { id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
-type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null };
+type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null; attachment_path?:string|null; attachment_name?:string|null; attachment_mime_type?:string|null; attachment_size?:number|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
 type CourseQuiz = { id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
 type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
@@ -83,6 +83,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });
   const [assignmentFile, setAssignmentFile] = useState<File | null>(null);
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string,string>>({});
+  const [submissionFiles, setSubmissionFiles] = useState<Record<string,File|null>>({});
   const [gradeDrafts, setGradeDrafts] = useState<Record<string,{score:string;feedback:string}>>({});
   const [lessonProgress, setLessonProgress] = useState<LessonProgress[]>([]);
   const [courseQuizzes, setCourseQuizzes] = useState<CourseQuiz[]>([]);
@@ -503,17 +504,43 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     });
   }
 
+  async function openSubmissionAttachment(submission: Submission) {
+    if (!supabase || !submission.attachment_path) return;
+    const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").download(submission.attachment_path);
+    if (fileError || !data) { setError(fileError?.message || "This submission file is not available to your account."); return; }
+    setDocumentViewer({url:URL.createObjectURL(data),name:submission.attachment_name || "Student submission",type:data.type || submission.attachment_mime_type || "application/octet-stream"});
+  }
+
   async function submitAssignment(assignment: Assignment) {
     if (!supabase || !userId || !isOnline) return;
+    if (assignment.due_at && new Date(assignment.due_at).getTime() < Date.now()) { setError("The submission deadline has passed."); return; }
     const response = (submissionDrafts[assignment.id] || "").trim();
-    if (!response) { setError("Write your assignment response before submitting."); return; }
+    const file = submissionFiles[assignment.id] || null;
+    const allowed = ["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-powerpoint"];
+    if (!response && !file) { setError("Write a response or attach your completed work before submitting."); return; }
+    if (file && (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024)) { setError("Submission file must be PDF, PowerPoint, DOCX, TXT or an image under 20 MB."); return; }
     setBusy(true); setError(""); setNotice("");
     const existing = submissions.find(row => row.assignment_id === assignment.id && row.student_id === userId);
+    let uploadedPath = "";
+    if (file) {
+      const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
+      uploadedPath = "submissions/" + assignment.id + "/" + userId + "/" + Date.now() + "-" + safeName;
+      const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+      if (uploadError) { setError("Your response was not submitted because the file upload failed: " + uploadError.message); setBusy(false); return; }
+    }
+    const payload = {response,submitted_at:new Date().toISOString(),...(file?{attachment_path:uploadedPath,attachment_name:file.name,attachment_mime_type:file.type,attachment_size:file.size}:{})};
     const result = existing
-      ? await supabase.from("assignment_submissions").update({ response, submitted_at: new Date().toISOString() }).eq("id", existing.id)
-      : await supabase.from("assignment_submissions").insert({ assignment_id: assignment.id, student_id: userId, response });
-    if (result.error) setError(result.error.message);
-    else { setNotice("Your assignment has been submitted."); await openCourse(selectedCourse!); }
+      ? await supabase.from("assignment_submissions").update(payload).eq("id", existing.id)
+      : await supabase.from("assignment_submissions").insert({assignment_id:assignment.id,student_id:userId,...payload});
+    if (result.error) {
+      if (uploadedPath) await supabase.storage.from("scholarstep-course-files").remove([uploadedPath]);
+      setError(result.error.message);
+    } else {
+      if (uploadedPath && existing?.attachment_path) { await supabase.storage.from("scholarstep-course-files").remove([existing.attachment_path]); }
+      setSubmissionFiles(old=>({...old,[assignment.id]:null}));
+      setNotice("Your assignment has been submitted.");
+      await openCourse(selectedCourse!);
+    }
     setBusy(false);
   }
 
@@ -668,12 +695,15 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
               {item.attachment_path && <p><button className="sc-file-open" onClick={()=>void openAssignmentAttachment(item)}><FileText size={16}/> Open attachment: {item.attachment_name || "Assignment file"}</button></p>}
               {selectedCourse.teacher_id !== userId && <div className="sc-form">
                 <label>Your response<textarea rows={5} value={submissionDrafts[item.id] ?? mine?.response ?? ""} disabled={!!mine?.graded_at} onChange={e => setSubmissionDrafts(v => ({...v,[item.id]:e.target.value}))} placeholder="Write your answer here."/></label>
-                {mine?.graded_at ? <div className="sc-notice">Graded: {mine.score}/{item.points}. {mine.feedback || "No written feedback."}</div> : <button className="sc-primary" disabled={busy || !isOnline} onClick={() => void submitAssignment(item)}>{mine ? "Update submission" : "Submit assignment"}</button>}
+                {!mine?.graded_at && <label>Attach completed work (optional)<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" disabled={busy} onChange={e=>setSubmissionFiles(v=>({...v,[item.id]:e.target.files?.[0]||null}))}/><small>{submissionFiles[item.id]?.name || (mine?.attachment_name ? "Current file: "+mine.attachment_name : "PDF, PowerPoint, DOCX, TXT or image · maximum 20 MB")}</small></label>}
+                {mine?.attachment_path && <p><button type="button" className="sc-file-open" onClick={()=>void openSubmissionAttachment(mine)}><FileText size={16}/> Open your submitted file: {mine.attachment_name || "Attachment"}</button></p>}
+                {mine?.graded_at ? <div className="sc-notice">Graded: {mine.score}/{item.points}. {mine.feedback || "No written feedback."}</div> : <button className="sc-primary" disabled={busy || !isOnline || (!!item.due_at && new Date(item.due_at).getTime()<Date.now())} onClick={() => void submitAssignment(item)}>{mine ? "Update submission" : "Submit assignment"}</button>}
               </div>}
               {selectedCourse.teacher_id === userId && <div className="sc-submissions">
                 <h4>Student submissions ({itemSubmissions.length})</h4>
                 {itemSubmissions.length === 0 ? <p>No students have submitted yet.</p> : itemSubmissions.map(row => <div className="sc-submission-card" key={row.id}>
-                  <p>{row.response}</p><small>Submitted {new Date(row.submitted_at).toLocaleString()}</small>
+                  <p>{row.response || "File submission only."}</p><small>Submitted {new Date(row.submitted_at).toLocaleString()}</small>
+                  {row.attachment_path && <p><button type="button" className="sc-file-open" onClick={()=>void openSubmissionAttachment(row)}><FileText size={16}/> Open student attachment: {row.attachment_name || "Submitted file"}</button></p>}
                   <div className="sc-form-row">
                     <label>Score (out of {item.points})<input type="number" min="0" max={item.points} value={gradeDrafts[row.id]?.score ?? (row.score == null ? "" : String(row.score))} disabled={!!row.graded_at} onChange={e => setGradeDrafts(v => ({...v,[row.id]:{score:e.target.value,feedback:v[row.id]?.feedback ?? row.feedback ?? ""}}))}/></label>
                     <label>Feedback<textarea rows={2} value={gradeDrafts[row.id]?.feedback ?? row.feedback ?? ""} disabled={!!row.graded_at} onChange={e => setGradeDrafts(v => ({...v,[row.id]:{score:v[row.id]?.score ?? (row.score == null ? "" : String(row.score)),feedback:e.target.value}}))}/></label>
