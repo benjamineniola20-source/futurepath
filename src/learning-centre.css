@@ -99,3 +99,11 @@
 .sc-teacher-bottom-nav button.active{background:#e9f2ff;color:#164f80}
 .sc-teacher-bottom-nav button span{white-space:nowrap}
 .sc-teacher-section,.sc-wallet-hub,.sc-teacher-overview-grid{scroll-margin-top:24px}
+
+
+/* Teacher course management tools and expanded dashboard summary */
+.sc-course-management-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:10px;margin:14px 0}
+.sc-course-management-tools input,.sc-course-management-tools select{width:100%;min-width:0;border:1px solid var(--sc-border,#d9e0e8);border-radius:10px;padding:11px 12px;background:var(--sc-surface,#fff);color:inherit;font:inherit}
+.sc-course-archive-note{font-size:.82rem;line-height:1.5;color:var(--sc-muted,#667085);margin:12px 0 4px}
+.sc-teacher-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.sc-course-management-tools{grid-template-columns:1fr}.sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
