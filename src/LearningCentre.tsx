@@ -311,7 +311,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(replacementPath,lessonFile,{contentType:lessonFile.type,upsert:false});
         if(uploadError){setError("Lesson text was not changed because the replacement file failed to upload: "+uploadError.message);setBusy(false);return;}
       }
-      const updatePayload: Record<string,unknown> = replacementPath ? {...payload,attachment_path:replacementPath} : payload;
+      const updatePayload = replacementPath ? {...payload,attachment_path:replacementPath} : payload;
       const {error:updateError}=await supabase.from("course_lessons").update(updatePayload).eq("id",editingLessonId).eq("course_id",selectedCourse.id);
       if(updateError){
         if(replacementPath) await supabase.storage.from("scholarstep-course-files").remove([replacementPath]);
