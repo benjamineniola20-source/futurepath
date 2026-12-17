@@ -9,9 +9,10 @@ export type OfflineQuestion = {
   question_text: string; options: string[]; correct_option: number; explanation: string;
   exam_type: string; exam_year: number | null; source_label?: string;
 };
+export type OfflineDownloadedPack = { key: string; subject_id: string; exam_type: "UTME" | "POST_UTME" | "PRACTICE"; exam_year: number | null; question_ids: string[]; downloaded_at: string };
 export type OfflineSnapshot = {
   subjects: OfflineSubject[]; topics: OfflineTopic[]; notes: OfflineNote[]; questions: OfflineQuestion[];
-  downloadedAt: string | null; packVersion?: number;
+  downloadedAt: string | null; packVersion?: number; downloadedPacks?: OfflineDownloadedPack[];
 };
 export type OfflineAttempt = {
   id: string; client_attempt_id: string; subject_id: string | null; mode: "quiz" | "practice" | "mock";
@@ -131,16 +132,46 @@ export async function downloadOfflineQuestionPack(subjectId: string, examType: "
   const incoming = (data?.questions || []) as OfflineQuestion[];
   const merged = new Map(current.questions.map(question => [question.id, question]));
   incoming.forEach(question => merged.set(question.id, question));
+  const downloadedAt = new Date().toISOString();
+  const packKey = subjectId + ":" + examType + ":" + (examType === "UTME" ? (examYear || "all") : "all");
+  const existingPacks = current.downloadedPacks || [];
+  const previousPack = existingPacks.find(pack => pack.key === packKey);
+  const nextPack: OfflineDownloadedPack = {
+    key: packKey, subject_id: subjectId, exam_type: examType,
+    exam_year: examType === "UTME" ? (examYear || null) : null,
+    question_ids: Array.from(new Set([...(previousPack?.question_ids || []), ...incoming.map(question => question.id)])),
+    downloaded_at: downloadedAt,
+  };
   const snapshot: OfflineSnapshot = {
     ...current,
     subjects: data?.subjects || current.subjects,
     topics: data?.topics || current.topics,
     notes: data?.notes || current.notes,
     questions: Array.from(merged.values()),
-    downloadedAt: new Date().toISOString(),
+    downloadedAt,
+    downloadedPacks: incoming.length ? [...existingPacks.filter(pack => pack.key !== packKey), nextPack] : existingPacks,
   };
   await writeValue(CONTENT_STORE, snapshot, "snapshot");
   return incoming.length;
+}
+
+export async function removeOfflineQuestionPack(packKey: string): Promise<number> {
+  const current = await getOfflineSnapshot();
+  const pack = (current.downloadedPacks || []).find(item => item.key === packKey);
+  if (!pack) return 0;
+  const remainingPacks = (current.downloadedPacks || []).filter(item => item.key !== packKey);
+  const protectedIds = new Set<string>([
+    ...((bundledPack.questions || []) as OfflineQuestion[]).map(question => question.id),
+    ...remainingPacks.flatMap(item => item.question_ids),
+  ]);
+  const removableIds = new Set(pack.question_ids.filter(id => !protectedIds.has(id)));
+  const snapshot: OfflineSnapshot = {
+    ...current,
+    questions: current.questions.filter(question => !removableIds.has(question.id)),
+    downloadedPacks: remainingPacks,
+  };
+  await writeValue(CONTENT_STORE, snapshot, "snapshot");
+  return removableIds.size;
 }
 
 export async function getLocalAttempts(): Promise<OfflineAttempt[]> {
