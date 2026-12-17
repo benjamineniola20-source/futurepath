@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen, CheckCircle2, Clock3, FileText, GraduationCap, Plus, RefreshCw, ShieldCheck, Users, Video, Wallet, LayoutDashboard, UserRound } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import CourseExtras from "./CourseExtras";
@@ -99,6 +99,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [quizResult, setQuizResult] = useState<{score:number;max_score:number;percentage:number}|null>(null);
   const [quizDeadline,setQuizDeadline]=useState(0);
   const [quizSecondsLeft,setQuizSecondsLeft]=useState(0);
+  const quizAutoSubmitRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -430,14 +431,15 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     const { data, error: questionError } = await supabase.rpc("get_course_quiz_questions",{p_quiz_id:quiz.id});
     if (questionError) setError(questionError.message);
     else if (!data?.length) setError("This quiz does not have any questions yet.");
-    else { const deadline=Date.now()+Math.max(1,Math.min(240,quiz.time_limit_minutes||15))*60*1000;setActiveCourseQuiz(quiz); setActiveQuizQuestions(data as SafeQuizQuestion[]); setQuizAnswers({});setQuizDeadline(deadline);setQuizSecondsLeft(Math.ceil((deadline-Date.now())/1000)); }
+    else { quizAutoSubmitRef.current=false; const deadline=Date.now()+Math.max(1,Math.min(240,quiz.time_limit_minutes||15))*60*1000;setActiveCourseQuiz(quiz); setActiveQuizQuestions(data as SafeQuizQuestion[]); setQuizAnswers({});setQuizDeadline(deadline);setQuizSecondsLeft(Math.ceil((deadline-Date.now())/1000)); }
     setBusy(false);
   }
 
-  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0){window.clearInterval(timer);if(!busy)void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult,busy]);
+  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){quizAutoSubmitRef.current=true;window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult]);
 
   async function submitCourseQuiz() {
-    if (!supabase || !activeCourseQuiz || !isOnline) return;
+    if (!supabase || !activeCourseQuiz || !isOnline || quizAutoSubmitRef.current) return;
+    quizAutoSubmitRef.current = true;
     
     setBusy(true); setError(""); setNotice("");
     const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id] ?? null}));
