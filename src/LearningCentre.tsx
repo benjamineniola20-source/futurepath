@@ -70,6 +70,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [studentStream,setStudentStream]=useState("");
   const [lessonForm, setLessonForm] = useState({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
   const [lessonFile, setLessonFile] = useState<File | null>(null);
+  const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
   const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
 
   useEffect(() => {
@@ -261,48 +262,80 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function startLessonEdit(lesson: Lesson) {
+    setEditingLessonId(lesson.id);
+    setLessonForm({title:lesson.title,summary:lesson.summary||"",content:lesson.content||"",video_url:lesson.video_url||"",estimated_minutes:String(lesson.estimated_minutes||0)});
+    setLessonFile(null);
+    setNotice("Editing “"+lesson.title+"”. Save your changes below.");
+    document.getElementById("teacher-lesson-editor")?.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+
+  function cancelLessonEdit() {
+    setEditingLessonId(null);
+    setLessonFile(null);
+    setLessonForm({title:"",summary:"",content:"",video_url:"",estimated_minutes:"10"});
+  }
+
   async function addLesson(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId) return;
+    if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
     const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
     if (lessonFile && (!allowedTypes.includes(lessonFile.type) || lessonFile.size > 20 * 1024 * 1024)) {
-      setError("Choose a PDF, image, text, DOCX or audio file under 20 MB.");
+      setError("Choose a PDF, image, text, DOCX, PowerPoint or audio file under 20 MB.");
       return;
+    }
+    let videoUrl: string | null = null;
+    if (lessonForm.video_url.trim()) {
+      try {
+        const parsed = new URL(lessonForm.video_url.trim());
+        const host = parsed.hostname.toLowerCase().replace(/^www\./,"");
+        if (!["youtube.com","m.youtube.com","youtu.be","vimeo.com","player.vimeo.com"].includes(host) || !["http:","https:"].includes(parsed.protocol)) throw new Error("unsupported");
+        videoUrl = parsed.toString();
+      } catch {
+        setError("Use a valid YouTube or Vimeo video link, or leave the video field empty.");
+        return;
+      }
     }
     setBusy(true); setError(""); setNotice("");
-    const { data: createdLesson, error: addError } = await supabase.from("course_lessons").insert({
-      course_id: selectedCourse.id, title: lessonForm.title.trim(), summary: lessonForm.summary.trim(),
-      content: lessonForm.content.trim(), video_url: lessonForm.video_url.trim() || null,
-      estimated_minutes: Math.max(0, Number(lessonForm.estimated_minutes) || 0),
-      sort_order: lessons.length, status: "draft"
-    }).select("id").single();
-    if (addError || !createdLesson) {
-      setError(addError?.message || "The lesson could not be created.");
-      setBusy(false);
-      return;
-    }
-    if (lessonFile) {
-      const safeName = lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100);
-      const path = `courses/${selectedCourse.id}/${createdLesson.id}/${Date.now()}-${safeName}`;
-      const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, lessonFile, { contentType: lessonFile.type, upsert: false });
-      if (uploadError) {
-        setError("Lesson was created, but the attachment upload failed: " + uploadError.message);
-        setBusy(false);
-        await openCourse(selectedCourse);
-        return;
+    const payload = {
+      title:lessonForm.title.trim(), summary:lessonForm.summary.trim(), content:lessonForm.content.trim(),
+      video_url:videoUrl, estimated_minutes:Math.max(0,Number(lessonForm.estimated_minutes)||0)
+    };
+    if (editingLessonId) {
+      const existingLesson = lessons.find(item=>item.id===editingLessonId);
+      if (!existingLesson) { setError("The lesson could not be found. Refresh and try again."); setBusy(false); return; }
+      let replacementPath: string | null = null;
+      if (lessonFile) {
+        const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
+        replacementPath=`courses/${selectedCourse.id}/${editingLessonId}/${Date.now()}-${safeName}`;
+        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(replacementPath,lessonFile,{contentType:lessonFile.type,upsert:false});
+        if(uploadError){setError("Lesson text was not changed because the replacement file failed to upload: "+uploadError.message);setBusy(false);return;}
       }
-      const { error: attachError } = await supabase.from("course_lessons").update({ attachment_path: path }).eq("id", createdLesson.id);
-      if (attachError) {
-        await supabase.storage.from("scholarstep-course-files").remove([path]);
-        setError("The file uploaded but could not be linked to the lesson: " + attachError.message);
-        setBusy(false);
-        await openCourse(selectedCourse);
-        return;
+      const updatePayload: Record<string,unknown> = replacementPath ? {...payload,attachment_path:replacementPath} : payload;
+      const {error:updateError}=await supabase.from("course_lessons").update(updatePayload).eq("id",editingLessonId).eq("course_id",selectedCourse.id);
+      if(updateError){
+        if(replacementPath) await supabase.storage.from("scholarstep-course-files").remove([replacementPath]);
+        setError("Lesson changes could not be saved: "+updateError.message);
+        setBusy(false);return;
       }
+      if(replacementPath && existingLesson.attachment_path) await supabase.storage.from("scholarstep-course-files").remove([existingLesson.attachment_path]);
+      setNotice(replacementPath ? "Lesson updated and its attachment replaced." : "Lesson updated. Its existing attachment was preserved.");
+    } else {
+      const {data:createdLesson,error:addError}=await supabase.from("course_lessons").insert({
+        course_id:selectedCourse.id,...payload,sort_order:lessons.length,status:"draft"
+      }).select("id").single();
+      if(addError||!createdLesson){setError(addError?.message||"The lesson could not be created.");setBusy(false);return;}
+      if(lessonFile){
+        const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
+        const path=`courses/${selectedCourse.id}/${createdLesson.id}/${Date.now()}-${safeName}`;
+        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(path,lessonFile,{contentType:lessonFile.type,upsert:false});
+        if(uploadError){setError("Lesson was created, but its attachment failed to upload: "+uploadError.message);setBusy(false);await openCourse(selectedCourse);return;}
+        const {error:attachError}=await supabase.from("course_lessons").update({attachment_path:path}).eq("id",createdLesson.id);
+        if(attachError){await supabase.storage.from("scholarstep-course-files").remove([path]);setError("The file uploaded but could not be linked: "+attachError.message);setBusy(false);await openCourse(selectedCourse);return;}
+      }
+      setNotice(lessonFile ? "Lesson and attachment saved as a draft." : "Lesson saved as a draft.");
     }
-    setLessonForm({ title: "", summary: "", content: "", video_url: "", estimated_minutes: "10" });
-    setLessonFile(null);
-    setNotice(lessonFile ? "Lesson and attachment saved as a draft." : "Lesson saved as a draft.");
+    cancelLessonEdit();
     await openCourse(selectedCourse);
     setBusy(false);
   }
@@ -599,13 +632,13 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline || selectedCourse.price_ngn > 0} onClick={() => void enrol(selectedCourse)}>{selectedCourse.price_ngn > 0 ? "Paid enrolment not yet enabled" : "Enrol in this free course"}</button>}
-      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={addLesson}><h3>Add a lesson</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Lesson introduction / teacher remarks<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))} placeholder="Explain what students should know before starting."/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>YouTube / Vimeo lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Paste a video link; teachers do not need to upload video files to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.ppt,.pptx,.mp3,.m4a,.wav,.ogg,.webm" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT, DOCX, PowerPoint or audio · maximum 20 MB. PDF, images, text and audio can preview in app; Office files can be downloaded.{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><button className="sc-primary" disabled={busy}>Save lesson draft</button></form>}
+      {selectedCourse.teacher_id === userId && <form id="teacher-lesson-editor" className="sc-form" onSubmit={addLesson}><h3>{editingLessonId ? "Edit lesson" : "Add a lesson"}</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Lesson introduction / teacher remarks<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))} placeholder="Explain what students should know before starting."/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>YouTube / Vimeo lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Use a YouTube or Vimeo link. Teachers do not need to upload large video files to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.ppt,.pptx,.mp3,.m4a,.wav,.ogg,.webm" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT, DOCX, PowerPoint or audio · maximum 20 MB. PDF, images, text and audio can preview in app; Office files can be downloaded.{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><div className="sc-form-row"><button className="sc-primary" disabled={busy || !isOnline}>{editingLessonId ? "Save lesson changes" : "Save lesson draft"}</button>{editingLessonId && <button type="button" className="sc-secondary" disabled={busy} onClick={cancelLessonEdit}>Cancel editing</button>}</div></form>}
       {selectedCourse.teacher_id !== userId && enrolledIds.includes(selectedCourse.id) && <div className="sc-progress-card">
         <div><b>Your course progress</b><span>{lessons.length ? Math.round((lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100) : 0}% complete</span></div>
         <div className="sc-progress-track"><span style={{width:(lessons.length ? (lessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/lessons.length)*100 : 0)+"%"}}/></div>
       </div>}
-      <div className="sc-lesson-list"><h3>Course series</h3><p>Add each video or teaching part as a separate lesson. You can publish Part 1 now and add the next parts whenever they are ready.</p>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)}>Copy permanent lesson link</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
+      <div className="sc-lesson-list"><h3>Course series</h3><p>Add each video or teaching part as a separate lesson. You can publish Part 1 now and add the next parts whenever they are ready.</p>{lessons.length === 0 ? <p>No lessons have been added yet.</p> : lessons.map((lesson, index) => <div key={lesson.id} className="sc-lesson-item"><button className="sc-lesson-row" onClick={() => setActiveLesson(lesson)}><span className="sc-lesson-number">{index + 1}</span><span><b>{lesson.title}</b><small>{lesson.summary || "Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{lesson.attachment_path ? <FileText size={17}/> : lesson.video_url ? <Video size={17}/> : <BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId && <div className="sc-lesson-teacher-actions"><button className="sc-secondary" disabled={busy || !isOnline} onClick={()=>startLessonEdit(lesson)}>Edit lesson</button>{lesson.status==="draft" && <button className="sc-secondary sc-publish-lesson" disabled={busy || !isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>}</div>)}</div>
+      {activeLesson && <article className="sc-lesson-content"><h3>{activeLesson.title}</h3>{activeLesson.video_url && <p className="sc-lesson-video-link"><Video size={17}/> <a href={activeLesson.video_url} target="_blank" rel="noopener noreferrer">Watch lesson video (opens YouTube or Vimeo)</a></p>}{activeLesson.attachment_path && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open lesson attachment</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)}>Copy permanent lesson link</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} activeLesson={activeLesson} />
 
