@@ -436,7 +436,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
-  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult]);
+  useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult,isOnline]);
 
   async function submitCourseQuiz() {
     if (!supabase || !activeCourseQuiz || !isOnline || quizAutoSubmitRef.current) return;
@@ -445,7 +445,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(true); setError(""); setNotice("");
     const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id] ?? null}));
     const { data, error: submitError } = await supabase.rpc("submit_course_quiz",{p_quiz_id:activeCourseQuiz.id,p_answers:payload});
-    if (submitError) setError(submitError.message);
+    if (submitError) { quizAutoSubmitRef.current=false; setError(submitError.message); }
     else {
       const result = Array.isArray(data) ? data[0] : data;
       setQuizResult({score:Number(result.score),max_score:Number(result.max_score),percentage:Number(result.percentage)});
