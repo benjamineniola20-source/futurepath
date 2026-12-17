@@ -107,3 +107,12 @@
 .sc-course-archive-note{font-size:.82rem;line-height:1.5;color:var(--sc-muted,#667085);margin:12px 0 4px}
 .sc-teacher-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:640px){.sc-course-management-tools{grid-template-columns:1fr}.sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Lesson editor and teacher media controls */
+#teacher-lesson-editor{scroll-margin-top:22px}
+.sc-lesson-teacher-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.sc-lesson-teacher-actions button{white-space:nowrap}
+.sc-lesson-video-link{display:flex;align-items:center;gap:9px;padding:11px 13px;border:1px solid #d8e6f2;border-radius:11px;background:#f3f8fc}
+.sc-lesson-video-link a{color:#15558a;font-weight:750;text-decoration:underline}
+@media(max-width:650px){.sc-lesson-teacher-actions{display:grid;grid-template-columns:1fr}.sc-lesson-teacher-actions button{width:100%}}
