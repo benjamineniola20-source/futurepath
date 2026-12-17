@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, PlayCircle, Award } from "lucide-react";
+import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, PlayCircle, Award } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import LearningCentre from "./LearningCentre";
 import OfflinePackManager from "./OfflinePackManager";
