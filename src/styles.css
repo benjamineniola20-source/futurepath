@@ -953,3 +953,5 @@
  .fp-admin-more-menu>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .fp-admin-more-menu button{display:flex;align-items:center;justify-content:space-between;gap:6px;border:1px solid #e7edf4;background:#f8fafd;color:#33445b;border-radius:10px;padding:10px;font-size:11px;text-align:left}
 }
+
+.fp-offline-saved-packs{margin-top:18px;border-top:1px solid var(--fp-border,#ddd);padding-top:14px}.fp-offline-saved-packs h3{font-size:14px;margin:0 0 10px}.fp-offline-saved-pack{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--fp-border,#ddd)}.fp-offline-saved-pack>span{display:grid;gap:3px;min-width:0}.fp-offline-saved-pack small{opacity:.72}.fp-offline-saved-pack button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
