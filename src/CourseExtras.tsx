@@ -152,9 +152,9 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   async function addMaterial(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !file || !isTeacher || !isOnline) return;
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm", "video/mp4", "video/webm", "video/ogg"];
     if (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024) {
-      setError("Choose a PDF, PowerPoint, DOCX, TXT, image or audio file under 20 MB.");
+      setError("Choose a PDF, PowerPoint, DOCX, TXT, image, audio or MP4/WebM/OGG video under 20 MB.");
       return;
     }
     setBusy(true); setError(""); setNotice("");
@@ -192,7 +192,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
         const url = URL.createObjectURL(cached.blob);
-        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("text/")) setPreview({url,title:item.title,mime:item.mime_type});
+        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("video/") || item.mime_type.startsWith("text/")) setPreview({url,title:item.title,mime:item.mime_type});
         else window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
@@ -283,7 +283,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     {isTeacher && <nav className="sc-course-content-shortcuts" aria-label="Course content tools"><b>Course content tools</b><button type="button" onClick={()=>document.getElementById("sc-course-materials")?.scrollIntoView({behavior:"smooth",block:"start"})}>Upload notes & files</button><button type="button" onClick={()=>document.getElementById("sc-course-live")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add live-class link</button></nav>}
     {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
       <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
-      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : <iframe src={preview.url} title={preview.title}/>}
+      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : preview.mime.startsWith("video/") ? <video controls playsInline autoPlay className="sc-material-video" src={preview.url}>Video playback is not supported by this browser.</video> : <iframe src={preview.url} title={preview.title}/>}
     </div>}
     {activeLesson && videoUrl && <section className="sc-extra-panel">
       <h3><PlayCircle size={19}/> Video lesson: {activeLesson.title}</h3>
@@ -300,11 +300,11 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
         <label>Material title<input required value={materialForm.title} onChange={e=>setMaterialForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Week 1 Biology slides"/></label>
         <label>Description<textarea rows={2} value={materialForm.description} onChange={e=>setMaterialForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="sc-extra-grid">
-          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="other">Other</option></select></label>
-          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="video">Short video</option><option value="other">Other</option></select></label>
+          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.mp4,.webm,.ogv" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
         </div>
         <label className="sc-extra-check"><input type="checkbox" checked={materialForm.allow_offline} onChange={e=>setMaterialForm(v=>({...v,allow_offline:e.target.checked}))}/> Allow students to save this file for offline study</label>
-        <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB."}</small>
+        <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB. Short MP4, WebM or OGG videos are supported; use a hosted video link for longer lessons."}</small>
         <button className="sc-primary" disabled={busy || !isOnline || !file}>Upload material as draft</button>
       </form>}
       <div className="sc-material-list">
