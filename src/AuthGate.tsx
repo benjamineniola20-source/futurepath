@@ -157,7 +157,7 @@ export default function AuthGate({ children }: Props) {
     catch(err){setError(err instanceof Error?err.message:"Could not verify that code. Check it and try again.");}finally{setBusy(false)}
   }
 
-  async function signInWithGoogle(){if(!supabase)return;setBusy(true);setError("");setMessage("");try{const {error:oauthError}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin,queryParams:{prompt:"select_account"}}});if(oauthError)throw oauthError;}catch(err){setError(err instanceof Error?err.message:"Google sign-in could not start.");setBusy(false);}}
+  async function signInWithGoogle(){if(!supabase)return;setBusy(true);setError("");setMessage("");try{const {error:oauthError}=await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:`${window.location.origin}/`,queryParams:{prompt:"select_account"}}});if(oauthError)throw oauthError;}catch(err){setError(err instanceof Error?err.message:"Google sign-in could not start.");setBusy(false);}}
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
