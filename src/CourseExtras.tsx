@@ -200,7 +200,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       if (!supabase) { setError("Connect to the internet to retrieve this material."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
-      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("text/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
+      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("video/") || item.mime_type.startsWith("text/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
       else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     } catch { setError("Could not open this material."); }
   }
