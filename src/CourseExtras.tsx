@@ -280,6 +280,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const embed = videoUrl ? videoEmbed(videoUrl) : null;
   const directVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
   return <div className="sc-extras">
+    {isTeacher && <nav className="sc-course-content-shortcuts" aria-label="Course content tools"><b>Course content tools</b><button type="button" onClick={()=>document.getElementById("sc-course-materials")?.scrollIntoView({behavior:"smooth",block:"start"})}>Upload notes & files</button><button type="button" onClick={()=>document.getElementById("sc-course-live")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add live-class link</button></nav>}
     {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
       <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
       {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : <iframe src={preview.url} title={preview.title}/>}
@@ -292,7 +293,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <p className="sc-extra-muted">Video hosting and playback depend on the provider's link and sharing settings.</p>
     </section>}
 
-    <section className="sc-extra-panel">
+    <section id="sc-course-materials" className="sc-extra-panel">
       <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>PDFs, slides, documents, images and short audio explanations.</p></div></div>
       {isTeacher && <form className="sc-extra-form" onSubmit={addMaterial}>
         <h4><Plus size={17}/> Add course material</h4>
@@ -316,7 +317,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       {!isOnline&&<p className="sc-extra-muted">Offline mode: only materials previously saved on this device can be opened.</p>}
     </section>
 
-    <section className="sc-extra-panel">
+    <section id="sc-course-live" className="sc-extra-panel">
       <div className="sc-extra-heading"><div><h3><Video size={19}/> Live classroom</h3><p>Scheduled Zoom, Google Meet, YouTube Live or Facebook Live sessions.</p></div></div>
       {isTeacher&&<form className="sc-extra-form" onSubmit={addLiveSession}>
         <h4><CalendarDays size={17}/> Schedule a live class</h4>
