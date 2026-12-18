@@ -21,7 +21,7 @@ type LessonProgress = { lesson_id:string; completed_at:string|null; last_positio
 type CourseQuiz = { id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
 type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
 type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; sort_order:number; points:number };
-type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string };
+type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string; status?:string };
 
 type TeacherProfile = {
   user_id: string; display_name: string; phone: string; teaching_area: string;
@@ -95,6 +95,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
   const [quizForm, setQuizForm] = useState({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
+  const [activeQuizAttemptId, setActiveQuizAttemptId] = useState<string | null>(null);
   const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
   const [quizAnswers, setQuizAnswers] = useState<Record<string,number>>({});
   const [quizResult, setQuizResult] = useState<{score:number;max_score:number;percentage:number}|null>(null);
@@ -176,7 +177,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       const quizRows = (quizResult.data || []) as CourseQuiz[];
       setCourseQuizzes(quizRows);
       if (quizRows.length) {
-        const { data: attemptRows, error: attemptError } = await supabase.from("course_quiz_attempts").select("id,quiz_id,student_id,score,max_score,submitted_at").in("quiz_id", quizRows.map(q => q.id));
+        const { data: attemptRows, error: attemptError } = await supabase.from("course_quiz_attempts").select("id,quiz_id,student_id,score,max_score,submitted_at,status").in("quiz_id", quizRows.map(q => q.id));
         if (attemptError) setError(attemptError.message);
         else setQuizAttempts((attemptRows || []) as QuizAttempt[]);
       } else setQuizAttempts([]);
@@ -426,31 +427,74 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   async function startCourseQuiz(quiz:CourseQuiz) {
     if (!supabase || !isOnline) return;
-    const used = quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
-    if (used >= quiz.attempts_allowed) { setError("You have used all attempts for this quiz."); return; }
     setBusy(true); setError(""); setNotice(""); setQuizResult(null);
-    const { data, error: questionError } = await supabase.rpc("get_course_quiz_questions",{p_quiz_id:quiz.id});
-    if (questionError) setError(questionError.message);
-    else if (!data?.length) setError("This quiz does not have any questions yet.");
-    else { quizAutoSubmitRef.current=false; const deadline=Date.now()+Math.max(1,Math.min(240,quiz.time_limit_minutes||15))*60*1000;setActiveCourseQuiz(quiz); setActiveQuizQuestions(data as SafeQuizQuestion[]); setQuizAnswers({});setQuizDeadline(deadline);setQuizSecondsLeft(Math.ceil((deadline-Date.now())/1000)); }
+    const { data: questionData, error: questionError } = await supabase.rpc("get_course_quiz_questions",{p_quiz_id:quiz.id});
+    if (questionError) {
+      setError(questionError.message);
+      setBusy(false);
+      return;
+    }
+    if (!questionData?.length) {
+      setError("This quiz does not have any questions yet.");
+      setBusy(false);
+      return;
+    }
+    const { data: attemptData, error: startError } = await supabase.rpc("start_course_quiz",{p_quiz_id:quiz.id});
+    if (startError) {
+      setError(startError.message);
+      setBusy(false);
+      return;
+    }
+    const attempt = Array.isArray(attemptData) ? attemptData[0] : attemptData;
+    if (!attempt?.attempt_id || !attempt?.expires_at) {
+      setError("The quiz session could not be started. Please try again.");
+      setBusy(false);
+      return;
+    }
+    const restoredAnswers:Record<string,number> = {};
+    Object.entries((attempt.saved_answers || {}) as Record<string,unknown>).forEach(([id,value]) => {
+      const selected = Number(value);
+      if (Number.isInteger(selected)) restoredAnswers[id] = selected;
+    });
+    const deadline = new Date(attempt.expires_at).getTime();
+    quizAutoSubmitRef.current=false;
+    setActiveCourseQuiz(quiz);
+    setActiveQuizAttemptId(String(attempt.attempt_id));
+    setActiveQuizQuestions(questionData as SafeQuizQuestion[]);
+    setQuizAnswers(restoredAnswers);
+    setQuizDeadline(deadline);
+    setQuizSecondsLeft(Math.max(0,Math.ceil((deadline-Date.now())/1000)));
+    setBusy(false);
+  }
+
+  async function saveCourseQuizAnswer(questionId:string, selectedOption:number) {
+    if (!supabase || !activeQuizAttemptId || !isOnline || quizSecondsLeft<=0 || quizAutoSubmitRef.current) return;
+    setBusy(true);
+    const { error: saveError } = await supabase.rpc("save_course_quiz_answer",{
+      p_attempt_id:activeQuizAttemptId,
+      p_question_id:questionId,
+      p_selected_option:selectedOption
+    });
+    if (saveError) setError(saveError.message);
+    else setQuizAnswers(v=>({...v,[questionId]:selectedOption}));
     setBusy(false);
   }
 
   useEffect(()=>{if(!activeCourseQuiz||!quizDeadline||quizResult)return;const tick=()=>{const remaining=Math.max(0,Math.ceil((quizDeadline-Date.now())/1000));setQuizSecondsLeft(remaining);if(remaining===0&&!quizAutoSubmitRef.current){window.clearInterval(timer);void submitCourseQuiz()}};const timer=window.setInterval(tick,1000);tick();return()=>window.clearInterval(timer)},[activeCourseQuiz,quizDeadline,quizResult,isOnline]);
 
   async function submitCourseQuiz() {
-    if (!supabase || !activeCourseQuiz || !isOnline || quizAutoSubmitRef.current) return;
+    if (!supabase || !activeCourseQuiz || !activeQuizAttemptId || !isOnline || quizAutoSubmitRef.current) return;
     quizAutoSubmitRef.current = true;
-    
     setBusy(true); setError(""); setNotice("");
-    const payload = activeQuizQuestions.map(q=>({question_id:q.question_id,selected_option:quizAnswers[q.question_id] ?? null}));
-    const { data, error: submitError } = await supabase.rpc("submit_course_quiz",{p_quiz_id:activeCourseQuiz.id,p_answers:payload});
-    if (submitError) { quizAutoSubmitRef.current=false; setError(submitError.message); }
-    else {
+    const { data, error: submitError } = await supabase.rpc("submit_course_quiz",{p_attempt_id:activeQuizAttemptId});
+    if (submitError) {
+      quizAutoSubmitRef.current=false;
+      setError(submitError.message);
+    } else {
       const result = Array.isArray(data) ? data[0] : data;
       setQuizResult({score:Number(result.score),max_score:Number(result.max_score),percentage:Number(result.percentage)});
       setNotice("Your quiz has been submitted and marked.");
-      await openCourse(selectedCourse!);
+      if (selectedCourse) await openCourse(selectedCourse);
     }
     setBusy(false);
   }
@@ -746,7 +790,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         </article>}
         {courseQuizzes.filter(q=>!q.lesson_id && (q.status==="published" || selectedCourse.teacher_id===userId)).map(quiz=>{
           const used=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
-          const mine=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId);
+          const mine=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId && a.status==="submitted");
           return <article className="sc-quiz-card" key={quiz.id}>
             <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title + " · " : "Whole course · "}{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
             {quiz.instructions&&<p>{quiz.instructions}</p>}
@@ -758,7 +802,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         {activeCourseQuiz && selectedCourse.teacher_id!==userId && activeQuizQuestions.length>0 && <article className="sc-active-quiz">
           <div className="sc-section-heading"><div><h3>{activeCourseQuiz.title}</h3><p>{activeCourseQuiz.instructions || "Choose one answer for each question."}</p></div><strong className={quizSecondsLeft<=60?"sc-quiz-timer urgent":"sc-quiz-timer"}>{Math.floor(quizSecondsLeft/60).toString().padStart(2,"0")}:{(quizSecondsLeft%60).toString().padStart(2,"0")}</strong><button className="sc-secondary" onClick={()=>{setActiveCourseQuiz(null);setActiveQuizQuestions([]);setQuizDeadline(0)}}>Close</button></div>{quizSecondsLeft===0&&!quizResult&&<div className="sc-info">Time is up. Submit your answers to record your result. Unanswered questions will be marked incorrect.</div>}
           {quizResult && <div className="sc-quiz-result"><b>Result: {quizResult.score}/{quizResult.max_score}</b><strong>{quizResult.percentage.toFixed(1)}%</strong></div>}
-          {activeQuizQuestions.map((q,index)=><div className="sc-quiz-question" key={q.question_id}><b>{index+1}. {q.prompt}</b>{q.options.map((option,i)=><label key={i}><input type="radio" name={"course-quiz-"+q.question_id} checked={quizAnswers[q.question_id]===i} disabled={!!quizResult||quizSecondsLeft===0} onChange={()=>setQuizAnswers(v=>({...v,[q.question_id]:i}))}/><span>{String.fromCharCode(65+i)}. {option}</span></label>)}</div>)}
+          {activeQuizQuestions.map((q,index)=><div className="sc-quiz-question" key={q.question_id}><b>{index+1}. {q.prompt}</b>{q.options.map((option,i)=><label key={i}><input type="radio" name={"course-quiz-"+q.question_id} checked={quizAnswers[q.question_id]===i} disabled={!!quizResult||quizSecondsLeft===0||busy||!isOnline} onChange={()=>void saveCourseQuizAnswer(q.question_id,i)}/><span>{String.fromCharCode(65+i)}. {option}</span></label>)}</div>)}
           {!quizResult&&<button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void submitCourseQuiz()}>{quizSecondsLeft===0?"Submit timed quiz":"Submit answers and see result"}</button>}
         </article>}
       </section>
