@@ -1,44 +1,42 @@
-name: Deploy FuturePath prototype
+name: Deploy ScholarStep preview to Cloudflare Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - scholarstep-account-separation
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: scholarstep-cloudflare-preview
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      CF_PAGES: "1"
     steps:
-      - name: Checkout
+      - name: Check out ScholarStep development branch
         uses: actions/checkout@v4
-      - name: Set up Node
+
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+
       - name: Install dependencies
         run: npm install
-      - name: Build app
+
+      - name: Build ScholarStep
         run: npm run build
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
+
+      - name: Deploy preview to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
         with:
-          path: dist
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "24d9b03b66fc003438d2cb4928afb711"
+          command: pages deploy dist --project-name=scholarstep-preview --branch=scholarstep-account-separation
