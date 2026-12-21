@@ -62,8 +62,8 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     const year = body.year === null || body.year === undefined || body.year === ""
       ? null : Number(body.year);
 
-    if (mode !== "full-mock" && !subjectId) return json({ error: "Choose a subject first." }, 400);
-    if (mode === "full-mock" && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A 40-question UTME mock needs four different subjects, including Use of English." }, 400);
+    if (!["full-mock", "full-utme"].includes(mode) && !subjectId) return json({ error: "Choose a subject first." }, 400);
+    if (["full-mock", "full-utme"].includes(mode) && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A 40-question UTME mock needs four different subjects, including Use of English." }, 400);
     if (!Number.isInteger(count) || count < 1 || count > 40) {
       return json({ error: "Question count must be between 1 and 40." }, 400);
     }
@@ -71,15 +71,15 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       return json({ error: "Year-specific provider requests currently support up to 10 questions." }, 400);
     }
 
-    const { data: subject, error: subjectError } = mode === "full-mock"
+    const { data: subject, error: subjectError } = ["full-mock", "full-utme"].includes(mode)
       ? await ctx.supabase.from("subjects").select("id,name,slug").in("id", subjectIds)
       : await ctx.supabase.from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
     if (subjectError) return json({ error: "Could not verify the selected subject(s)." }, 500);
     const fetchedSubjects = Array.isArray(subject) ? subject : subject ? [subject] : [];
-    const subjectList = mode === "full-mock"
+    const subjectList = ["full-mock", "full-utme"].includes(mode)
       ? subjectIds.map((id) => fetchedSubjects.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item))
       : fetchedSubjects;
-    if (mode === "full-mock") {
+    if (["full-mock", "full-utme"].includes(mode)) {
       const english = subjectList.filter((item) => item.name.toLowerCase().includes("use of english"));
       if (subjectList.length !== 4 || english.length !== 1 || subjectList.some((item) => !item.slug)) {
         return json({ error: "Select Use of English and three valid UTME subjects." }, 400);
@@ -99,7 +99,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     const base = "https://dev.aloc.com.ng/api/v1";
     const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
       const isEnglish = item.name.toLowerCase().includes("use of english");
-      const generated = mode === "full-mock" || count > 10;
+      const generated = mode === "full-mock" || mode === "full-utme" || count > 10;
       let endpoint: string;
       let init: RequestInit;
       if (generated) {
@@ -170,9 +170,15 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       if (mode === "full-mock") {
         const english = subjectList.find((item) => item.name.toLowerCase().includes("use of english"))!;
         const electives = subjectList.filter((item) => item.id !== english.id);
-        const sets = await Promise.all([fetchSet(english, "micro_test_10"), ...electives.map((item) => fetchSet(item, "micro_test_10"))]);
         const bySubject = [english, ...electives];
-        questions = sets.flatMap((set, index) => set.questions.map((q) => ({
+        const expectedCounts = mode === "full-utme" ? [60, 40, 40, 40] : [10, 10, 10, 10];
+        const sets = mode === "full-utme"
+          ? await Promise.all([fetchSet(english, "jamb_english_60"), ...electives.map((item) => fetchSet(item, "jamb_standard_40"))])
+          : await Promise.all(bySubject.map((item) => fetchSet(item, "micro_test_10")));
+        if (sets.some((set, index) => set.questions.length < expectedCounts[index])) {
+          return json({ error: mode === "full-utme" ? "ALOC did not return the complete 180-question UTME paper. No incomplete exam was started." : "ALOC did not return all 40 questions for the Quick Mock. No incomplete mock was started." }, 502);
+        }
+        questions = sets.flatMap((set, index) => set.questions.slice(0, expectedCounts[index]).map((q) => ({
           ...q, subject_id: bySubject[index].id,
         })));
         tiers = sets.map((set) => set.tier);
