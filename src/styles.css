@@ -985,3 +985,6 @@
 .teacher-portal-welcome-compact h1{margin:6px 0}
 .teacher-portal-welcome-compact p{margin:0}
 @media(max-width:650px){.fp-import-review-head{align-items:flex-start;flex-direction:column}.fp-import-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.fp-import-summary span{text-align:center;padding:8px 4px;font-size:9px}.teacher-portal-welcome-compact{align-items:flex-start;flex-direction:column;gap:10px}}
+
+
+.fp-provider-attribution{display:inline-flex;align-items:center;gap:6px;margin:8px 0;padding:6px 9px;border-radius:8px;background:#f1f6fb;color:#48617a;font-size:10px;font-weight:750;letter-spacing:.02em}
