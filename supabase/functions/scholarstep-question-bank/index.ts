@@ -142,7 +142,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       const questions = raw.map((item) => {
         const options = optionList(item.options);
         const correct = answerIndex(item.correctAnswer);
-        if (!item.id || !item.text || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
+        if (!item.id || !(item.text || item.questionHtml) || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
         return {
           id: String(item.id),
           subject_id: "",
