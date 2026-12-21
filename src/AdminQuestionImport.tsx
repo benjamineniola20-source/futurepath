@@ -44,7 +44,7 @@ function toRecords(source: string, format: "csv"|"json"): Record<string,unknown>
   }
   const matrix=parseCsv(source);
   if(matrix.length<2) throw new Error("CSV needs a header row and at least one question.");
-  const headers=matrix[0].map((x,i)=>clean(x).replace(i===0?/^\\uFEFF/:"","").toLowerCase());
+  const headers=matrix[0].map((x,i)=>clean(x).replace(i===0?/^\uFEFF/:"","").toLowerCase());
   if(new Set(headers).size!==headers.length) throw new Error("CSV contains duplicate column names.");
   return matrix.slice(1).map(cells=>Object.fromEntries(headers.map((h,i)=>[h,cells[i]??""])));
 }
