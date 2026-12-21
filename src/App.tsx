@@ -217,11 +217,11 @@ export default function App(){
   try{
    let snapshot=await getOfflineSnapshot();
    if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setQuestionBankCount(snapshot.questions.length)}catch{}}
-   const required=[{id:english.id,count:60},...others.map(id=>({id,count:40}))];
+   const required=[{id:english.id,count:10},...others.map(id=>({id,count:10}))];
    const missing=required.map(r=>({name:subjectName(r.id),have:snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").length,need:r.count})).filter(x=>x.have<x.need);
    let chosen:Question[];
    if(missing.length){
-    if(!navigator.onLine||!supabase)throw new Error("This full mock needs 180 verified UTME questions. Connect to the internet or download a complete question pack first.");
+    if(!navigator.onLine||!supabase)throw new Error("This full mock needs 40 verified UTME questions (10 per selected subject). Connect to the internet or download a complete question pack first.");
     const remote=await fetchProviderFullMock([english.id,...others]);
     chosen=remote.questions;
     const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
