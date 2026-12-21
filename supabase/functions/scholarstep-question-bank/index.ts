@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             subject: item.slug,
             examType: "jamb",
-            preset: preset || "micro_test_10",
+            preset: preset || (count > 10 ? "jamb_standard_40" : "micro_test_10"),
             shuffleOptions: true,
             seed: crypto.randomUUID(),
             contentSource: "historical",
