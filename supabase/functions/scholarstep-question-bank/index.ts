@@ -1,4 +1,4 @@
-import { withSupabase } from "npm:@supabase/server@1";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -39,15 +39,24 @@ function answerIndex(value: unknown): number {
   return ["a", "b", "c", "d"].indexOf(answer);
 }
 
-Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   try {
-    const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
+    const authorization = req.headers.get("Authorization");
+    if (!supabaseUrl || !supabaseKey) return json({ error: "The question service is not configured correctly. Please contact support." }, 503);
+    if (!authorization?.startsWith("Bearer ")) return json({ error: "Please sign in to retrieve practice questions." }, 401);
+    const supabase = createClient(supabaseUrl, supabaseKey, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) return json({ error: "Please sign in to retrieve practice questions." }, 401);
 
-    const { data: profile, error: profileError } = await ctx.supabase
+    const { data: profile, error: profileError } = await supabase
       .from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
     if (profileError) return json({ error: "Could not verify your account role." }, 500);
     if (!profile || !["student", "admin"].includes(profile.role)) {
@@ -72,8 +81,8 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     }
 
     const { data: subject, error: subjectError } = ["full-mock", "full-utme"].includes(mode)
-      ? await ctx.supabase.from("subjects").select("id,name,slug").in("id", subjectIds)
-      : await ctx.supabase.from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
+      ? await supabase.from("subjects").select("id,name,slug").in("id", subjectIds)
+      : await supabase.from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
     if (subjectError) return json({ error: "Could not verify the selected subject(s)." }, 500);
     const fetchedSubjects = Array.isArray(subject) ? subject : subject ? [subject] : [];
     const subjectList = ["full-mock", "full-utme"].includes(mode)
@@ -213,4 +222,4 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     console.error("ScholarStep question provider error", error);
     return json({ error: "Could not retrieve questions. Please try again." }, 500);
   }
-}));
+});
