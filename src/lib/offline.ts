@@ -7,6 +7,7 @@ export type OfflineNote = { id: string; subject_id: string; topic_id?: string | 
 export type OfflineQuestion = {
   id: string; subject_id: string; topic_id?: string | null; topic_title: string | null;
   question_text: string; options: string[]; correct_option: number; explanation: string;
+  passage_text?: string; passage_category?: string | null;
   exam_type: string; exam_year: number | null; source_label?: string;
 };
 export type OfflineDownloadedPack = { key: string; subject_id: string; exam_type: "UTME" | "POST_UTME" | "PRACTICE"; exam_year: number | null; question_ids: string[]; downloaded_at: string };
