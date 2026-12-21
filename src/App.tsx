@@ -5,7 +5,7 @@ import LearningCentre from "./LearningCentre";
 import OfflinePackManager from "./OfflinePackManager";
 import TeacherQuestionPanel from "./TeacherQuestionPanel";
 import AdminQuestionImport from "./AdminQuestionImport";
-import { fetchProviderPracticeQuestions } from "./lib/question-provider";
+import { fetchProviderFullMock, fetchProviderPracticeQuestions } from "./lib/question-provider";
 import "./learning-centre.css";
 import {
   clearActiveExam, getActiveExam, getLocalAttempts, getOfflineAccount, getOfflineSnapshot, makeLocalId,
@@ -219,8 +219,17 @@ export default function App(){
    if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setQuestionBankCount(snapshot.questions.length)}catch{}}
    const required=[{id:english.id,count:60},...others.map(id=>({id,count:40}))];
    const missing=required.map(r=>({name:subjectName(r.id),have:snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").length,need:r.count})).filter(x=>x.have<x.need);
-   if(missing.length){setError("Not enough UTME-tagged questions for a full mock: "+missing.map(x=>x.name+" "+x.have+"/"+x.need).join("; ")+". Add verified UTME questions to the bank first.");return}
-   const chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
+   let chosen:Question[];
+   if(missing.length){
+    if(!navigator.onLine||!supabase)throw new Error("This full mock needs 180 verified UTME questions. Connect to the internet or download a complete question pack first.");
+    const remote=await fetchProviderFullMock([english.id,...others]);
+    chosen=remote.questions;
+    const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
+    if(shortSets.length)throw new Error("The question provider did not return a complete UTME paper: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; "));
+    if(remote.attributionRequired)setNotice("Powered by ALOC API · Questions are provided for evaluation while using the free trial.");
+   }else{
+    chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
+   }
    const durationSeconds=Math.max(5,Math.min(240,Number(requestedMinutes)||120))*60;const now=Date.now();setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(true);setExamSubjectFilter(english.id);setExamStartedAt(now);setExamDeadline(now+durationSeconds*1000);setSecondsLeft(durationSeconds);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode:"mock",subjectId:english.id,startedAt:now,deadline:now+durationSeconds*1000,isFullExam:true});
   }catch(e){setError(e instanceof Error?e.message:"Could not prepare the UTME mock.")}
