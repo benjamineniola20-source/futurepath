@@ -955,3 +955,33 @@
 }
 
 .fp-offline-saved-packs{margin-top:18px;border-top:1px solid var(--fp-border,#ddd);padding-top:14px}.fp-offline-saved-packs h3{font-size:14px;margin:0 0 10px}.fp-offline-saved-pack{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--fp-border,#ddd)}.fp-offline-saved-pack>span{display:grid;gap:3px;min-width:0}.fp-offline-saved-pack small{opacity:.72}.fp-offline-saved-pack button{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+
+
+/* Question-bank import: readable review before draft insertion */
+.fp-question-import{display:grid;gap:14px}
+.fp-import-guidance{padding:14px 16px;border:1px solid #e4ebf3;border-radius:12px;background:#f7fafd}
+.fp-import-guidance p{font-size:12px;line-height:1.65;overflow-wrap:anywhere}
+.fp-import-guidance small{color:#718197;line-height:1.5}
+.fp-import-file{display:grid;gap:8px;font-weight:750;font-size:12px}
+.fp-import-file input{width:100%;padding:12px;border:1px dashed #aabbd0;border-radius:11px;background:#fbfdff}
+.fp-import-file-name{font-size:11px;color:#64758a;margin:0}
+.fp-import-summary{display:flex;gap:8px;flex-wrap:wrap}
+.fp-import-summary span{padding:9px 12px;border:1px solid #e4eaf1;border-radius:10px;background:#fff;font-size:11px;color:#68788d}
+.fp-import-summary b{color:#203b5a;font-size:15px;margin-right:4px}
+.fp-import-issues{padding:12px 14px;border:1px solid #f0dfb8;border-radius:11px;background:#fffaf0;color:#755a24}
+.fp-import-issues>b{display:flex;align-items:center;gap:7px;font-size:12px}
+.fp-import-issues p{font-size:11px;line-height:1.5;margin:7px 0}
+.fp-import-review-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.fp-import-review-head>b{display:flex;align-items:center;gap:7px;font-size:12px}
+.fp-import-review-head button{border:1px solid #dce5ef;border-radius:9px;background:#fff;padding:8px 10px;font-size:11px;font-weight:700}
+.fp-import-preview{display:grid;gap:7px;max-height:440px;overflow:auto}
+.fp-import-preview label{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid #e7edf4;border-radius:10px;background:#fff}
+.fp-import-preview input{width:17px;height:17px;flex:0 0 17px;margin-top:2px;accent-color:#245d91}
+.fp-import-preview span{display:grid;gap:5px;min-width:0}
+.fp-import-preview b{font-size:12px;line-height:1.45;color:#2a3f58}
+.fp-import-preview small{font-size:10px;color:#77869a}
+.fp-import-success{display:flex;align-items:flex-start;gap:8px;padding:12px;border-radius:10px;background:#edf8f0;color:#21643a;font-size:12px;line-height:1.5}
+.teacher-portal-welcome-compact{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.teacher-portal-welcome-compact h1{margin:6px 0}
+.teacher-portal-welcome-compact p{margin:0}
+@media(max-width:650px){.fp-import-review-head{align-items:flex-start;flex-direction:column}.fp-import-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.fp-import-summary span{text-align:center;padding:8px 4px;font-size:9px}.teacher-portal-welcome-compact{align-items:flex-start;flex-direction:column;gap:10px}}
