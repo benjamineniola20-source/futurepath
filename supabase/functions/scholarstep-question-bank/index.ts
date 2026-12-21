@@ -135,7 +135,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
         if (!item.id || !item.text || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
         return {
           id: String(item.id),
-          subject_id: item.subject_id || item.subjectId || item.subject === item.subject ? item.subject_id || item.subjectId || item.subject : item.subject,
+          subject_id: "",
           topic_id: null,
           topic_title: item.metadata?.topic ?? null,
           question_text: String(item.text),
@@ -191,15 +191,6 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       return json({ error: message, providerStatus: status || null }, status === 429 ? 429 : 502);
     }
 
-    if (!questions.length) return json({ error: "The provider returned no usable questions for this subject. Try another year or subject." }, 404);
-
-    return json({
-      questions,
-      provider: "ALOC",
-      attributionRequired: payload.meta?.tier === "free",
-      creditsUsed: payload.meta?.creditsUsed ?? null,
-      creditsRemaining: payload.meta?.creditsRemaining ?? null,
-    });
   } catch (error) {
     console.error("ScholarStep question provider error", error);
     return json({ error: "Could not retrieve questions. Please try again." }, 500);
