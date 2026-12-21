@@ -196,7 +196,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
         attributionRequired: tiers.includes("free"),
         creditsUsed,
         creditsRemaining,
-        note: mode === "full-mock" ? "Four subject sets were assembled using the provider's UTME presets." : null,
+        note: mode === "full-utme" ? "Full UTME: 60 Use of English + 40 questions in each of three selected electives." : mode === "full-mock" ? "Quick Mock: 10 questions in each of four selected subjects." : null,
       });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "";
