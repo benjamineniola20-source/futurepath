@@ -63,7 +63,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       ? null : Number(body.year);
 
     if (mode !== "full-mock" && !subjectId) return json({ error: "Choose a subject first." }, 400);
-    if (mode === "full-mock" && subjectIds.length !== 4) return json({ error: "A full UTME mock needs Use of English and three other subjects." }, 400);
+    if (mode === "full-mock" && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A 40-question UTME mock needs four different subjects, including Use of English." }, 400);
     if (!Number.isInteger(count) || count < 1 || count > 40) {
       return json({ error: "Question count must be between 1 and 40." }, 400);
     }
@@ -75,7 +75,10 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       ? await ctx.supabase.from("subjects").select("id,name,slug").in("id", subjectIds)
       : await ctx.supabase.from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
     if (subjectError) return json({ error: "Could not verify the selected subject(s)." }, 500);
-    const subjectList = Array.isArray(subject) ? subject : subject ? [subject] : [];
+    const fetchedSubjects = Array.isArray(subject) ? subject : subject ? [subject] : [];
+    const subjectList = mode === "full-mock"
+      ? subjectIds.map((id) => fetchedSubjects.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item))
+      : fetchedSubjects;
     if (mode === "full-mock") {
       const english = subjectList.filter((item) => item.name.toLowerCase().includes("use of english"));
       if (subjectList.length !== 4 || english.length !== 1 || subjectList.some((item) => !item.slug)) {
