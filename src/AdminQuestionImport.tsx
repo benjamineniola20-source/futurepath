@@ -7,7 +7,7 @@ type Topic = { id: string; subject_id: string; title: string };
 type Prepared = {
   subject_id: string; topic_id: string | null; question_text: string;
   options: [string,string,string,string]; correct_option: number; explanation: string;
-  exam_type: "UTME" | "POST_UTME" | "PRACTICE"; exam_year: number | null;
+  exam_type: "UTME" | "POST_UTME" | "PRACTICE"; exam_year: number | null; institution_name: string | null;
   source_label: string; published: false;
 };
 type Issue = { row: number; message: string };
@@ -83,7 +83,7 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
         const examRaw=clean(record.exam_type||"UTME").toUpperCase();
         const exam_type=examRaw as Prepared["exam_type"];
         const yearRaw=clean(record.exam_year);const exam_year=yearRaw?Number(yearRaw):null;
-        const source_label=clean(record.source_label);
+        const source_label=clean(record.source_label);const institution_name=clean(record.institution_name||record.university)||null;
         if(!subject)issue("Subject is missing or does not match a subject in ScholarStep.");
         if(topicValue&&!topic)issue("Topic does not match a topic under the selected subject.");
         if(!question_text)issue("Question text is required.");
@@ -91,12 +91,13 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
         if(!Number.isInteger(correct_option)||correct_option<0||correct_option>3)issue("Correct answer must be A, B, C, D or 0–3.");
         if(!["UTME","POST_UTME","PRACTICE"].includes(exam_type))issue("Exam type must be UTME, POST_UTME or PRACTICE.");
         if(exam_year!==null&&(!Number.isInteger(exam_year)||exam_year<1980||exam_year>new Date().getFullYear()))issue("Exam year is invalid.");
+        if(exam_type==="POST_UTME"&&!institution_name)issue("Post-UTME questions must name the university they belong to.");
         if(!source_label)issue("Source label is required. Use original practice or a properly licensed source.");
         const key=normalise(question_text);
         if(key&&seen.has(key))nextDuplicates.push(row);
         if(key)seen.add(key);
-        const valid=!!subject&&(!topicValue||!!topic)&&!!question_text&&rawOptions.length===4&&rawOptions.every(Boolean)&&Number.isInteger(correct_option)&&correct_option>=0&&correct_option<=3&&["UTME","POST_UTME","PRACTICE"].includes(exam_type)&&(exam_year===null||(Number.isInteger(exam_year)&&exam_year>=1980&&exam_year<=new Date().getFullYear()))&&!!source_label&&!nextDuplicates.includes(row);
-        if(valid)prepared.push({subject_id:subject!.id,topic_id:topic?.id||null,question_text,options:rawOptions as Prepared["options"],correct_option,explanation:clean(record.explanation),exam_type,exam_year,source_label,published:false});
+        const valid=!!subject&&(!topicValue||!!topic)&&!!question_text&&rawOptions.length===4&&rawOptions.every(Boolean)&&Number.isInteger(correct_option)&&correct_option>=0&&correct_option<=3&&["UTME","POST_UTME","PRACTICE"].includes(exam_type)&&(exam_year===null||(Number.isInteger(exam_year)&&exam_year>=1980&&exam_year<=new Date().getFullYear()))&&(exam_type!=="POST_UTME"||!!institution_name)&&!!source_label&&!nextDuplicates.includes(row);
+        if(valid)prepared.push({subject_id:subject!.id,topic_id:topic?.id||null,question_text,options:rawOptions as Prepared["options"],correct_option,explanation:clean(record.explanation),exam_type,exam_year,institution_name,source_label,published:false});
       });
       setRows(prepared);setIssues(nextIssues);setDuplicates(nextDuplicates);setSelected(prepared.map((_,i)=>i));
       if(!records.length) setError("No question records were found in this file.");
