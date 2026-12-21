@@ -1,23 +1,17 @@
-name: Deploy ScholarStep preview to Cloudflare Pages
+name: Build ScholarStep Cloudflare preview (manual)
 
 on:
-  push:
-    branches:
-      - scholarstep-account-separation
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: scholarstep-cloudflare-preview
-  cancel-in-progress: true
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     env:
       CF_PAGES: "1"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - name: Check out ScholarStep development branch
         uses: actions/checkout@v4
@@ -33,9 +27,14 @@ jobs:
       - name: Build ScholarStep
         run: npm run build
 
-      - name: Deploy preview to Cloudflare Pages
+      - name: Deploy preview only when Cloudflare credentials are configured
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: "24d9b03b66fc003438d2cb4928afb711"
           command: pages deploy dist --project-name=scholarstep-preview --branch=scholarstep-account-separation
+
+      - name: Explain skipped deployment
+        if: ${{ env.CLOUDFLARE_API_TOKEN == '' }}
+        run: echo "Build passed. Cloudflare deployment was intentionally skipped because CLOUDFLARE_API_TOKEN is not configured."
