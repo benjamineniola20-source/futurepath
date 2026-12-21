@@ -55,7 +55,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [courseStatusFilter, setCourseStatusFilter] = useState("all");
   const navigateTeacher = (section: string, targetId: string) => {
     setTeacherNav(section);
-    if (section === "create") {
+    if (section === "create" || section === "courses") {
       const target = document.getElementById(targetId);
       if (target instanceof HTMLDetailsElement) target.open = true;
     }
