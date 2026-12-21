@@ -63,7 +63,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       ? null : Number(body.year);
 
     if (!["full-mock", "full-utme"].includes(mode) && !subjectId) return json({ error: "Choose a subject first." }, 400);
-    if (["full-mock", "full-utme"].includes(mode) && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A 40-question UTME mock needs four different subjects, including Use of English." }, 400);
+    if (["full-mock", "full-utme"].includes(mode) && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A UTME paper needs four different subjects, including Use of English." }, 400);
     if (!Number.isInteger(count) || count < 1 || count > 40) {
       return json({ error: "Question count must be between 1 and 40." }, 400);
     }
@@ -167,7 +167,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       let tiers: (string | null)[] = [];
       let creditsUsed = 0;
       let creditsRemaining: number | null = null;
-      if (mode === "full-mock") {
+      if (["full-mock", "full-utme"].includes(mode)) {
         const english = subjectList.find((item) => item.name.toLowerCase().includes("use of english"))!;
         const electives = subjectList.filter((item) => item.id !== english.id);
         const bySubject = [english, ...electives];
