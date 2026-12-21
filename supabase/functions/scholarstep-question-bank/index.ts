@@ -14,6 +14,10 @@ type AlocQuestion = {
   subject?: string;
   year?: number;
   metadata?: { topic?: string; explanation?: string };
+  hasPassage?: boolean;
+  section?: string | null;
+  category?: string | null;
+  questionHtml?: string;
 };
 
 function json(body: unknown, status = 200) {
@@ -30,7 +34,8 @@ function optionList(value: AlocQuestion["options"]): string[] {
 }
 
 function answerIndex(value: unknown): number {
-  const answer = String(value ?? "").trim().toLowerCase();
+  const answer = String(value ?? "").trim().toLowerCase().replace(/[.)]/g, "");
+  if (/^[0-3]$/.test(answer)) return Number(answer);
   return ["a", "b", "c", "d"].indexOf(answer);
 }
 
@@ -102,7 +107,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
           body: JSON.stringify({
             subject: item.slug,
             examType: "jamb",
-            preset: preset || (isEnglish ? "jamb_english_60" : "jamb_standard_40"),
+            preset: preset || "micro_test_10",
             shuffleOptions: true,
             seed: crypto.randomUUID(),
             contentSource: "historical",
@@ -127,8 +132,10 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
         meta?: { tier?: string; creditsUsed?: number; creditsRemaining?: number };
       };
       if (!upstream.ok) throw new Error("PROVIDER_STATUS_" + upstream.status);
-      const raw = Array.isArray(payload.data) ? payload.data
-        : Array.isArray(payload.data?.questions) ? payload.data.questions : [];
+      const data = payload.data as AlocQuestion[] | { questions?: AlocQuestion[]; items?: AlocQuestion[] } | undefined;
+      const raw = Array.isArray(data) ? data
+        : Array.isArray(data?.questions) ? data.questions
+        : Array.isArray(data?.items) ? data.items : [];
       const questions = raw.map((item) => {
         const options = optionList(item.options);
         const correct = answerIndex(item.correctAnswer);
@@ -138,7 +145,9 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
           subject_id: "",
           topic_id: null,
           topic_title: item.metadata?.topic ?? null,
-          question_text: String(item.text),
+          question_text: String(item.text ?? item.questionHtml ?? ""),
+          passage_text: item.hasPassage ? String(item.section ?? "") : "",
+          passage_category: item.category ?? null,
           options,
           correct_option: correct,
           explanation: String(item.metadata?.explanation ?? ""),
@@ -158,7 +167,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
       if (mode === "full-mock") {
         const english = subjectList.find((item) => item.name.toLowerCase().includes("use of english"))!;
         const electives = subjectList.filter((item) => item.id !== english.id);
-        const sets = await Promise.all([fetchSet(english, "jamb_english_60"), ...electives.map((item) => fetchSet(item, "jamb_standard_40"))]);
+        const sets = await Promise.all([fetchSet(english, "micro_test_10"), ...electives.map((item) => fetchSet(item, "micro_test_10"))]);
         const bySubject = [english, ...electives];
         questions = sets.flatMap((set, index) => set.questions.map((q) => ({
           ...q, subject_id: bySubject[index].id,
