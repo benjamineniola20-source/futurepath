@@ -1,4 +1,4 @@
-import { withSupabase } from "npm:@supabase/server";
+import { withSupabase } from "npm:@supabase/server@1";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -52,21 +52,33 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     const body = await req.json().catch(() => ({})) as Record<string, unknown>;
     const subjectId = String(body.subjectId ?? "").trim();
     const count = Number(body.count ?? 10);
+    const mode = String(body.mode ?? "subject").trim();
+    const subjectIds = Array.isArray(body.subjectIds) ? body.subjectIds.map((id) => String(id)) : [];
     const year = body.year === null || body.year === undefined || body.year === ""
       ? null : Number(body.year);
 
-    if (!subjectId) return json({ error: "Choose a subject first." }, 400);
+    if (mode !== "full-mock" && !subjectId) return json({ error: "Choose a subject first." }, 400);
+    if (mode === "full-mock" && subjectIds.length !== 4) return json({ error: "A full UTME mock needs Use of English and three other subjects." }, 400);
     if (!Number.isInteger(count) || count < 1 || count > 40) {
       return json({ error: "Question count must be between 1 and 40." }, 400);
     }
-    if (year !== null && (!Number.isInteger(year) || year < 1990 || year > 2030)) {
-      return json({ error: "Choose a valid examination year." }, 400);
+    if (year !== null && (count > 10 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
+      return json({ error: "Year-specific provider requests currently support up to 10 questions." }, 400);
     }
 
-    const { data: subject, error: subjectError } = await ctx.supabase
-      .from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
-    if (subjectError) return json({ error: "Could not verify the selected subject." }, 500);
-    if (!subject?.slug) return json({ error: "That subject is not available in the question catalogue." }, 404);
+    const { data: subject, error: subjectError } = mode === "full-mock"
+      ? await ctx.supabase.from("subjects").select("id,name,slug").in("id", subjectIds)
+      : await ctx.supabase.from("subjects").select("id,name,slug").eq("id", subjectId).maybeSingle();
+    if (subjectError) return json({ error: "Could not verify the selected subject(s)." }, 500);
+    const subjectList = Array.isArray(subject) ? subject : subject ? [subject] : [];
+    if (mode === "full-mock") {
+      const english = subjectList.filter((item) => item.name.toLowerCase().includes("use of english"));
+      if (subjectList.length !== 4 || english.length !== 1 || subjectList.some((item) => !item.slug)) {
+        return json({ error: "Select Use of English and three valid UTME subjects." }, 400);
+      }
+    } else if (!subjectList[0]?.slug) {
+      return json({ error: "That subject is not available in the question catalogue." }, 404);
+    }
 
     const apiKey = Deno.env.get("ALOC_API_KEY");
     if (!apiKey) {
@@ -77,71 +89,107 @@ Deno.serve(withSupabase({ auth: "user" }, async (req, ctx) => {
     }
 
     const base = "https://dev.aloc.com.ng/api/v1";
-    let endpoint: string;
-    let init: RequestInit;
-    if (count <= 10) {
-      const params = new URLSearchParams({
-        subject: subject.slug,
-        examType: "jamb",
-        country: "NG",
-        limit: String(count),
-        random: "true",
-        contentSource: "historical",
-      });
-      if (year !== null) params.set("year", String(year));
-      endpoint = base + "/questions?" + params.toString();
-      init = { method: "GET", headers: { "X-API-Key": apiKey } };
-    } else {
-      endpoint = base + "/assessments/generate";
-      init = {
-        method: "POST",
-        headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          subject: subject.slug,
+    const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
+      const isEnglish = item.name.toLowerCase().includes("use of english");
+      const generated = mode === "full-mock" || count > 10;
+      let endpoint: string;
+      let init: RequestInit;
+      if (generated) {
+        endpoint = base + "/assessments/generate";
+        init = {
+          method: "POST",
+          headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            subject: item.slug,
+            examType: "jamb",
+            preset: preset || (isEnglish ? "jamb_english_60" : "jamb_standard_40"),
+            shuffleOptions: true,
+            seed: crypto.randomUUID(),
+            contentSource: "historical",
+          }),
+        };
+      } else {
+        const params = new URLSearchParams({
+          subject: item.slug,
           examType: "jamb",
-          preset: "jamb_standard_40",
-          shuffleOptions: true,
+          country: "NG",
+          limit: String(count),
+          random: "true",
           contentSource: "historical",
-        }),
+        });
+        if (year !== null) params.set("year", String(year));
+        endpoint = base + "/questions?" + params.toString();
+        init = { method: "GET", headers: { "X-API-Key": apiKey } };
+      }
+      const upstream = await fetch(endpoint, init);
+      const payload = await upstream.json().catch(() => ({})) as {
+        data?: AlocQuestion[] | { questions?: AlocQuestion[] };
+        meta?: { tier?: string; creditsUsed?: number; creditsRemaining?: number };
       };
-    }
-
-    const upstream = await fetch(endpoint, init);
-    const payload = await upstream.json().catch(() => ({})) as {
-      data?: AlocQuestion[] | { questions?: AlocQuestion[] };
-      meta?: { tier?: string; creditsUsed?: number; creditsRemaining?: number };
-      error?: { message?: string };
-      message?: string;
+      if (!upstream.ok) throw new Error("PROVIDER_STATUS_" + upstream.status);
+      const raw = Array.isArray(payload.data) ? payload.data
+        : Array.isArray(payload.data?.questions) ? payload.data.questions : [];
+      const questions = raw.map((item) => {
+        const options = optionList(item.options);
+        const correct = answerIndex(item.correctAnswer);
+        if (!item.id || !item.text || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
+        return {
+          id: String(item.id),
+          subject_id: item.subject_id || item.subjectId || item.subject === item.subject ? item.subject_id || item.subjectId || item.subject : item.subject,
+          topic_id: null,
+          topic_title: item.metadata?.topic ?? null,
+          question_text: String(item.text),
+          options,
+          correct_option: correct,
+          explanation: String(item.metadata?.explanation ?? ""),
+          exam_type: "UTME",
+          exam_year: item.year ?? year,
+          source_label: payload.meta?.tier === "free" ? "Powered by ALOC API" : "ALOC historical question",
+        };
+      }).filter((item): item is NonNullable<typeof item> => item !== null);
+      return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
     };
-    if (!upstream.ok) {
-      console.error("ALOC question request failed", upstream.status);
-      const message = upstream.status === 401 ? "The question provider rejected its API key."
-        : upstream.status === 403 ? "The question provider plan does not allow this request."
-        : upstream.status === 429 ? "The question provider is temporarily rate-limiting requests. Try again shortly."
-        : "The question provider could not return questions right now.";
-      return json({ error: message, providerStatus: upstream.status }, upstream.status === 429 ? 429 : 502);
-    }
 
-    const raw = Array.isArray(payload.data) ? payload.data
-      : Array.isArray(payload.data?.questions) ? payload.data.questions : [];
-    const questions = raw.map((item) => {
-      const options = optionList(item.options);
-      const correct = answerIndex(item.correctAnswer);
-      if (!item.id || !item.text || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
-      return {
-        id: String(item.id),
-        subject_id: subject.id,
-        topic_id: null,
-        topic_title: item.metadata?.topic ?? null,
-        question_text: String(item.text),
-        options,
-        correct_option: correct,
-        explanation: String(item.metadata?.explanation ?? ""),
-        exam_type: "UTME",
-        exam_year: item.year ?? year,
-        source_label: payload.meta?.tier === "free" ? "Powered by ALOC API" : "ALOC historical question",
-      };
-    }).filter((item): item is NonNullable<typeof item> => item !== null);
+    try {
+      let questions: Record<string, unknown>[] = [];
+      let tiers: (string | null)[] = [];
+      let creditsUsed = 0;
+      let creditsRemaining: number | null = null;
+      if (mode === "full-mock") {
+        const english = subjectList.find((item) => item.name.toLowerCase().includes("use of english"))!;
+        const electives = subjectList.filter((item) => item.id !== english.id);
+        const sets = await Promise.all([fetchSet(english, "jamb_english_60"), ...electives.map((item) => fetchSet(item, "jamb_standard_40"))]);
+        const bySubject = [english, ...electives];
+        questions = sets.flatMap((set, index) => set.questions.map((q) => ({
+          ...q, subject_id: bySubject[index].id,
+        })));
+        tiers = sets.map((set) => set.tier);
+        creditsUsed = sets.reduce((sum, set) => sum + set.used, 0);
+        creditsRemaining = sets.find((set) => set.remaining !== null)?.remaining ?? null;
+      } else {
+        const set = await fetchSet(subjectList[0]);
+        questions = set.questions.map((q) => ({ ...q, subject_id: subjectList[0].id })).slice(0, count);
+        tiers = [set.tier]; creditsUsed = set.used; creditsRemaining = set.remaining;
+      }
+      if (!questions.length) return json({ error: "The provider returned no usable questions for the selected subject(s)." }, 404);
+      return json({
+        questions,
+        provider: "ALOC",
+        attributionRequired: tiers.includes("free"),
+        creditsUsed,
+        creditsRemaining,
+        note: mode === "full-mock" ? "Four subject sets were assembled using the provider's UTME presets." : null,
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "";
+      const status = Number(detail.replace("PROVIDER_STATUS_", ""));
+      console.error("ALOC question request failed", status || "unknown");
+      const message = status === 401 ? "The question provider rejected its API key."
+        : status === 403 ? "The question provider plan does not allow this request."
+        : status === 429 ? "The question provider is temporarily rate-limiting requests. Try again shortly."
+        : "The question provider could not return questions right now.";
+      return json({ error: message, providerStatus: status || null }, status === 429 ? 429 : 502);
+    }
 
     if (!questions.length) return json({ error: "The provider returned no usable questions for this subject. Try another year or subject." }, 404);
 
