@@ -169,3 +169,9 @@
 .sc-teacher-workspace[data-view="create"] #teacher-question-contributions{border:0;padding:0}
 .sc-teacher-workspace[data-view="create"] #teacher-create-course>form{margin-top:0}
 @media(max-width:650px){.sc-teacher-workspace .sc-teacher-bottom-nav{position:fixed;left:12px;right:12px;bottom:12px;margin:0}.sc-teacher-workspace{padding-bottom:86px}}
+
+
+/* Teacher navigation: full-width bottom bar, not a floating pill. */
+.sc-teacher-workspace{padding-bottom:96px}
+.sc-teacher-workspace .sc-teacher-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--fp-border,#dce4ee);border-radius:0;background:rgba(255,255,255,.98);box-shadow:0 -5px 20px #17243a12;backdrop-filter:blur(12px)}
+.sc-teacher-workspace .sc-teacher-bottom-nav button{flex:1;min-width:0}
