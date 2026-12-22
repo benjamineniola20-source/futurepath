@@ -321,15 +321,19 @@ export default function App(){
     answers:answerRows,synced:false
    };
    await saveOfflineAttempt(localAttempt);
+   // Complete the local attempt first. The result screen must not depend on
+   // network sync: a slow provider or Supabase request must never block submit.
+   await clearActiveExam();
    const next:Record<string,{correct_option:number;explanation:string}>={};
    for(const q of questions)next[q.id]={correct_option:q.correct_option,explanation:q.explanation||""};
    setReviews(next);
+   setStarted(false);setIsFullExam(false);
    setResult({score_percent:localAttempt.score_percent,correct_answers:correct,total_questions:questions.length});
-   setStarted(false);setIsFullExam(false);await clearActiveExam();
-   if(navigator.onLine&&supabase)await syncPendingOfflineAttempts();
    const local=await getLocalAttempts();
    setAttempts(local.map(a=>({id:a.client_attempt_id,client_attempt_id:a.client_attempt_id,subject_id:a.subject_id,score_percent:a.score_percent,correct_answers:a.correct_answers,total_questions:a.total_questions,started_at:a.started_at,mode:a.mode})));
-   if(navigator.onLine&&supabase)refresh();
+   // Sync in the background. A temporary connection error must not turn a
+   // successfully saved result into a red "try again" failure state.
+   if(navigator.onLine&&supabase)void syncPendingOfflineAttempts().then(()=>refresh()).catch(()=>{});
   }catch(e){setError(e instanceof Error?e.message:"Could not save this attempt on your device.")}
   finally{setBusy(false);submittingRef.current=false}
  }
