@@ -213,3 +213,10 @@
 
 .sc-course-tutor-rating{display:flex;align-items:center;gap:8px;margin:9px 0 2px;padding-top:8px;border-top:1px solid var(--border,#eaecf0);font-size:11px;color:var(--muted,#667085)}
 .sc-course-tutor-rating b{color:#b7791f;font-size:12px}
+
+/* Mobile teacher portal: reserve the full fixed-tab height so the last form fields remain reachable */
+@media(max-width:760px){
+ .sc-teacher-workspace{padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important}
+ .sc-teacher-workspace .sc-teacher-bottom-nav{min-height:76px;padding:9px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+ .teacher-portal-content{padding-bottom:calc(28px + env(safe-area-inset-bottom,0px))}
+}
