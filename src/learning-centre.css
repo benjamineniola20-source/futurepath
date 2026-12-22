@@ -94,7 +94,7 @@
 
 /* Teacher dashboard bottom navigation */
 .sc-teacher-workspace{padding-bottom:92px}
-.sc-teacher-bottom-nav{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:7px;background:var(--fp-card,#fff);border:1px solid var(--fp-border,#dce4ee);border-radius:18px;box-shadow:0 10px 35px #10243b22}
+.sc-teacher-bottom-nav{position:fixed;z-index:30;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(480px,calc(100% - 24px));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;background:var(--fp-card,#fff);border:1px solid var(--fp-border,#dce4ee);border-radius:18px;box-shadow:0 10px 35px #10243b22}
 .sc-teacher-bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;border:0;border-radius:12px;background:transparent;color:var(--fp-muted,#68788d);padding:8px 3px;font-size:10px;font-weight:750}
 .sc-teacher-bottom-nav button.active{background:#e9f2ff;color:#164f80}
 .sc-teacher-bottom-nav button span{white-space:nowrap}
@@ -175,3 +175,28 @@
 .sc-teacher-workspace{padding-bottom:96px}
 .sc-teacher-workspace .sc-teacher-bottom-nav{position:fixed;z-index:50;left:0;right:0;bottom:0;transform:none;width:100%;max-width:none;margin:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:9px 12px calc(9px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--fp-border,#dce4ee);border-radius:0;background:rgba(255,255,255,.98);box-shadow:0 -5px 20px #17243a12;backdrop-filter:blur(12px)}
 .sc-teacher-workspace .sc-teacher-bottom-nav button{flex:1;min-width:0}
+
+
+/* Simplified teacher workspace: three clear destinations */
+.sc-teacher-workspace[data-view="home"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="home"] #teacher-question-contributions,
+.sc-teacher-workspace[data-view="home"] #teacher-create-course{display:none!important}
+.sc-teacher-workspace[data-view="courses"] #teacher-home,
+.sc-teacher-workspace[data-view="courses"] #teacher-wallet,
+.sc-teacher-workspace[data-view="courses"] #teacher-profile,
+.sc-teacher-workspace[data-view="courses"] #teacher-question-contributions,
+.sc-teacher-workspace[data-view="courses"] #teacher-create-course{display:none!important}
+.sc-teacher-workspace[data-view="tools"] #teacher-home,
+.sc-teacher-workspace[data-view="tools"] #teacher-wallet,
+.sc-teacher-workspace[data-view="tools"] #teacher-profile,
+.sc-teacher-workspace[data-view="tools"] #teacher-your-courses{display:none!important}
+.sc-teacher-workspace[data-view="tools"] #teacher-question-contributions,
+.sc-teacher-workspace[data-view="tools"] #teacher-create-course{display:block!important}
+.sc-teacher-workspace[data-view="home"] #teacher-profile{display:block}
+.sc-teacher-workspace[data-view="home"] .sc-teacher-bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sc-teacher-workspace .sc-teacher-overview-grid{margin-top:14px}
+.sc-teacher-workspace .sc-teacher-section{margin-top:14px}
+@media(max-width:560px){
+ .sc-teacher-bottom-nav{width:calc(100% - 20px);bottom:calc(8px + env(safe-area-inset-bottom));padding:6px}
+ .sc-teacher-bottom-nav button{font-size:11px;padding:9px 4px}
+}
