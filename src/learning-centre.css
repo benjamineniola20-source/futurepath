@@ -200,3 +200,12 @@
  .sc-teacher-bottom-nav{width:calc(100% - 20px);bottom:calc(8px + env(safe-area-inset-bottom));padding:6px}
  .sc-teacher-bottom-nav button{font-size:11px;padding:9px 4px}
 }
+
+
+.sc-course-advanced{margin:10px 0 14px;border:1px solid var(--sc-border,#d9e0e8);border-radius:11px;background:#f8fafc}
+.sc-course-advanced>summary{padding:12px 14px;color:#315f86;font-size:13px;font-weight:750;cursor:pointer;list-style:none}
+.sc-course-advanced>summary::-webkit-details-marker{display:none}
+.sc-course-advanced>summary:after{content:"+";float:right;font-size:16px}
+.sc-course-advanced[open]>summary:after{content:"−"}
+.sc-course-advanced-fields{display:grid;gap:12px;padding:0 13px 13px}
+.sc-course-advanced-fields label{min-width:0}
