@@ -990,3 +990,38 @@
 .fp-provider-attribution{display:inline-flex;align-items:center;gap:6px;margin:8px 0;padding:6px 9px;border-radius:8px;background:#f1f6fb;color:#48617a;font-size:10px;font-weight:750;letter-spacing:.02em}
 
 .fp-provider-attribution{display:inline-flex;align-items:center;gap:6px;margin:8px 0;padding:6px 9px;border-radius:8px;background:#f1f6fb;color:#48617a;font-size:10px;font-weight:750;letter-spacing:.02em}
+
+
+/* Premium student identity card */
+.fp-student-id-card{position:relative;overflow:hidden;padding:22px!important;border:1px solid #dce6f0!important;border-radius:22px!important;background:linear-gradient(180deg,#f8fbff 0%,#fff 46%)!important;box-shadow:0 14px 36px rgba(23,55,88,.08)}
+.fp-student-id-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 0 18px;border-bottom:1px solid #e5edf5}
+.fp-student-id-brand{display:flex;align-items:center;gap:10px;color:#173d63}
+.fp-id-mark{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#e7f0fa;color:#1b5b89}
+.fp-student-id-brand>span:last-child{display:grid;gap:2px}
+.fp-student-id-brand b{font-size:12px;letter-spacing:1.2px;font-weight:900}
+.fp-student-id-brand small{font-size:8px;letter-spacing:1.6px;color:#7890a8;font-weight:800}
+.fp-id-status{padding:6px 9px;border-radius:99px;background:#e8f5ee;color:#26714b;font-size:8px;font-weight:900;letter-spacing:.8px;white-space:nowrap}
+.fp-student-id-heading{padding:22px 116px 20px 0!important;margin:0!important;min-height:116px;display:flex;flex-direction:column;justify-content:center}
+.fp-student-id-heading h2{font-size:clamp(20px,4vw,27px)!important;line-height:1.15;color:#173957!important;margin:0 0 8px!important;letter-spacing:-.5px}
+.fp-student-id-heading p{font-size:12px!important;line-height:1.5;color:#647b91!important;margin:0!important}
+.fp-student-id-card .fp-profile-photo{position:absolute;top:72px;right:22px;display:flex;flex-direction:column;align-items:center;gap:7px;width:86px;margin:0;padding:0;border:0;background:transparent}
+.fp-student-id-card .fp-profile-photo-preview{width:76px;height:76px;flex-basis:76px;border:3px solid #fff;box-shadow:0 0 0 1px #d5e2ef,0 5px 14px rgba(20,52,83,.12);background:#e8f1fa}
+.fp-student-id-card .fp-id-photo-actions{display:block!important}
+.fp-student-id-card .fp-photo-upload{padding:5px 7px;font-size:9px;border:1px solid #dce8f3;background:#fff;color:#315f86}
+.fp-id-details-label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+.fp-id-details-label b{font-size:9px;letter-spacing:1.3px;color:#47708f}
+.fp-id-details-label span{font-size:10px;color:#8294a7}
+.fp-student-id-card .fp-profile-summary-grid{gap:9px}
+.fp-student-id-card .fp-profile-summary-grid>div{padding:12px 13px;border:1px solid #e7edf4;border-radius:12px;background:#fff}
+.fp-student-id-card .fp-profile-summary-grid small{font-size:10px;letter-spacing:.2px;color:#8192a4}
+.fp-student-id-card .fp-profile-summary-grid b{font-size:12px;color:#233e58}
+.fp-student-id-card .fp-profile-summary>.fp-primary{margin-top:14px;max-width:220px}
+@media(max-width:560px){
+ .fp-student-id-card{padding:16px!important;border-radius:18px!important}
+ .fp-student-id-top{padding-bottom:14px}
+ .fp-student-id-heading{padding:19px 98px 18px 0!important;min-height:112px}
+ .fp-student-id-card .fp-profile-photo{top:66px;right:15px;width:76px}
+ .fp-student-id-card .fp-profile-photo-preview{width:66px;height:66px;flex-basis:66px}
+ .fp-id-details-label{align-items:flex-start;flex-direction:column;gap:3px}
+ .fp-student-id-card .fp-profile-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
