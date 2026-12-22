@@ -24,19 +24,37 @@ function json(body: unknown, status = 200) {
   return Response.json(body, { status, headers: cors });
 }
 
-function optionList(value: AlocQuestion["options"]): string[] {
+function optionList(value: unknown): string[] {
   if (Array.isArray(value)) return value.slice(0, 4).map(String);
   if (value && typeof value === "object") {
-    const options = value as Record<string, string>;
-    return ["a", "b", "c", "d"].map((key) => String(options[key] ?? ""));
+    const options = value as Record<string, unknown>;
+    const pick = (letter: string) => options[letter] ?? options[letter.toUpperCase()] ?? options["option" + letter.toUpperCase()] ?? options["Option " + letter.toUpperCase()] ?? "";
+    return ["a", "b", "c", "d"].map((key) => String(pick(key)).trim());
   }
   return [];
 }
 
 function answerIndex(value: unknown): number {
-  const answer = String(value ?? "").trim().toLowerCase().replace(/[.)]/g, "");
-  if (/^[0-3]$/.test(answer)) return Number(answer);
-  return ["a", "b", "c", "d"].indexOf(answer);
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 3) return value;
+  if (value && typeof value === "object") {
+    const item = value as Record<string, unknown>;
+    return answerIndex(item.letter ?? item.option ?? item.answer ?? item.value);
+  }
+  const answer = String(value ?? "").trim().toLowerCase();
+  const match = answer.match(/^(?:option\\s*)?([a-d])(?:[.)\\s:]|$)/) || answer.match(/^(?:option\\s*)?([0-3])$/);
+  if (!match) return -1;
+  return /^[0-3]$/.test(match[1]) ? Number(match[1]) : ["a", "b", "c", "d"].indexOf(match[1]);
+}
+
+function questionRows(payload: Record<string, unknown>): AlocQuestion[] {
+  const data = payload.data as Record<string, unknown> | AlocQuestion[] | undefined;
+  const candidates = Array.isArray(data) ? data
+    : data && typeof data === "object" && Array.isArray(data.questions) ? data.questions
+    : data && typeof data === "object" && Array.isArray(data.items) ? data.items
+    : Array.isArray(payload.questions) ? payload.questions
+    : Array.isArray(payload.results) ? payload.results
+    : Array.isArray(payload.items) ? payload.items : [];
+  return candidates as AlocQuestion[];
 }
 
 Deno.serve(async (req: Request) => {
@@ -144,30 +162,33 @@ Deno.serve(async (req: Request) => {
         meta?: { tier?: string; creditsUsed?: number; creditsRemaining?: number };
       };
       if (!upstream.ok) throw new Error("PROVIDER_STATUS_" + upstream.status);
-      const data = payload.data as AlocQuestion[] | { questions?: AlocQuestion[]; items?: AlocQuestion[] } | undefined;
-      const raw = Array.isArray(data) ? data
-        : Array.isArray(data?.questions) ? data.questions
-        : Array.isArray(data?.items) ? data.items : [];
-      const questions = raw.map((item) => {
-        const options = optionList(item.options);
-        const correct = answerIndex(item.correctAnswer);
-        if (!item.id || !(item.text || item.questionHtml) || options.length !== 4 || options.some((x) => !x) || correct < 0) return null;
+      const raw = questionRows(payload as Record<string, unknown>);
+      const rejected = { missingText: 0, missingOptions: 0, missingAnswer: 0 };
+      const questions = raw.map((item, index) => {
+        const rawItem = item as AlocQuestion & Record<string, unknown>;
+        const textValue = rawItem.text ?? rawItem.questionHtml ?? rawItem.questionText ?? rawItem.question ?? rawItem.prompt;
+        const options = optionList(rawItem.options ?? rawItem.choices ?? rawItem.answers);
+        const correct = answerIndex(rawItem.correctAnswer ?? rawItem.correctOption ?? rawItem.correct_option ?? rawItem.answerKey ?? rawItem.answer);
+        if (!textValue) { rejected.missingText++; return null; }
+        if (options.length !== 4 || options.some((x) => !x)) { rejected.missingOptions++; return null; }
+        if (correct < 0) { rejected.missingAnswer++; return null; }
         return {
-          id: String(item.id),
+          id: String(rawItem.id ?? rawItem.questionId ?? crypto.randomUUID()),
           subject_id: "",
           topic_id: null,
-          topic_title: item.metadata?.topic ?? null,
-          question_text: String(item.text ?? item.questionHtml ?? ""),
-          passage_text: item.hasPassage ? String(item.section ?? "") : "",
-          passage_category: item.category ?? null,
+          topic_title: rawItem.metadata?.topic ?? null,
+          question_text: String(textValue),
+          passage_text: rawItem.hasPassage ? String(rawItem.section ?? "") : "",
+          passage_category: rawItem.category ?? null,
           options,
           correct_option: correct,
-          explanation: String(item.metadata?.explanation ?? ""),
+          explanation: String(rawItem.metadata?.explanation ?? rawItem.explanation ?? ""),
           exam_type: "UTME",
-          exam_year: item.year ?? year,
+          exam_year: rawItem.year ?? year,
           source_label: payload.meta?.tier === "free" ? "Powered by ALOC API" : "ALOC historical question",
         };
       }).filter((item): item is NonNullable<typeof item> => item !== null);
+      console.log("ALOC question normalization", JSON.stringify({ subject: item.slug, rawCount: raw.length, acceptedCount: questions.length, rejected }));
       return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
     };
 
