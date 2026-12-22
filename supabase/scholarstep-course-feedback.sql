@@ -58,11 +58,11 @@ drop policy if exists "Authenticated users read tutor reviews" on public.course_
 create policy "Authenticated users read tutor reviews" on public.course_tutor_reviews for select to authenticated using(true);
 drop policy if exists "Enrolled students review course tutors" on public.course_tutor_reviews;
 create policy "Enrolled students review course tutors" on public.course_tutor_reviews for insert to authenticated with check (
- student_id=(select auth.uid()) and exists(select 1 from public.courses c join public.course_enrollments e on e.course_id=c.id where c.id=course_id and c.teacher_id=teacher_id and e.student_id=(select auth.uid()))
+ student_id=(select auth.uid()) and exists(select 1 from public.courses c join public.course_enrollments e on e.course_id=c.id where c.id=course_tutor_reviews.course_id and c.teacher_id=course_tutor_reviews.teacher_id and e.student_id=(select auth.uid()))
 );
 drop policy if exists "Students update own course tutor review" on public.course_tutor_reviews;
 create policy "Students update own course tutor review" on public.course_tutor_reviews for update to authenticated using (
- student_id=(select auth.uid()) and exists(select 1 from public.course_enrollments e where e.course_id=course_id and e.student_id=(select auth.uid()))
+ student_id=(select auth.uid()) and exists(select 1 from public.course_enrollments e where e.course_id=course_tutor_reviews.course_id and e.student_id=(select auth.uid()))
 ) with check (
  student_id=(select auth.uid()) and exists(select 1 from public.courses c join public.course_enrollments e on e.course_id=c.id where c.id=course_id and c.teacher_id=teacher_id and e.student_id=(select auth.uid()))
 );
