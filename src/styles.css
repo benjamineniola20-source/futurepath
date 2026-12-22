@@ -1120,3 +1120,9 @@
 .sc-lesson-navigation>div:last-child{display:flex;gap:8px;flex-wrap:wrap}
 .sc-assignment-closed-note{display:block;margin-top:7px;color:var(--muted,#667085);font-size:12px}
 @media(max-width:560px){.sc-lesson-navigation{align-items:flex-start;flex-direction:column}.sc-lesson-navigation>div:last-child{width:100%}.sc-lesson-navigation>div:last-child button{flex:1}}
+
+
+/* Accepted answers in the student discussion board */
+.fp-accepted-answer{border-left:3px solid #24966b;padding-left:10px;background:rgba(36,150,107,.06)}
+.fp-accepted-label{display:block;margin-bottom:5px;color:#16845b;font-size:11px}
+.fp-accept-answer{display:block;margin-top:8px;border:1px solid var(--border,#d0d5dd);border-radius:7px;padding:6px 9px;background:var(--surface,#f8fafc);color:inherit;font:inherit;font-size:11px}
