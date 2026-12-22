@@ -62,7 +62,7 @@ export default function App(){
  const [isOnline,setIsOnline]=useState(typeof navigator==="undefined"?true:navigator.onLine),[questionBankCount,setQuestionBankCount]=useState(0),[bankQuestions,setBankQuestions]=useState<Question[]>([]),[offlineLastSync,setOfflineLastSync]=useState<string|null>(null);
  const [quizMode,setQuizMode]=useState<"quiz"|"mock">("quiz"),[quizExamType,setQuizExamType]=useState<"ALL"|"UTME"|"POST_UTME"|"PRACTICE">("UTME"),[postUtmeInstitution,setPostUtmeInstitution]=useState(""),[examStartedAt,setExamStartedAt]=useState(0),[examDeadline,setExamDeadline]=useState(0),[secondsLeft,setSecondsLeft]=useState(0); const [quizQuestionCount,setQuizQuestionCount]=useState(10),[quizDurationMinutes,setQuizDurationMinutes]=useState(10),[fullExamDurationMinutes,setFullExamDurationMinutes]=useState(120);
  const encouragements=[{quote:"Small steps every day create remarkable progress.",tag:"Keep showing up"},{quote:"You do not have to know everything today. Learn one thing well.",tag:"One step at a time"},{quote:"A difficult question is a chance to become stronger.",tag:"Stay curious"},{quote:"Your score is feedback, not your identity. Use it to grow.",tag:"Progress over perfection"},{quote:"Every focused minute is an investment in your future.",tag:"Your effort matters"},{quote:"Mistakes are part of learning. Review them, then try again.",tag:"Learn and improve"},{quote:"You are allowed to learn at your own pace. Keep moving.",tag:"Your journey counts"}];
- const dailyEncouragement=encouragements[Math.floor(Date.now()/86400000)%encouragements.length]; const [selectedExamSubjects,setSelectedExamSubjects]=useState<string[]>([]),[examSubjectSearch,setExamSubjectSearch]=useState(""),[isFullExam,setIsFullExam]=useState(false),[examSubjectFilter,setExamSubjectFilter]=useState("");
+ const dailyEncouragement=encouragements[Math.floor(Date.now()/86400000)%encouragements.length]; const [selectedExamSubjects,setSelectedExamSubjects]=useState<string[]>([]),[examSubjectSearch,setExamSubjectSearch]=useState(""),[isFullExam,setIsFullExam]=useState(false),[examSubjectFilter,setExamSubjectFilter]=useState(""); const [practiceMode,setPracticeMode]=useState<"single"|"combined"|"multi">("single");
  const submittingRef=useRef(false);
  const submitQuizRef=useRef<()=>Promise<void>>(async()=>{});
  const [adminTab,setAdminTab]=useState<"overview"|"students"|"teachers"|"courses"|"teacher-questions"|"performance"|"questions"|"content"|"note"|"question"|"challenges"|"announcements"|"support"|"resources"|"subjects"|"topics"|"revenue"|"import">("overview");
@@ -247,11 +247,11 @@ export default function App(){
   finally{setBusy(false)}
  }
 
- async function startMultiSubjectCbt(){
+ async function startMultiSubjectCbt(requiredCount=4){
   const english=subjects.find(x=>x.name.toLowerCase().includes("use of english"));
-  const chosenIds=quizExamType==="UTME"?[...(english?[english.id]:[]),...selectedExamSubjects.filter(id=>id!==english?.id)]:selectedExamSubjects;
-  if(chosenIds.length!==4){setError(quizExamType==="UTME"?"Select Use of English and exactly three other subjects.":"Select exactly four Post-UTME subjects.");return}
-  if(new Set(chosenIds).size!==4){setError("Choose four different subjects.");return}
+  const chosenIds=requiredCount===4&&quizExamType==="UTME"?[...(english?[english.id]:[]),...selectedExamSubjects.filter(id=>id!==english?.id)]:selectedExamSubjects;
+  if(chosenIds.length!==requiredCount){setError("Select exactly "+requiredCount+" different subjects.");return}
+  if(new Set(chosenIds).size!==requiredCount){setError("Choose different subjects.");return}
   if(quizExamType==="POST_UTME"&&!postUtmeInstitution){setError("Choose your university first.");return}
   setBusy(true);setError("");setNotice("");setResult(null);setAnswers({});setFlagged({});setReviews({});
   try{
