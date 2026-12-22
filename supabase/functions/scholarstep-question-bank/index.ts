@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
     const base = "https://dev.aloc.com.ng/api/v1";
     const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
       const isEnglish = item.name.toLowerCase().includes("use of english");
-      const generated = mode === "full-mock" || mode === "full-utme" || count > 10;
+      const generated = mode === "full-mock" || mode === "full-utme" || count >= 10;
       let endpoint: string;
       let init: RequestInit;
       if (generated) {
