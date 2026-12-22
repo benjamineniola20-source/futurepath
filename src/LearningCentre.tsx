@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, Clock3, FileText, GraduationCap, Plus, RefreshCw, ShieldCheck, Users, Video, Wallet, UserRound } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock3, FileText, GraduationCap, Plus, RefreshCw, ShieldCheck, Users, Video } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import CourseExtras from "./CourseExtras";
 import TeacherQuestionPanel from "./TeacherQuestionPanel";
