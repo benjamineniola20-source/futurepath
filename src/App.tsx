@@ -199,9 +199,9 @@ export default function App(){
     const known=new Set(chosen.map(q=>q.id));
     chosen=[...chosen,...((institutionQuestions||[]) as Question[]).filter(q=>!known.has(q.id))].slice(0,targetCount);
    }
-   if(chosen.length<targetCount&&navigator.onLine&&supabase&&requestedExamType==="UTME"){
+   if(chosen.length<targetCount&&navigator.onLine&&supabase&&(requestedExamType==="UTME"||requestedExamType==="POST_UTME")){
     try{
-     const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear);
+     const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear,requestedExamType,requestedExamType==="POST_UTME"?postUtmeInstitution:undefined);
      const known=new Set(chosen.map(q=>q.id));
      chosen=[...chosen,...remote.questions.filter(q=>!known.has(q.id))].slice(0,targetCount);
      if(remote.attributionRequired)setNotice("Powered by ALOC API · Questions are provided for evaluation while using the free trial.");
