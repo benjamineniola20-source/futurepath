@@ -40,10 +40,14 @@ function answerIndex(value: unknown): number {
     const item = value as Record<string, unknown>;
     return answerIndex(item.letter ?? item.option ?? item.answer ?? item.value);
   }
-  const answer = String(value ?? "").trim().toLowerCase();
-  const match = answer.match(/^(?:option\\s*)?([a-d])(?:[.)\\s:]|$)/) || answer.match(/^(?:option\\s*)?([0-3])$/);
-  if (!match) return -1;
-  return /^[0-3]$/.test(match[1]) ? Number(match[1]) : ["a", "b", "c", "d"].indexOf(match[1]);
+  let answer = String(value ?? "").trim().toLowerCase();
+  if (answer.startsWith("option")) answer = answer.slice(6).trim();
+  const first = answer[0];
+  if (["a", "b", "c", "d"].includes(first) && (answer.length === 1 || [".", ")", ":", " "].includes(answer[1]))) {
+    return ["a", "b", "c", "d"].indexOf(first);
+  }
+  if (/^[0-3]$/.test(answer)) return Number(answer);
+  return -1;
 }
 
 function questionRows(payload: Record<string, unknown>): AlocQuestion[] {
