@@ -262,6 +262,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setEditingCourseId(course.id);
     setCourseForm({ title: course.title, short_description: course.short_description, description: course.description, category: course.category, level: course.level, education_level: course.education_level, class_level: course.class_level || "", curriculum: course.curriculum || "", subject_name: course.subject_name || "", student_stream: course.student_stream || "All streams", price_ngn: String(course.price_ngn || 0) });
     setTab("teach");
+    navigateTeacher("tools","teacher-create-course");
     setNotice("Editing " + course.title + ". Save your changes when finished.");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
