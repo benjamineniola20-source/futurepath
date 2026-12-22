@@ -1235,3 +1235,46 @@
 .fp-dark .fp-market-search,.fp-dark .fp-market-profile,.fp-dark .fp-market-categories button,.fp-dark .fp-market-product,.fp-dark .fp-market-bottom-links>button{background:#17263a;border-color:#304158}
 .fp-dark .fp-market-brand b,.fp-dark .fp-market-section-title h2,.fp-dark .fp-market-product-info>b,.fp-dark .fp-market-bottom-links b{color:#e4edf7}
 .fp-dark .fp-market-product-info>div{border-color:#304158}
+
+
+/* Compact student profile inspired by the supplied Campus Culture reference */
+.fp-profile-page{max-width:920px!important;padding-top:8px!important}
+.fp-profile-page-top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 15px}
+.fp-profile-page-top small{font-size:8px;letter-spacing:1.7px;font-weight:850;color:#8296a9}
+.fp-profile-page-top h1{margin:4px 0 0;font:850 22px Manrope,sans-serif;color:#203b56}
+.fp-profile-top-actions{display:flex;align-items:center;gap:7px}
+.fp-profile-top-actions button{width:37px;height:37px;display:grid;place-items:center;border:1px solid #e2eaf1;border-radius:12px;background:#fff;color:#3d7199}
+.fp-profile-top-actions .fp-profile-admin-action{background:#edf5fc;border-color:#cfe0ef;color:#205e8d}
+.fp-profile-cover{position:relative;display:flex;align-items:center;gap:17px;padding:22px 20px;border:1px solid #e4ebf1;border-radius:19px;background:linear-gradient(120deg,#f1f7fc,#fff 68%,#eef6f8);min-height:142px}
+.fp-profile-cover-avatar{width:88px;height:88px;flex:0 0 88px;display:grid;place-items:center;overflow:hidden;border:4px solid #fff;border-radius:50%;background:#e5f0f8;color:#4b83a9;box-shadow:0 4px 18px #244e6d18}
+.fp-profile-cover-avatar img{width:100%;height:100%;object-fit:cover}
+.fp-profile-cover-copy{min-width:0;display:grid;gap:5px}
+.fp-profile-cover-copy h2{margin:0;color:#203b56;font:850 20px Manrope,sans-serif;overflow-wrap:anywhere}
+.fp-profile-cover-copy p{margin:0;color:#6e8295;font-size:11px}
+.fp-profile-cover-copy span{width:max-content;max-width:100%;padding:5px 9px;border-radius:20px;background:#e7f1f9;color:#3d7197;font-size:9px;font-weight:800}
+.fp-profile-edit-button{margin-left:auto;align-self:flex-start;border:1px solid #d8e5ef;border-radius:10px;padding:8px 11px;background:#fff;color:#326c98;font-size:10px;font-weight:850;white-space:nowrap}
+.fp-profile-quick-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.fp-profile-quick-stats>div{display:grid;gap:4px;padding:12px 14px;border:1px solid #e6edf3;border-radius:13px;background:#fff}
+.fp-profile-quick-stats b{color:#244763;font:850 18px Manrope,sans-serif}
+.fp-profile-quick-stats small{color:#8593a2;font-size:9px}
+.fp-profile-student-id{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:12px 15px;border:1px solid #dce8f1;border-radius:13px;background:#f8fbfe}
+.fp-profile-student-id>div{display:grid;gap:4px}
+.fp-profile-student-id small{color:#7d91a4;font-size:8px;font-weight:850;letter-spacing:1.3px}
+.fp-profile-student-id b{color:#1f4f76;font:850 14px Manrope,sans-serif;letter-spacing:1px}
+.fp-profile-student-id>span{padding:5px 8px;border-radius:20px;background:#e6f5ed;color:#2f8058;font-size:8px;font-weight:900;letter-spacing:.8px}
+.fp-profile-page .fp-personal-segments{margin:14px 0}
+.fp-profile-page .fp-student-id-card{margin-top:0}
+@media(max-width:520px){
+ .fp-profile-cover{gap:12px;padding:17px 13px;min-height:122px;flex-wrap:wrap}
+ .fp-profile-cover-avatar{width:68px;height:68px;flex-basis:68px}
+ .fp-profile-cover-copy h2{font-size:16px}
+ .fp-profile-cover-copy p{font-size:10px}
+ .fp-profile-edit-button{position:absolute;right:12px;bottom:12px;padding:7px 9px}
+ .fp-profile-cover-copy{padding-right:0;padding-bottom:18px}
+ .fp-profile-quick-stats{gap:7px}
+ .fp-profile-quick-stats>div{padding:10px 9px}
+ .fp-profile-quick-stats b{font-size:16px}
+ .fp-profile-quick-stats small{font-size:8px}
+}
+.fp-dark .fp-profile-cover,.fp-dark .fp-profile-quick-stats>div,.fp-dark .fp-profile-student-id,.fp-dark .fp-profile-top-actions button{background:#17263a;border-color:#304158}
+.fp-dark .fp-profile-page-top h1,.fp-dark .fp-profile-cover-copy h2,.fp-dark .fp-profile-quick-stats b,.fp-dark .fp-profile-student-id b{color:#e4edf7}
