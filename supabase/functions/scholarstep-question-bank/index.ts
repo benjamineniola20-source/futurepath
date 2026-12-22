@@ -12,6 +12,10 @@ type AlocQuestion = {
   options?: Record<string,string> | string[];
   correctAnswer?: string;
   subject?: string;
+  institution?: string;
+  institutionName?: string;
+  university?: string;
+  provenance?: { institution?: string; institutionName?: string; university?: string };
   year?: number;
   metadata?: { topic?: string; explanation?: string };
   hasPassage?: boolean;
@@ -92,13 +96,18 @@ Deno.serve(async (req: Request) => {
     const subjectIds = Array.isArray(body.subjectIds) ? body.subjectIds.map((id) => String(id)) : [];
     const year = body.year === null || body.year === undefined || body.year === ""
       ? null : Number(body.year);
+    const requestedExamType = String(body.examType ?? "UTME").toUpperCase();
+    const providerExamType = requestedExamType === "POST_UTME" ? "post_utme" : "jamb";
+    const institutionName = String(body.institutionName ?? "").trim();
+    if (!["UTME", "POST_UTME"].includes(requestedExamType)) return json({ error: "This question service supports UTME and Post-UTME requests." }, 400);
+    if (requestedExamType === "POST_UTME" && !institutionName) return json({ error: "Choose the university for your Post-UTME practice." }, 400);
 
     if (!["full-mock", "full-utme"].includes(mode) && !subjectId) return json({ error: "Choose a subject first." }, 400);
     if (["full-mock", "full-utme"].includes(mode) && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A UTME paper needs four different subjects, including Use of English." }, 400);
     if (!Number.isInteger(count) || count < 1 || count > 40) {
       return json({ error: "Question count must be between 1 and 40." }, 400);
     }
-    if (year !== null && (count > 10 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
+    if (year !== null && (requestedExamType === "POST_UTME" || count > 10 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
       return json({ error: "Year-specific provider requests currently support up to 10 questions." }, 400);
     }
 
@@ -129,8 +138,7 @@ Deno.serve(async (req: Request) => {
 
     const base = "https://dev.aloc.com.ng/api/v1";
     const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
-      const isEnglish = item.name.toLowerCase().includes("use of english");
-      const generated = mode === "full-mock" || mode === "full-utme" || count > 10;
+      const generated = providerExamType === "jamb" && (mode === "full-mock" || mode === "full-utme" || count > 10);
       let endpoint: string;
       let init: RequestInit;
       if (generated) {
@@ -140,7 +148,7 @@ Deno.serve(async (req: Request) => {
           headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({
             subject: item.slug,
-            examType: "jamb",
+            examType: providerExamType,
             preset: preset || (count > 10 ? "jamb_standard_40" : "micro_test_10"),
             shuffleOptions: true,
             seed: crypto.randomUUID(),
@@ -150,11 +158,12 @@ Deno.serve(async (req: Request) => {
       } else {
         const params = new URLSearchParams({
           subject: item.slug,
-          examType: "jamb",
+          examType: providerExamType,
           country: "NG",
           limit: String(count),
-          random: "true",
+          ...(count <= 10 ? { random: "true" } : {}),
           contentSource: "historical",
+          ...(requestedExamType === "POST_UTME" ? { institution: institutionName } : {}),
         });
         if (year !== null) params.set("year", String(year));
         endpoint = base + "/questions?" + params.toString();
@@ -187,8 +196,9 @@ Deno.serve(async (req: Request) => {
           options,
           correct_option: correct,
           explanation: String(rawItem.metadata?.explanation ?? rawItem.explanation ?? ""),
-          exam_type: "UTME",
+          exam_type: requestedExamType,
           exam_year: rawItem.year ?? year,
+          institution_name: requestedExamType === "POST_UTME" ? String(rawItem.institution ?? rawItem.institutionName ?? rawItem.university ?? rawItem.metadata?.institution ?? rawItem.provenance?.institution ?? rawItem.provenance?.institutionName ?? rawItem.provenance?.university ?? "") || null : null,
           source_label: payload.meta?.tier === "free" ? "Powered by ALOC API" : "ALOC historical question",
         };
       }).filter((item): item is NonNullable<typeof item> => item !== null);
@@ -223,7 +233,8 @@ Deno.serve(async (req: Request) => {
         questions = set.questions.map((q) => ({ ...q, subject_id: subjectList[0].id })).slice(0, count);
         tiers = [set.tier]; creditsUsed = set.used; creditsRemaining = set.remaining;
       }
-      if (!questions.length) return json({ error: "The provider returned no usable questions for the selected subject(s)." }, 404);
+      if (requestedExamType === "POST_UTME") questions = questions.filter((q) => String(q.institution_name ?? "").toLowerCase() === institutionName.toLowerCase());
+      if (!questions.length) return json({ error: "The provider returned no usable questions for the selected subject(s). Check that the selected exam and institution have available questions." }, 404);
       return json({
         questions,
         provider: "ALOC",
