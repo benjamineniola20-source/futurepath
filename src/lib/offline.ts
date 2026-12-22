@@ -204,21 +204,34 @@ export async function syncPendingOfflineAttempts(): Promise<number> {
   return synced;
 }
 
+// Serialize active-exam writes and clears. This prevents a delayed autosave
+// from restoring a completed test after the student has submitted it.
+let activeExamQueue: Promise<void> = Promise.resolve();
+
+function queueActiveExamOperation(operation: () => Promise<void>): Promise<void> {
+  activeExamQueue = activeExamQueue.catch(() => {}).then(operation);
+  return activeExamQueue;
+}
+
 export async function saveActiveExam<T>(exam: T): Promise<void> {
-  await writeValue(ACTIVE_STORE, exam, "current");
+  await queueActiveExamOperation(() => writeValue(ACTIVE_STORE, exam, "current"));
 }
 
 export async function getActiveExam<T>(): Promise<T | null> {
+  await activeExamQueue.catch(() => {});
   return (await readValue<T>(ACTIVE_STORE, "current")) || null;
 }
 
 export async function clearActiveExam(): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(ACTIVE_STORE, "readwrite");
-    tx.objectStore(ACTIVE_STORE).delete("current");
-    tx.oncomplete = () => { db.close(); resolve(); };
-    tx.onerror = () => { db.close(); reject(tx.error); };
+  await queueActiveExamOperation(async () => {
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(ACTIVE_STORE, "readwrite");
+      tx.objectStore(ACTIVE_STORE).delete("current");
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    });
   });
 }
 
