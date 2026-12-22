@@ -33,8 +33,10 @@ export async function fetchProviderPracticeQuestions(
   subjectId: string,
   count = 10,
   year: number | null = null,
+  examType: "UTME" | "POST_UTME" = "UTME",
+  institutionName?: string,
 ): Promise<ProviderQuestionResult> {
-  return invokeQuestionBank({ subjectId, count, year });
+  return invokeQuestionBank({ subjectId, count, year, examType, institutionName });
 }
 
 export async function fetchProviderFullMock(subjectIds: string[]): Promise<ProviderQuestionResult> {
