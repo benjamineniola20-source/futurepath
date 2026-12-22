@@ -261,8 +261,8 @@ export default function App(){
    const all:Question[]=[];let usedProvider=false;
    for(const sid of chosenIds){
     let pool=snapshot.questions.filter(q=>q.subject_id===sid&&q.exam_type===quizExamType&&(quizExamType!=="POST_UTME"||String(q.institution_name||"").trim()===postUtmeInstitution)).sort(()=>Math.random()-.5).slice(0,perSubject);
-    if(pool.length<perSubject&&navigator.onLine&&supabase&&quizExamType==="UTME"){
-     const remote=await fetchProviderPracticeQuestions(sid,perSubject,null);
+    if(pool.length<perSubject&&navigator.onLine&&supabase&&(quizExamType==="UTME"||quizExamType==="POST_UTME")){
+     const remote=await fetchProviderPracticeQuestions(sid,perSubject,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined);
      const known=new Set(pool.map(q=>q.id));pool=[...pool,...remote.questions.filter(q=>!known.has(q.id))].slice(0,perSubject);usedProvider=true;
      if(remote.attributionRequired)setNotice("Powered by ALOC API · Provider attribution applies.");
     }
