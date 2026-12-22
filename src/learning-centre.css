@@ -209,3 +209,7 @@
 .sc-course-advanced[open]>summary:after{content:"−"}
 .sc-course-advanced-fields{display:grid;gap:12px;padding:0 13px 13px}
 .sc-course-advanced-fields label{min-width:0}
+
+
+.sc-course-tutor-rating{display:flex;align-items:center;gap:8px;margin:9px 0 2px;padding-top:8px;border-top:1px solid var(--border,#eaecf0);font-size:11px;color:var(--muted,#667085)}
+.sc-course-tutor-rating b{color:#b7791f;font-size:12px}
