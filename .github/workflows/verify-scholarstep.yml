@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - scholarstep-account-separation
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
