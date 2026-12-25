@@ -36,6 +36,8 @@ export default function AuthGate({ children }: Props) {
   const [phoneOtp, setPhoneOtp] = useState("");
   const [phoneOtpPending, setPhoneOtpPending] = useState(false);
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [signupStep, setSignupStep] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -182,6 +184,8 @@ export default function AuthGate({ children }: Props) {
         setMode("login");
         setMessage("Your password has been changed. Sign in with your new password.");
       } else if (mode === "signup") {
+        if (password.length < 10 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) throw new Error("Use at least 10 characters with uppercase, lowercase and a number.");
+        if (password !== confirmPassword) throw new Error("Your passwords do not match.");
         const metadata = portal === "teacher" ? { account_type: "teacher", full_name: fullName.trim(), phone: phone.trim(), teacher_application: { display_name: fullName.trim(), phone: phone.trim(), teaching_area: teacherArea.trim(), qualification: teacherQualification.trim(), expertise: teacherExpertise.split(",").map(v => v.trim()).filter(Boolean), bio: teacherBio.trim() } } : { account_type: "student", full_name: fullName.trim(), phone: phone.trim(), education_level: educationLevel, class_level: educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary" ? classLevel : "", student_stream: (educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary") ? studentStream : "", learning_goals: learningGoals, subjects_of_interest: subjectsOfInterest.split(",").map(v => v.trim()).filter(Boolean) };
         const { data, error: authError } = await supabase.auth.signUp({
           ...(loginMethod === "phone" ? { phone: normalizedPhone(phone) } : { email: email.trim() }),
@@ -262,10 +266,17 @@ export default function AuthGate({ children }: Props) {
         <button type="button" className={mode === "signup" ? "selected" : ""} onClick={() => { setMode("signup"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><UserPlus size={16}/> Create account</button>
         <button type="button" className={mode === "login" ? "selected" : ""} onClick={() => { setMode("login"); setPhoneOtpPending(false); setError(""); setMessage(""); }}><LogIn size={16}/> Sign in</button>
       </div>}
+      {mode === "signup" && !phoneOtpPending && <div className="auth-stepper" aria-label="Registration progress">
+        <div className="auth-stepper-heading"><b>Registration · Step {signupStep+1} of 3</b><span>{["Personal details","Learning / teaching","Secure login"][signupStep]}</span></div>
+        <div className="auth-stepper-track">{[0,1,2].map(step=><span key={step} className={step<=signupStep?"active":""}/>)}</div>
+      </div>}
       <form onSubmit={handleSubmit} className="auth-form">
-        {mode === "signup" && !phoneOtpPending && <>
+        {mode === "signup" && !phoneOtpPending && signupStep === 0 && <>
           <label>Full name<input autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} placeholder="Enter your full name" required /></label>
-          {portal === "student" ? <>
+          <label>{portal === "teacher" ? "Phone number" : "Phone number (optional)"}<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required={portal==="teacher"}/></label>
+          <p className="auth-footnote">Account recovery will use your verified email, not guessable personal questions.</p>
+        </>}
+        {mode === "signup" && !phoneOtpPending && signupStep === 1 && (portal === "student" ? <>
           <label>Education level<select value={educationLevel} onChange={e => { setEducationLevel(e.target.value); setClassLevel(e.target.value === "Junior Secondary" ? "JSS1" : "SS1"); }}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>
           {(educationLevel === "Junior Secondary" || educationLevel === "Senior Secondary") && <label>Current class<select value={classLevel} onChange={e => setClassLevel(e.target.value)}>{(educationLevel === "Junior Secondary" ? ["JSS1","JSS2","JSS3"] : ["SS1","SS2","SS3"]).map(item => <option key={item}>{item}</option>)}</select></label>}
           {(educationLevel === "Senior Secondary" || educationLevel === "Junior Secondary") && <label>Student category<select value={studentStream} onChange={e=>setStudentStream(e.target.value)}><option>Science</option><option>Social Science</option><option>Commercial</option></select><small>This helps ScholarStep recommend relevant WAEC and NECO subjects and courses.</small></label>}
@@ -274,24 +285,35 @@ export default function AuthGate({ children }: Props) {
         </> : <>
           <label>Teaching area<input required value={teacherArea} onChange={e=>setTeacherArea(e.target.value)} placeholder="e.g. Mathematics"/></label>
           <label>Qualification<input required value={teacherQualification} onChange={e=>setTeacherQualification(e.target.value)} placeholder="Your relevant qualification"/></label>
-          <label>Subjects / expertise<input value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label>
+          <label>Subjects / expertise<input required value={teacherExpertise} onChange={e=>setTeacherExpertise(e.target.value)} placeholder="Separate with commas"/></label>
           <label>Short teaching biography<textarea rows={3} value={teacherBio} onChange={e=>setTeacherBio(e.target.value)} placeholder="Briefly describe your teaching experience"/></label>
-        </>}
-        </>}
-        {mode !== "reset" && mode !== "forgot" && !phoneOtpPending && <>
+          <p className="auth-footnote">Teacher accounts remain restricted until an administrator approves the application.</p>
+        </>)}
+        {mode === "signup" && !phoneOtpPending && signupStep === 2 && <>
           <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setError("");}}>Phone number</button></div>
           {loginMethod==="email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label> : <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required /></label>}
-          {mode==="signup" && loginMethod==="email" && <label>Phone number (optional)<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="For contact and account recovery"/></label>}
+          <label>Create password<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 10 characters" minLength={10} required /></label>
+          <label>Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} placeholder="Enter the same password" minLength={10} required /></label>
+          <small>Use at least 10 characters, including uppercase, lowercase and a number.</small>
+        </>}
+        {mode !== "signup" && mode !== "reset" && mode !== "forgot" && <>
+          <div className="auth-tabs"><button type="button" className={loginMethod==="email"?"selected":""} onClick={()=>{setLoginMethod("email");setError("");}}>Email</button><button type="button" className={loginMethod==="phone"?"selected":""} onClick={()=>{setLoginMethod("phone");setError("");}}>Phone number</button></div>
+          {loginMethod==="email" ? <label>Email address<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="you@example.com" required /></label> : <label>Phone number<input type="tel" autoComplete="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="+2348012345678" required /></label>}
+          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Your password" required /></label>
         </>}
         {mode === "forgot" && <label>Email address<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com" required /></label>}
-        {mode === "reset" ? <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label> : mode !== "forgot" && !phoneOtpPending && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
+        {mode === "reset" && <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" minLength={8} required /></label>}
         {mode === "login" && loginMethod==="email" && <button type="button" className="text-button" onClick={() => { setMode("forgot"); setLoginMethod("email"); setError(""); setMessage(""); }}>Forgot password?</button>}
         {mode === "forgot" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
         {mode === "reset" && <button type="button" className="text-button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Back to sign in</button>}
         {phoneOtpPending && <section className="auth-otp-step"><h2>Verify your phone number</h2><p>Enter the 6-digit code sent by SMS to <b>{phone}</b>. You will stay on this page. After verification, your account will open automatically.</p><label>6-digit verification code<input inputMode="numeric" autoComplete="one-time-code" value={phoneOtp} onChange={e=>setPhoneOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" maxLength={6} required /></label><button type="button" className="auth-submit" disabled={busy||phoneOtp.length!==6} onClick={verifyPhoneOtp}>{busy?"Verifying…":"Verify and continue"}</button><button type="button" className="text-button" onClick={()=>{setPhoneOtpPending(false);setPhoneOtp("");setMessage("You can check the phone number and try registration again.");}}>Change phone number</button></section>}
         {error && <p className="auth-error" role="alert">{error}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
-        {!phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "signup" ? "Create my account" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
+        {mode === "signup" && !phoneOtpPending && <div className="auth-step-actions">
+          {signupStep>0 && <button type="button" className="text-button" onClick={()=>{setSignupStep(s=>s-1);setError("");}}>← Back</button>}
+          {signupStep<2 ? <button type="button" className="auth-submit" onClick={()=>{setError("");if(signupStep===0&&(!fullName.trim()||(portal==="teacher"&&!phone.trim()))){setError("Please complete the required personal details.");return;}if(signupStep===1&&portal==="teacher"&&(!teacherArea.trim()||!teacherQualification.trim()||!teacherExpertise.trim())){setError("Please complete your teaching area, qualification and subjects.");return;}setSignupStep(s=>s+1);}}>Continue →</button> : <button className="auth-submit" type="submit" disabled={busy}>{busy?"Please wait...":"Create my account"}</button>}
+        </div>}
+        {mode !== "signup" && !phoneOtpPending && <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait..." : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Save new password" : "Sign in to ScholarStep"}</button>}
       </form>
       <button type="button" className="text-button" onClick={()=>{setPortal(null);setMode("login");setError("");setMessage("");}}>← Change portal</button>
       {portal === "student" && mode !== "forgot" && mode !== "reset" && !phoneOtpPending && <div className="auth-google-wrap"><div className="auth-divider"><span>or continue with</span></div><button type="button" className="auth-google-button" onClick={()=>void signInWithGoogle()} disabled={busy}><span className="auth-google-mark">G</span>Continue with Google</button></div>}
