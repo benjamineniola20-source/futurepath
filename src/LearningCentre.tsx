@@ -88,6 +88,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
   const [quizQuestionLimit, setQuizQuestionLimit] = useState("10");
   const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
+  const [manualQuestion, setManualQuestion] = useState({prompt:"",options:"",correct_option:"0",points:"1",explanation:""});
   const [quizForm, setQuizForm] = useState({ title:"", topic:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
   const [activeQuizAttemptId, setActiveQuizAttemptId] = useState<string | null>(null);
@@ -382,6 +383,33 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setActiveCourseQuiz(quiz); setActiveQuizQuestions([]); setSelectedBankQuestionIds([]); setExistingQuizQuestionCount(0);
     const { count, error: countError } = await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);
     if (countError) setError(countError.message); else setExistingQuizQuestionCount(count || 0);
+  }
+
+  async function addManualQuizQuestion(quiz:CourseQuiz) {
+    if (!supabase || !isOnline || !selectedCourse || selectedCourse.teacher_id!==userId) return;
+    const prompt=manualQuestion.prompt.trim();
+    const options=manualQuestion.options.split("\n").map(v=>v.trim()).filter(Boolean);
+    const correct=Number(manualQuestion.correct_option);
+    const current=await supabase.from("course_quiz_questions").select("id",{count:"exact",head:true}).eq("quiz_id",quiz.id);
+    if(current.error){setError(current.error.message);return;}
+    if((current.count||0)>=100){setError("A quiz can contain up to 100 questions.");return;}
+    if(!prompt || options.length<2 || options.length>6 || !Number.isInteger(correct) || correct<0 || correct>=options.length){
+      setError("Enter a question, 2–6 answer options on separate lines, and choose the correct option.");return;
+    }
+    setBusy(true);setError("");setNotice("");
+    const {error:insertError}=await supabase.from("course_quiz_questions").insert({
+      quiz_id:quiz.id,prompt,options,correct_option:correct,
+      explanation:manualQuestion.explanation.trim()||null,
+      points:Math.max(1,Math.min(100,Number(manualQuestion.points)||1)),
+      sort_order:current.count||0
+    });
+    if(insertError)setError(insertError.message);
+    else{
+      setManualQuestion({prompt:"",options:"",correct_option:"0",points:"1",explanation:""});
+      setExistingQuizQuestionCount((current.count||0)+1);
+      setNotice("Your question has been added to the quiz.");
+    }
+    setBusy(false);
   }
 
   async function addSelectedQuestions(quiz:CourseQuiz) {
@@ -776,6 +804,17 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         </article>)}
         {selectedCourse.teacher_id === userId && activeCourseQuiz && activeQuizQuestions.length===0 && <article className="sc-quiz-builder">
           <div className="sc-section-heading"><div><h4>Question picker: {activeCourseQuiz.title}</h4><p>Select existing published questions from the ScholarStep question bank. Correct answers are copied securely for automatic marking.</p><label>Number of questions in this test<input type="number" min="1" max="100" value={quizQuestionLimit} onChange={e=>setQuizQuestionLimit(e.target.value)}/></label><small>{existingQuizQuestionCount} already added · {Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)} more can be added</small></div><button className="sc-secondary" onClick={()=>setActiveCourseQuiz(null)}>Close</button></div>
+          <div className="sc-manual-question-form">
+            <h4>Or write your own question</h4>
+            <label>Question<textarea rows={3} value={manualQuestion.prompt} onChange={e=>setManualQuestion(v=>({...v,prompt:e.target.value}))} placeholder="Type the question here."/></label>
+            <label>Answer options (one per line)<textarea rows={4} value={manualQuestion.options} onChange={e=>setManualQuestion(v=>({...v,options:e.target.value}))} placeholder={"Option A\nOption B\nOption C\nOption D"}/></label>
+            <div className="sc-form-row">
+              <label>Correct option<select value={manualQuestion.correct_option} onChange={e=>setManualQuestion(v=>({...v,correct_option:e.target.value}))}>{manualQuestion.options.split("\n").map((option,index)=>option.trim()?<option key={index} value={index}>{String.fromCharCode(65+index)} — {option.trim().slice(0,45)}</option>:null)}</select></label>
+              <label>Marks<input type="number" min="1" max="100" value={manualQuestion.points} onChange={e=>setManualQuestion(v=>({...v,points:e.target.value}))}/></label>
+            </div>
+            <label>Explanation (optional)<textarea rows={2} value={manualQuestion.explanation} onChange={e=>setManualQuestion(v=>({...v,explanation:e.target.value}))} placeholder="Explain the correct answer."/></label>
+            <button type="button" className="sc-secondary" disabled={busy||!isOnline||existingQuizQuestionCount>=100} onClick={()=>void addManualQuizQuestion(activeCourseQuiz)}>Add written question</button>
+          </div>
           <input className="sc-quiz-search" value={bankSearch} onChange={e=>setBankSearch(e.target.value)} placeholder="Search question bank…"/>
           <div className="sc-bank-question-list">{bankQuestions.filter(q=>!bankSearch.trim()||q.question_text.toLowerCase().includes(bankSearch.toLowerCase())).slice(0,100).map(q=><label className="sc-bank-question" key={q.id}>
             <input type="checkbox" checked={selectedBankQuestionIds.includes(q.id)} disabled={!selectedBankQuestionIds.includes(q.id) && selectedBankQuestionIds.length>=Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)} onChange={e=>setSelectedBankQuestionIds(old=>e.target.checked && old.length<Math.max(0,Math.min(100,Number(quizQuestionLimit)||10)-existingQuizQuestionCount)?[...old,q.id]:old.filter(id=>id!==q.id))}/>
