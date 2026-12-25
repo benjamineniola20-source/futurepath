@@ -16,10 +16,10 @@ type Lesson = {
   estimated_minutes: number;
 };
 
-type Assignment = { id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
+type Assignment = { topic?: string; id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
 type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null; attachment_path?:string|null; attachment_name?:string|null; attachment_mime_type?:string|null; attachment_size?:number|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
-type CourseQuiz = { id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
+type CourseQuiz = { topic?: string; id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
 type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
 type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; sort_order:number; points:number };
 type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string; status?:string };
@@ -75,7 +75,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   }, [documentViewer]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [assignmentForm, setAssignmentForm] = useState({ title: "", instructions: "", due_at: "", points: "100" });
+  const [assignmentForm, setAssignmentForm] = useState({ title: "", topic: "", instructions: "", due_at: "", points: "100" });
   const [assignmentFile, setAssignmentFile] = useState<File | null>(null);
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string,string>>({});
   const [submissionFiles, setSubmissionFiles] = useState<Record<string,File|null>>({});
@@ -88,7 +88,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [selectedBankQuestionIds, setSelectedBankQuestionIds] = useState<string[]>([]);
   const [quizQuestionLimit, setQuizQuestionLimit] = useState("10");
   const [existingQuizQuestionCount, setExistingQuizQuestionCount] = useState(0);
-  const [quizForm, setQuizForm] = useState({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
+  const [quizForm, setQuizForm] = useState({ title:"", topic:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
   const [activeCourseQuiz, setActiveCourseQuiz] = useState<CourseQuiz | null>(null);
   const [activeQuizAttemptId, setActiveQuizAttemptId] = useState<string | null>(null);
   const [activeQuizQuestions, setActiveQuizQuestions] = useState<SafeQuizQuestion[]>([]);
@@ -363,13 +363,13 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
     setBusy(true); setError(""); setNotice("");
     const { data, error: createError } = await supabase.from("course_quizzes").insert({
-      course_id:selectedCourse.id, lesson_id:quizForm.lesson_id || null, title:quizForm.title.trim(), instructions:quizForm.instructions.trim(),
+      course_id:selectedCourse.id, lesson_id:quizForm.lesson_id || null, title:quizForm.title.trim(), topic:quizForm.topic.trim(), instructions:quizForm.instructions.trim(),
       time_limit_minutes:Math.max(1,Math.min(240,Number(quizForm.time_limit_minutes)||15)),
       attempts_allowed:Math.max(1,Math.min(10,Number(quizForm.attempts_allowed)||1)), status:"draft"
     }).select("*").single();
     if (createError) setError(createError.message);
     else {
-      setQuizForm({ title:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
+      setQuizForm({ title:"", topic:"", instructions:"", lesson_id:"", time_limit_minutes:"15", attempts_allowed:"1" });
       setNotice("Quiz draft created. Select questions from the question bank below.");
       await openCourse(selectedCourse);
       setActiveCourseQuiz(data as CourseQuiz);
@@ -499,7 +499,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     }
     setBusy(true); setError(""); setNotice("");
     const { data: created, error: createError } = await supabase.from("course_assignments").insert({
-      course_id: selectedCourse.id, title: assignmentForm.title.trim(),
+      course_id: selectedCourse.id, title: assignmentForm.title.trim(), topic: assignmentForm.topic.trim(),
       instructions: assignmentForm.instructions.trim(),
       due_at: assignmentForm.due_at ? new Date(assignmentForm.due_at).toISOString() : null,
       points: Math.max(1, Math.min(1000, Number(assignmentForm.points) || 100)), status: "published"
@@ -518,7 +518,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         }
       }
       if (!attachmentFailed) setNotice("Assignment published for enrolled students.");
-      setAssignmentForm({ title: "", instructions: "", due_at: "", points: "100" }); setAssignmentFile(null);
+      setAssignmentForm({ title: "", topic: "", instructions: "", due_at: "", points: "100" }); setAssignmentFile(null);
       await openCourse(selectedCourse);
     }
     setBusy(false);
@@ -715,6 +715,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createAssignment}>
           <h3><Plus size={18}/> Create an assignment</h3>
           <label>Assignment title<input required value={assignmentForm.title} onChange={e => setAssignmentForm(v => ({...v,title:e.target.value}))}/></label>
+          <label>Topic or chapter<input value={assignmentForm.topic} onChange={e => setAssignmentForm(v => ({...v,topic:e.target.value}))} placeholder="e.g. Algebra — Quadratic equations"/></label>
           <label>Instructions<textarea required rows={4} value={assignmentForm.instructions} onChange={e => setAssignmentForm(v => ({...v,instructions:e.target.value}))} placeholder="Explain what students should do."/></label>
           <label>Attach instructions or worksheet (optional)<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={e=>setAssignmentFile(e.target.files?.[0]||null)}/><small>{assignmentFile ? assignmentFile.name : "PDF, PowerPoint, DOCX, TXT or image · maximum 20 MB"}</small></label>
           <div className="sc-form-row">
@@ -729,7 +730,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
             const mine = submissions.find(row => row.assignment_id === item.id && row.student_id === userId);
             const itemSubmissions = submissions.filter(row => row.assignment_id === item.id);
             return <article className="sc-assignment-card" key={item.id}>
-              <div className="sc-section-heading"><div><h4>{item.title}</h4><p>{item.points} marks{item.due_at ? " · Due " + new Date(item.due_at).toLocaleString() : ""}</p></div><span>{item.due_at && new Date(item.due_at).getTime() < Date.now() ? "Deadline passed" : item.status}</span></div>
+              <div className="sc-section-heading"><div><h4>{item.title}</h4><p>{item.topic ? item.topic + " · " : ""}{item.points} marks{item.due_at ? " · Due " + new Date(item.due_at).toLocaleString() : ""}</p></div><span>{item.due_at && new Date(item.due_at).getTime() < Date.now() ? "Deadline passed" : item.status}</span></div>
               <p className="sc-assignment-instructions">{item.instructions}</p>
               {item.attachment_path && <p><button className="sc-file-open" onClick={()=>void openAssignmentAttachment(item)}><FileText size={16}/> Open attachment: {item.attachment_name || "Assignment file"}</button></p>}
               {selectedCourse.teacher_id !== userId && <div className="sc-form">
@@ -760,6 +761,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
           <h3><Plus size={18}/> Create a course quiz</h3>
           <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
+          <label>Topic or chapter<input value={quizForm.topic} onChange={e=>setQuizForm(v=>({...v,topic:e.target.value}))} placeholder="e.g. Cell structure"/></label>
           <label>Attach this quick test to a lesson (optional)<select value={quizForm.lesson_id} onChange={e=>setQuizForm(v=>({...v,lesson_id:e.target.value}))}><option value="">General course quiz</option>{lessons.map(lesson=><option key={lesson.id} value={lesson.id}>{lesson.title}</option>)}</select></label>
            <label>Instructions<textarea rows={3} value={quizForm.instructions} onChange={e=>setQuizForm(v=>({...v,instructions:e.target.value}))} placeholder="Instructions for enrolled students."/></label>
           <div className="sc-form-row">
@@ -787,7 +789,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           const used=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId).length;
           const mine=quizAttempts.filter(a=>a.quiz_id===quiz.id && a.student_id===userId && a.status==="submitted");
           return <article className="sc-quiz-card" key={quiz.id}>
-            <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title + " · " : "Whole course · "}{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
+            <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.topic ? quiz.topic + " · " : ""}{quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title + " · " : "Whole course · "}{quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} allowed attempt(s) · {used} used</p></div><span>{quiz.status}</span></div>
             {quiz.instructions&&<p>{quiz.instructions}</p>}
             {selectedCourse.teacher_id!==userId && <><button className="sc-primary" disabled={busy || !isOnline || used>=quiz.attempts_allowed} onClick={()=>void startCourseQuiz(quiz)}>{used>=quiz.attempts_allowed?"No attempts remaining":"Start quiz"}</button>{mine.map(a=><small key={a.id}>Previous result: {a.score}/{a.max_score} · {new Date(a.submitted_at).toLocaleString()}</small>)}</>}
             {selectedCourse.teacher_id===userId && quiz.status==="published"&&<small>{quizAttempts.filter(a=>a.quiz_id===quiz.id && a.status==="submitted").length} completed student attempt(s) recorded.</small>}
