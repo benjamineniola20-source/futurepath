@@ -1,0 +1,84 @@
+import { useEffect, useState } from "react";
+import { Bell, Copy, Megaphone, UserPlus, Users } from "lucide-react";
+import { supabase } from "./lib/supabase";
+
+type Teacher = { user_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string };
+type Follow = { teacher_id:string };
+type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; created_at:string; expires_at:string };
+type Props = { userId:string; role:string };
+
+export default function TeacherCommunity({userId,role}:Props) {
+ const [teachers,setTeachers]=useState<Teacher[]>([]);
+ const [followed,setFollowed]=useState<string[]>([]);
+ const [announcements,setAnnouncements]=useState<Announcement[]>([]);
+ const [title,setTitle]=useState("");
+ const [message,setMessage]=useState("");
+ const [category,setCategory]=useState("Class update");
+ const [busy,setBusy]=useState(false);
+ const [notice,setNotice]=useState("");
+ const [error,setError]=useState("");
+ const isTeacher=role==="teacher";
+
+ async function load(){
+  if(!supabase||!userId)return;
+  const [t,f,a]=await Promise.all([
+   supabase.from("teacher_profiles").select("user_id,display_name,teaching_area,expertise,bio").eq("application_status","approved").order("display_name"),
+   supabase.from("teacher_follows").select("teacher_id").eq("student_id",userId),
+   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100)
+  ]);
+  if(!t.error)setTeachers((t.data||[]) as Teacher[]);
+  if(!f.error)setFollowed(((f.data||[]) as Follow[]).map(x=>x.teacher_id));
+  if(!a.error)setAnnouncements((a.data||[]) as Announcement[]);
+  if(a.error)setError(a.error.message);
+ }
+ useEffect(()=>{void load()},[userId]);
+ useEffect(()=>{
+  if(!supabase||!userId||isTeacher)return;
+  const target=new URLSearchParams(window.location.search).get("followTeacher");
+  if(!target||target===userId)return;
+  (async()=>{
+   const {error:e}=await supabase.from("teacher_follows").upsert({student_id:userId,teacher_id:target},{onConflict:"student_id,teacher_id",ignoreDuplicates:true});
+   if(!e){setNotice("Teacher followed successfully.");const u=new URL(window.location.href);u.searchParams.delete("followTeacher");window.history.replaceState({}, "",u.toString());await load();}
+   else setError(e.message);
+  })();
+ },[userId,isTeacher]);
+ async function toggleFollow(teacherId:string){
+  if(!supabase||busy)return;setBusy(true);setError("");setNotice("");
+  const result=followed.includes(teacherId)
+   ?await supabase.from("teacher_follows").delete().eq("student_id",userId).eq("teacher_id",teacherId)
+   :await supabase.from("teacher_follows").insert({student_id:userId,teacher_id:teacherId});
+  if(result.error)setError(result.error.message);else{setFollowed(v=>v.includes(teacherId)?v.filter(x=>x!==teacherId):[...v,teacherId]);setNotice(followed.includes(teacherId)?"Teacher unfollowed.":"You are now following this teacher.");}
+  setBusy(false);
+ }
+ async function shareFollowLink(teacherId:string){
+  const url=new URL(window.location.href);url.searchParams.set("followTeacher",teacherId);
+  try{await navigator.clipboard.writeText(url.toString());setNotice("Teacher follow link copied.");}catch{setNotice(url.toString());}
+ }
+ async function publish(e:React.FormEvent){
+  e.preventDefault();if(!supabase||title.trim().length<3||message.trim().length<3)return;
+  setBusy(true);setError("");setNotice("");
+  const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,expires_at:new Date(Date.now()+30*86400000).toISOString()});
+  if(e2)setError(e2.message);else{setTitle("");setMessage("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
+  setBusy(false);
+ }
+ const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
+ return <section className="sc-community-panel">
+  <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":"Follow teachers to receive their class announcements and updates."}</p></div>{!isTeacher&&<span><Users size={17}/>{followed.length} following</span>}</div>
+  {notice&&<p className="sc-community-notice">{notice}</p>}{error&&<p className="sc-community-error">{error}</p>}
+  {isTeacher?<form className="sc-community-form" onSubmit={publish}>
+   <label>Announcement type<select value={category} onChange={e=>setCategory(e.target.value)}><option>Class update</option><option>Schedule change</option><option>Class cancelled</option><option>Apology / explanation</option><option>New lesson</option><option>General</option></select></label>
+   <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="e.g. Today's class rescheduled"/></label>
+   <label>Message<textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={3000} rows={3} required placeholder="Explain what students need to know…"/></label>
+   <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
+   <small>Sent to students following you and students enrolled in your courses. It expires from the active feed after 30 days; academic records are retained.</small>
+  </form>:<div className="sc-teacher-directory">
+   {teachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.user_id)}><Copy size={15}/></button></div></article>)}
+   {!teachers.length&&<p className="sc-community-empty">Approved teacher profiles will appear here.</p>}
+  </div>}
+  <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
+   {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p><small>Expires {new Date(a.expires_at).toLocaleDateString()}</small></article>)}
+   {!visibleAnnouncements.length&&<p className="sc-community-empty">{isTeacher?"You have not sent any announcements yet.":"Follow a teacher or enrol in their course to receive updates here."}</p>}
+  </div>
+ </section>;
+}
