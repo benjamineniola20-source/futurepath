@@ -290,3 +290,7 @@
  .sc-teacher-workspace .sc-teacher-bottom-nav{position:static!important;bottom:auto!important;left:auto!important;right:auto!important;margin:12px 0!important}
  .sc-teacher-workspace .sc-teacher-bottom-nav button span{font-size:10px!important}
 }
+
+
+.sc-activity-share{display:flex;flex-wrap:wrap;gap:8px;margin:9px 0 12px}
+.sc-activity-share button{min-height:36px}
