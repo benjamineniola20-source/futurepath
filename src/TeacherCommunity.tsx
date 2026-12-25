@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, Copy, Megaphone, UserPlus, Users } from "lucide-react";
+import { Bell, Copy, Megaphone, Users } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Teacher = { user_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string };
@@ -14,6 +14,7 @@ export default function TeacherCommunity({userId,role}:Props) {
  const [title,setTitle]=useState("");
  const [message,setMessage]=useState("");
  const [category,setCategory]=useState("Class update");
+ const [area,setArea]=useState("All areas");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const [error,setError]=useState("");
@@ -63,6 +64,8 @@ export default function TeacherCommunity({userId,role}:Props) {
  }
  const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
  const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
+ const visibleTeachers=teachers.filter(t=>area==="All areas"||t.teaching_area===area);
+ const teacherAreas=Array.from(new Set(teachers.map(t=>t.teaching_area).filter(Boolean)));
  return <section className="sc-community-panel">
   <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":"Follow teachers to receive their class announcements and updates."}</p></div>{!isTeacher&&<span><Users size={17}/>{followed.length} following</span>}</div>
   {notice&&<p className="sc-community-notice">{notice}</p>}{error&&<p className="sc-community-error">{error}</p>}
