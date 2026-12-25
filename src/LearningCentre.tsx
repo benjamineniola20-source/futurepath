@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import CourseExtras from "./CourseExtras";
 import CourseFeedback from "./CourseFeedback";
 import TeacherQuestionPanel from "./TeacherQuestionPanel";
+import TeacherCommunity from "./TeacherCommunity";
 
 type Course = {
   id: string; teacher_id: string; title: string; slug: string; short_description: string;
@@ -768,6 +769,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       <button className={tab === "my-learning" ? "active" : ""} onClick={() => setTab("my-learning")}><CheckCircle2 size={16}/> My learning</button></> }
       {profile?.role === "admin" && <button className={tab === "review" ? "active" : ""} onClick={() => setTab("review")}><ShieldCheck size={16}/> Teacher approvals ({pendingTeachers.length})</button>}
     </div>
+    <TeacherCommunity userId={userId} role={profile?.role||"student"}/>
     {!isOnline && <div className="sc-info">You are offline. Your existing CBT content remains available, but course enrolment and teacher actions need an internet connection.</div>}
     {error && <div className="sc-error">{error}</div>}
     {notice && <div className="sc-notice">{notice}</div>}
