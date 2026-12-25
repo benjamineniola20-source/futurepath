@@ -13,7 +13,7 @@ export default function AuthGate({ children }: Props) {
   const [offlineAccount, setOfflineAccount] = useState<OfflineAccount | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [portal, setPortal] = useState<Portal | null>(null);
-  const [accountView, setAccountView] = useState<"loading"|"student"|"admin"|"teacher-application"|"teacher-pending"|"teacher-rejected"|"teacher-suspended"|"teacher-dashboard"|"portal-mismatch"|"verification-error"|"student-profile-setup">("loading");
+  const [accountView, setAccountView] = useState<"loading"|"student"|"admin"|"teacher-application"|"teacher-pending"|"teacher-rejected"|"teacher-suspended"|"teacher-dashboard"|"mfa-challenge"|"portal-mismatch"|"verification-error"|"student-profile-setup">("loading");
   const [teacherArea, setTeacherArea] = useState("");
   const [teacherQualification, setTeacherQualification] = useState("");
   const [teacherExpertise, setTeacherExpertise] = useState("");
@@ -38,6 +38,10 @@ export default function AuthGate({ children }: Props) {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [signupStep, setSignupStep] = useState(0);
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaChallengeId, setMfaChallengeId] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [mfaBusy, setMfaBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -95,7 +99,28 @@ export default function AuthGate({ children }: Props) {
       ]);
       if (profileError) throw profileError;
       if (teacherError) throw teacherError;
-      if (profile?.role === "admin") { if (active) setAccountView("admin"); return; }
+      async function requireSecondFactor() {
+        const { data: assurance, error: assuranceError } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (assuranceError) throw assuranceError;
+        if (assurance.currentLevel !== "aal2" && assurance.nextLevel === "aal2") {
+          const { data: factors, error: factorsError } = await client.auth.mfa.listFactors();
+          if (factorsError) throw factorsError;
+          const factor = factors.totp.find(item => item.status === "verified") || factors.phone.find(item => item.status === "verified");
+          if (factor) {
+            const { data: challenge, error: challengeError } = await client.auth.mfa.challenge({ factorId: factor.id });
+            if (challengeError) throw challengeError;
+            if (active) {
+              setMfaFactorId(factor.id);
+              setMfaChallengeId(challenge.id);
+              setMfaCode("");
+              setAccountView("mfa-challenge");
+            }
+            return true;
+          }
+        }
+        return false;
+      }
+      if (profile?.role === "admin") { if (await requireSecondFactor()) return; if (active) setAccountView("admin"); return; }
       if (portal === "student" && !String(profile?.education_level||"").trim()) { setFullName(String(session.user.user_metadata?.full_name||"")); if(active)setAccountView("student-profile-setup"); return; }
       let status = teacher?.application_status as string | undefined;
       const meta = session.user.user_metadata || {};
@@ -112,6 +137,7 @@ export default function AuthGate({ children }: Props) {
       }
       if (status) {
         if (portal === "student") { if (active) setAccountView("portal-mismatch"); return; }
+        if (status === "approved" && await requireSecondFactor()) return;
         if (active) setAccountView(status === "approved" ? "teacher-dashboard" : status === "rejected" ? "teacher-rejected" : status === "suspended" ? "teacher-suspended" : "teacher-pending");
         return;
       }
@@ -120,6 +146,19 @@ export default function AuthGate({ children }: Props) {
     })().catch(err => { if (active) { setError(err instanceof Error ? err.message : "Could not verify account access."); setAccountView("verification-error"); }});
     return () => { active = false; };
   }, [session, portal, checkingSession]);
+
+  async function verifyLoginMfa() {
+    if (!supabase || !mfaFactorId || !mfaChallengeId || mfaCode.trim().length !== 6) return;
+    setMfaBusy(true); setError("");
+    try {
+      const { error: verifyError } = await supabase.auth.mfa.verify({ factorId: mfaFactorId, challengeId: mfaChallengeId, code: mfaCode.trim() });
+      if (verifyError) throw verifyError;
+      const { data } = await supabase.auth.getSession();
+      if (data.session) { setSession({ ...data.session }); setAccountView("loading"); setMfaChallengeId(""); setMfaCode(""); }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The verification code could not be confirmed.");
+    } finally { setMfaBusy(false); }
+  }
 
   async function saveGoogleStudentProfile(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!supabase||!session)return;setBusy(true);setError("");try{const {error:saveError}=await supabase.from("profiles").update({full_name:fullName.trim(),phone:phone.trim(),education_level:educationLevel,class_level:educationLevel==="Junior Secondary"||educationLevel==="Senior Secondary"?classLevel:"",student_stream:educationLevel==="Junior Secondary"||educationLevel==="Senior Secondary"?studentStream:"",learning_goals:learningGoals,subjects_of_interest:subjectsOfInterest.split(",").map(v=>v.trim()).filter(Boolean)}).eq("id",session.user.id);if(saveError)throw saveError;setAccountView("student");setMessage("Your student profile is ready. Welcome to ScholarStep!");}catch(err){setError(err instanceof Error?err.message:"Could not save your student profile.");}finally{setBusy(false)}}
 
@@ -237,6 +276,7 @@ export default function AuthGate({ children }: Props) {
     if (accountView === "student" || accountView === "admin") return <div className="authenticated-app">{children}</div>;
     if (accountView === "teacher-dashboard") return <TeacherDashboard onSignOut={signOut} displayName={String(session.user.user_metadata?.full_name || "Teacher")}/>;
     if (accountView === "teacher-pending" || accountView === "teacher-rejected" || accountView === "teacher-suspended") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><Presentation size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">TEACHER PORTAL</div><h1>{accountView === "teacher-pending" ? "Application under review" : accountView === "teacher-rejected" ? "Application not approved" : "Teacher access paused"}</h1><p className="auth-intro">{accountView === "teacher-pending" ? "Your teacher application has been received. The admin team will review it. Your teacher dashboard will open after approval." : accountView === "teacher-rejected" ? "Your application was not approved. Please contact the platform administrator for clarification." : "Teacher access is currently suspended. Please contact the platform administrator."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
+    if (accountView === "mfa-challenge") return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><ShieldCheck size={25}/></div><span>Scholar<span>Step</span></span></div><div className="auth-eyebrow">ADDITIONAL ACCOUNT CHECK</div><h1>Verify your sign-in</h1><p className="auth-intro">Enter the six-digit code from your authenticator app to continue to your protected portal.</p><form className="auth-form" onSubmit={event=>{event.preventDefault();void verifyLoginMfa();}}><label>Six-digit verification code<input inputMode="numeric" autoComplete="one-time-code" value={mfaCode} onChange={e=>setMfaCode(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" maxLength={6} required/></label>{error&&<p className="auth-error" role="alert">{error}</p>}<button className="auth-submit" disabled={mfaBusy||mfaCode.length!==6}>{mfaBusy?"Verifying…":"Verify and continue"}</button></form><button type="button" className="text-button" onClick={signOut}>Sign out</button></section></main>;
     if (accountView === "verification-error") return <main className="auth-screen"><section className="auth-card"><h1>We could not verify this account</h1><p className="auth-intro">{error || "Please try again while connected to the internet."}</p><button className="auth-submit" onClick={signOut}>Sign out</button></section></main>;
     if (accountView === "portal-mismatch") return <main className="auth-screen"><section className="auth-card"><h1>This account belongs to the Teacher Portal</h1><p className="auth-intro">Please sign out and choose Teacher Portal to continue.</p><button className="auth-submit" onClick={signOut}>Change portal</button></section></main>;
     if(accountView==="student-profile-setup")return <main className="auth-screen"><section className="auth-card"><div className="auth-brand"><div className="auth-brand-mark"><GraduationCap size={25}/></div><span>Scholar<span>Step</span></span></div><h1>Complete your student profile</h1><p className="auth-intro">Your Google account is connected. Add a few learning details so we can recommend the right subjects and courses. This is a one-time step.</p><form className="auth-form" onSubmit={saveGoogleStudentProfile}><label>Full name<input required value={fullName} onChange={e=>setFullName(e.target.value)}/></label><label>Phone number (optional)<input type="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="08012345678"/></label><label>Education level<select value={educationLevel} onChange={e=>{setEducationLevel(e.target.value);setClassLevel(e.target.value==="Junior Secondary"?"JSS1":"SS1")}}><option>UTME Candidate</option><option>Junior Secondary</option><option>Senior Secondary</option><option>Undergraduate</option><option>Other</option></select></label>{(educationLevel==="Junior Secondary"||educationLevel==="Senior Secondary")&&<><label>Current class<select value={classLevel} onChange={e=>setClassLevel(e.target.value)}>{(educationLevel==="Junior Secondary"?["JSS1","JSS2","JSS3"]:["SS1","SS2","SS3"]).map(v=><option key={v}>{v}</option>)}</select></label><label>Student category<select value={studentStream} onChange={e=>setStudentStream(e.target.value)}><option>Science</option><option>Social Science</option><option>Commercial</option></select></label></>}<label>Learning goal<select value={learningGoals[0]||"UTME preparation"} onChange={e=>setLearningGoals([e.target.value])}><option>UTME preparation</option><option>WAEC preparation</option><option>NECO preparation</option><option>School subjects</option><option>University learning</option></select></label><label>Subjects of interest (optional)<input value={subjectsOfInterest} onChange={e=>setSubjectsOfInterest(e.target.value)} placeholder="Mathematics, Physics, Biology"/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={busy}>{busy?"Saving…":"Save and continue"}</button></form></section></main>;
