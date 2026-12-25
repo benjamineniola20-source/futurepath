@@ -16,10 +16,10 @@ type Lesson = {
   estimated_minutes: number;
 };
 
-type Assignment = { topic?: string; id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
+type Assignment = { topic?: string; share_token?:string|null; share_expires_at?:string|null; id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
 type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null; attachment_path?:string|null; attachment_name?:string|null; attachment_mime_type?:string|null; attachment_size?:number|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
-type CourseQuiz = { topic?: string; id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
+type CourseQuiz = { topic?: string; share_token?:string|null; share_expires_at?:string|null; id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
 type BankQuestion = { id:string; question_text:string; options:string[]; correct_option:number; explanation:string; subject_id:string };
 type SafeQuizQuestion = { question_id:string; prompt:string; options:string[]; sort_order:number; points:number };
 type QuizAttempt = { id:string; quiz_id:string; student_id:string; score:number; max_score:number; submitted_at:string; status?:string };
@@ -200,9 +200,27 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     const params = new URLSearchParams(window.location.search);
     const courseId = params.get("courseId");
     const lessonId = params.get("lessonId");
+    const assignmentId = params.get("assignmentId");
+    const quizId = params.get("quizId");
+    const shareToken = params.get("shareToken");
     if (!courseId) return;
     const course = courses.find(item => item.id === courseId);
-    if (course) void openCourse(course, lessonId || undefined);
+    if (!course) return;
+    if (assignmentId || quizId) {
+      const kind = assignmentId ? "assignment" : "quiz";
+      const table = kind === "assignment" ? "course_assignments" : "course_quizzes";
+      void (async()=>{
+        if (!shareToken || !supabase) { setError("This activity link is incomplete."); return; }
+        const {data,error:linkError}=await supabase.from(table).select("id,share_token,share_expires_at").eq("id",assignmentId||quizId).eq("course_id",courseId).maybeSingle();
+        if (linkError || !data || data.share_token !== shareToken || !data.share_expires_at || new Date(data.share_expires_at).getTime() <= Date.now()) {
+          setError("This activity link has expired, been revoked, or is not available to your account. Sign in with an enrolled student account.");
+          return;
+        }
+        void openCourse(course, lessonId || undefined);
+      })();
+      return;
+    }
+    void openCourse(course, lessonId || undefined);
   }, [userId, courses, selectedCourse]);
 
   async function enrol(course: Course) {
@@ -346,6 +364,45 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       setNotice("Permanent ScholarStep lesson link copied. Students must sign in and have course access to view its attachment.");
     } catch { setError("Could not copy the link. Check clipboard permission."); }
   }
+
+  async function shareCourseActivity(kind:"assignment"|"quiz", id:string) {
+    if (!supabase || !selectedCourse || selectedCourse.teacher_id!==userId || !isOnline) return;
+    const table=kind==="assignment"?"course_assignments":"course_quizzes";
+    setBusy(true);setError("");setNotice("");
+    try {
+      const {data:current,error:readError}=await supabase.from(table).select("share_token,share_expires_at").eq("id",id).eq("course_id",selectedCourse.id).single();
+      if(readError||!current) throw new Error(readError?.message||"Activity not found.");
+      let token=current.share_token as string|null;
+      let expiresAt=current.share_expires_at as string|null;
+      if(!token||!expiresAt||new Date(expiresAt).getTime()<=Date.now()){
+        token=crypto.randomUUID().replace(/-/g,"");
+        expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+        const {error:updateError}=await supabase.from(table).update({share_token:token,share_expires_at:expiresAt}).eq("id",id).eq("course_id",selectedCourse.id);
+        if(updateError) throw updateError;
+      }
+      const shareUrl=new URL(window.location.href);
+      shareUrl.search="";
+      shareUrl.searchParams.set("courseId",selectedCourse.id);
+      shareUrl.searchParams.set(kind==="assignment"?"assignmentId":"quizId",id);
+      shareUrl.searchParams.set("shareToken",token);
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setNotice("30-day link copied. Students must sign in and already be enrolled in this course.");
+      await openCourse(selectedCourse);
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Could not create the activity link. Check clipboard permission.");
+    } finally {setBusy(false);}
+  }
+
+  async function revokeCourseActivityLink(kind:"assignment"|"quiz", id:string) {
+    if (!supabase || !selectedCourse || selectedCourse.teacher_id!==userId || !isOnline) return;
+    setBusy(true);setError("");setNotice("");
+    const table=kind==="assignment"?"course_assignments":"course_quizzes";
+    const {error:revokeError}=await supabase.from(table).update({share_token:null,share_expires_at:null}).eq("id",id).eq("course_id",selectedCourse.id);
+    if(revokeError)setError(revokeError.message);
+    else {setNotice("The activity link has been revoked.");await openCourse(selectedCourse);}
+    setBusy(false);
+  }
+
   async function openAttachment(lesson: Lesson) {
     if (!supabase || !lesson.attachment_path) return;
     setError("");
@@ -760,6 +817,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
             return <article className="sc-assignment-card" key={item.id}>
               <div className="sc-section-heading"><div><h4>{item.title}</h4><p>{item.topic ? item.topic + " · " : ""}{item.points} marks{item.due_at ? " · Due " + new Date(item.due_at).toLocaleString() : ""}</p></div><span>{item.due_at && new Date(item.due_at).getTime() < Date.now() ? "Deadline passed" : item.status}</span></div>
               <p className="sc-assignment-instructions">{item.instructions}</p>
+              {selectedCourse.teacher_id === userId && <div className="sc-activity-share"><button type="button" className="sc-secondary" disabled={busy||!isOnline} onClick={()=>void shareCourseActivity("assignment",item.id)}>Copy 30-day student link</button>{item.share_token && <button type="button" className="sc-file-open" disabled={busy||!isOnline} onClick={()=>void revokeCourseActivityLink("assignment",item.id)}>Revoke link</button>}</div>}
               {item.attachment_path && <p><button className="sc-file-open" onClick={()=>void openAssignmentAttachment(item)}><FileText size={16}/> Open attachment: {item.attachment_name || "Assignment file"}</button></p>}
               {selectedCourse.teacher_id !== userId && <div className="sc-form">
                 <label>Your response<textarea rows={5} value={submissionDrafts[item.id] ?? mine?.response ?? ""} disabled={!!mine?.graded_at} onChange={e => setSubmissionDrafts(v => ({...v,[item.id]:e.target.value}))} placeholder="Write your answer here."/></label>
@@ -798,6 +856,10 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           </div>
           <button className="sc-primary" disabled={busy || !isOnline}>Create quiz draft</button>
         </form>}
+        {selectedCourse.teacher_id === userId && courseQuizzes.filter(q=>q.status==="published").map(quiz=><article className="sc-quiz-card" key={quiz.id}>
+          <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>{quiz.topic ? quiz.topic + " · " : ""}Published · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
+          <div className="sc-quiz-actions"><button type="button" className="sc-secondary" disabled={busy||!isOnline} onClick={()=>void shareCourseActivity("quiz",quiz.id)}>Copy 30-day student link</button>{quiz.share_token && <button type="button" className="sc-file-open" disabled={busy||!isOnline} onClick={()=>void revokeCourseActivityLink("quiz",quiz.id)}>Revoke link</button>}</div>
+        </article>)}
         {selectedCourse.teacher_id === userId && courseQuizzes.filter(q=>q.status==="draft").map(quiz=><article className="sc-quiz-card" key={quiz.id}>
           <div className="sc-section-heading"><div><h4>{quiz.title}</h4><p>Draft · {quiz.lesson_id ? lessons.find(l=>l.id===quiz.lesson_id)?.title || "Lesson test" : "Whole course"} · {quiz.time_limit_minutes} minutes · {quiz.attempts_allowed} attempt(s)</p></div></div>
           <div className="sc-quiz-actions"><button className="sc-secondary" onClick={()=>void openQuizQuestionPicker(quiz)}>Choose questions</button><button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void publishCourseQuiz(quiz)}>Publish quiz</button></div>
