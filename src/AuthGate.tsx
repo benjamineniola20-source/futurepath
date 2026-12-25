@@ -88,6 +88,29 @@ export default function AuthGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
+    if (!session || !supabase) return;
+    let timeout: number | undefined;
+    const idleLimit = 45 * 60 * 1000;
+    const expireSession = async () => {
+      await supabase?.auth.signOut();
+      await clearOfflineAccount();
+      setSession(null); setOfflineAccount(null); setPortal(null); setAccountView("loading");
+      setMessage("You were signed out after a period of inactivity. Please sign in again.");
+    };
+    const refreshIdleTimer = () => {
+      if (timeout !== undefined) window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => { void expireSession(); }, idleLimit);
+    };
+    const activityEvents = ["pointerdown", "keydown", "touchstart", "scroll"];
+    activityEvents.forEach(eventName => window.addEventListener(eventName, refreshIdleTimer, { passive: true }));
+    refreshIdleTimer();
+    return () => {
+      if (timeout !== undefined) window.clearTimeout(timeout);
+      activityEvents.forEach(eventName => window.removeEventListener(eventName, refreshIdleTimer));
+    };
+  }, [session?.user.id]);
+
+  useEffect(() => {
     if (!session || !supabase) { if (!checkingSession) setAccountView("student"); return; }
     let active = true;
     setAccountView("loading");
