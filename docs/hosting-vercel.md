@@ -36,6 +36,10 @@ Set the same variables separately for Preview and Production. Preview deployment
 
 Git integration can create Preview deployments for pull requests and deploy the configured production branch automatically.
 
+### Supabase sign-in redirects
+
+After the first Vercel Preview URL is available, add that exact URL to Supabase Dashboard → Authentication → URL Configuration → Redirect URLs. When a stable production URL is chosen, set it as the Site URL and add it to the redirect allowlist. If Google sign-in is enabled, also add the production and preview callback origins/redirect URI required by the Supabase Google provider configuration. Do not use broad wildcard redirect entries for production.
+
 ### Android builds
 
 Vercel hosts the web app only. The existing GitHub Actions Android workflow continues to build the installable APK independently.
