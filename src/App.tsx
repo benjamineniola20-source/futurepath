@@ -203,7 +203,7 @@ export default function App(){
      const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear,requestedExamType,requestedExamType==="POST_UTME"?postUtmeInstitution:undefined);
      const known=new Set(chosen.map(q=>q.id));
      chosen=[...chosen,...remote.questions.filter(q=>!known.has(q.id))].slice(0,targetCount);
-     if(remote.attributionRequired)setNotice("Powered by ALOC API · Questions are provided for evaluation while using the free trial.");
+     
     }catch(providerError){
      providerIssue=providerError instanceof Error?providerError.message:"The online question service could not be reached.";
      if(!chosen.length)throw providerError;
@@ -235,7 +235,7 @@ export default function App(){
     chosen=remote.questions;
     const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
     if(chosen.length!==180||shortSets.length)throw new Error("The provider did not return a complete 180-question UTME paper: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; "));
-    if(remote.attributionRequired)setNotice("Powered by ALOC API · Historical questions are supplied under the provider's current trial terms.");
+    
    }else{
     chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
    }
@@ -263,7 +263,7 @@ export default function App(){
     if(pool.length<perSubject&&navigator.onLine&&supabase&&(quizExamType==="UTME"||quizExamType==="POST_UTME")){
      const remote=await fetchProviderPracticeQuestions(sid,perSubject,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined);
      const known=new Set(pool.map(q=>q.id));pool=[...pool,...remote.questions.filter(q=>!known.has(q.id))].slice(0,perSubject);usedProvider=true;
-     if(remote.attributionRequired)setNotice("Powered by ALOC API · Provider attribution applies.");
+     
     }
     if(pool.length<perSubject)throw new Error(subjectName(sid)+": only "+pool.length+" of "+perSubject+" questions are available in the selected examination source. No incomplete CBT was started.");
     all.push(...pool);
