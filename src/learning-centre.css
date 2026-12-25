@@ -272,3 +272,21 @@
 .teacher-security-success{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:#176b3d;font-size:.84rem}
 .teacher-security-error{color:#b42318;font-size:.84rem}
 @media(max-width:520px){.teacher-security-actions{align-items:stretch;flex-direction:column}.teacher-security-actions button{width:100%}.teacher-security-heading{align-items:flex-start;flex-wrap:wrap}.teacher-security-status{margin-left:auto}}
+
+
+/* ScholarStep refinement: teacher navigation is a static section switcher, never a floating/sticky bar. */
+.sc-teacher-workspace{padding-bottom:24px!important}
+.sc-teacher-workspace .sc-teacher-bottom-nav{
+ position:static!important;inset:auto!important;transform:none!important;
+ width:100%!important;max-width:none!important;margin:16px 0!important;
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ border:1px solid var(--fp-border,#dce4ee)!important;border-radius:16px!important;
+ padding:7px!important;background:#fff!important;box-shadow:0 4px 16px rgba(20,43,72,.06)!important;
+ backdrop-filter:none!important
+}
+.sc-teacher-workspace .sc-teacher-bottom-nav button{min-height:56px!important}
+@media(max-width:560px){
+ .sc-teacher-workspace{padding-bottom:18px!important}
+ .sc-teacher-workspace .sc-teacher-bottom-nav{position:static!important;bottom:auto!important;left:auto!important;right:auto!important;margin:12px 0!important}
+ .sc-teacher-workspace .sc-teacher-bottom-nav button span{font-size:10px!important}
+}
