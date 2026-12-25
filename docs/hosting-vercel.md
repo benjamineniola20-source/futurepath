@@ -21,7 +21,7 @@ The root `vercel.json` contains the SPA rewrite for direct page refreshes and ba
 Add the existing Supabase project URL and publishable/anon key as Vercel environment variables:
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
 
 Use the exact values already configured for the ScholarStep project. These are browser-facing public configuration values; never add a Supabase service-role key, database password, ALOC provider secret or other private credential to a `VITE_` variable.
 
