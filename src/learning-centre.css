@@ -252,3 +252,23 @@
 
 .sc-free-launch-note{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid #cfe7d8;border-radius:12px;background:#f0f9f3;color:#175b37}
 .sc-free-launch-note small{font-size:.8rem;line-height:1.45;color:#426b53}
+
+
+.teacher-security-panel{margin:16px 0;padding:16px;border:1px solid var(--border,#dce5df);border-radius:16px;background:var(--surface,#fff);color:var(--text,#17251d)}
+.teacher-security-heading{display:flex;align-items:center;gap:11px}
+.teacher-security-heading h2{margin:0;font-size:1rem}
+.teacher-security-heading p,.teacher-security-actions p,.teacher-security-setup p{margin:4px 0 0;color:var(--muted,#64746b);font-size:.84rem;line-height:1.45}
+.teacher-security-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eaf6ef;color:#167447}
+.teacher-security-status{margin-left:auto;padding:5px 9px;border-radius:99px;background:#f3f4f6;color:#58616b;font-size:.72rem;white-space:nowrap}
+.teacher-security-status.is-on{background:#e7f7ed;color:#176b3d}
+.teacher-security-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.teacher-security-actions button,.teacher-security-setup button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;border:0;border-radius:10px;background:#167a50;color:#fff;font-weight:650}
+.teacher-security-setup{display:grid;gap:10px;margin-top:12px}
+.teacher-security-qr{width:190px;max-width:100%;padding:8px;border:1px solid #e2e8e4;border-radius:12px;background:#fff}
+.teacher-security-setup details{font-size:.82rem}
+.teacher-security-setup details code{display:block;overflow-wrap:anywhere;margin-top:6px;padding:9px;background:#f3f6f4;border-radius:8px}
+.teacher-security-setup label{display:grid;gap:5px;font-size:.84rem}
+.teacher-security-setup input{padding:10px;border:1px solid #ccd8d0;border-radius:9px;max-width:240px}
+.teacher-security-success{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:#176b3d;font-size:.84rem}
+.teacher-security-error{color:#b42318;font-size:.84rem}
+@media(max-width:520px){.teacher-security-actions{align-items:stretch;flex-direction:column}.teacher-security-actions button{width:100%}.teacher-security-heading{align-items:flex-start;flex-wrap:wrap}.teacher-security-status{margin-left:auto}}
