@@ -1278,3 +1278,16 @@
 }
 .fp-dark .fp-profile-cover,.fp-dark .fp-profile-quick-stats>div,.fp-dark .fp-profile-student-id,.fp-dark .fp-profile-top-actions button{background:#17263a;border-color:#304158}
 .fp-dark .fp-profile-page-top h1,.fp-dark .fp-profile-cover-copy h2,.fp-dark .fp-profile-quick-stats b,.fp-dark .fp-profile-student-id b{color:#e4edf7}
+
+
+/* Guided ScholarStep registration */
+.auth-stepper{margin:0 0 1.15rem;padding:.9rem 1rem;border:1px solid var(--border,#e5e7eb);border-radius:14px;background:var(--surface-soft,#f8fafc)}
+.auth-stepper-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;font-size:.82rem;color:var(--text,#172033)}
+.auth-stepper-heading span{color:var(--muted,#64748b);font-size:.76rem;text-align:right}
+.auth-stepper-track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:.7rem}
+.auth-stepper-track span{height:5px;border-radius:99px;background:#dbe3ec}
+.auth-stepper-track span.active{background:#16865a}
+.auth-step-actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.25rem}
+.auth-step-actions .auth-submit{flex:1}
+.auth-step-actions .text-button{white-space:nowrap}
+@media(max-width:420px){.auth-stepper-heading{align-items:flex-start;flex-direction:column;gap:.2rem}.auth-stepper-heading span{text-align:left}}
