@@ -233,7 +233,8 @@ Deno.serve(async (req: Request) => {
         questions = set.questions.map((q) => ({ ...q, subject_id: subjectList[0].id })).slice(0, count);
         tiers = [set.tier]; creditsUsed = set.used; creditsRemaining = set.remaining;
       }
-      if (requestedExamType === "POST_UTME") questions = questions.filter((q) => String(q.institution_name ?? "").toLowerCase() === institutionName.toLowerCase());
+      // The upstream Post-UTME request already includes the chosen institution. Do not
+      // discard valid questions when the provider labels that institution with an alias.
       if (!questions.length) return json({ error: "The provider returned no usable questions for the selected subject(s). Check that the selected exam and institution have available questions." }, 404);
       return json({
         questions,
