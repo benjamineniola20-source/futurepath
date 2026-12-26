@@ -499,3 +499,36 @@
 .sc-teacher-discovery-intro h2{margin:0 0 6px}
 .sc-teacher-discovery-intro p{margin:0;color:#d7e8f4;font-size:13px;line-height:1.5}
 @media(max-width:620px){.sc-teacher-directory{grid-template-columns:1fr}.sc-teacher-directory article{min-height:unset}.sc-teacher-workspace>.sc-section-heading:first-child{padding:17px}.sc-teacher-overview-grid article{padding:13px}.sc-teacher-overview-grid article strong{font-size:22px}}
+
+
+/* Final teacher workspace finish */
+.sc-teacher-workspace{max-width:1080px}
+.sc-teacher-workspace .sc-section-heading h2{font:800 23px/1.2 Manrope,sans-serif;letter-spacing:-.55px}
+.sc-teacher-workspace .sc-section-heading p{font-size:13px;line-height:1.55}
+.sc-teacher-workspace .sc-section-heading:first-child{margin-bottom:18px}
+.sc-teacher-workspace .sc-teacher-overview-grid article{border-radius:18px;box-shadow:0 7px 24px #17324a0a}
+.sc-teacher-workspace .sc-teacher-overview-grid article strong{color:#153b5e}
+.sc-teacher-workspace .sc-teacher-section>summary{background:#f3f7fb;border:1px solid #e6edf4;border-radius:14px;padding:15px}
+.sc-teacher-workspace .sc-teacher-section[open]>summary{border-color:#c9ddec;background:#edf5fb}
+.sc-simple-course-form{gap:14px}
+.sc-simple-course-form>h3{font:800 19px Manrope,sans-serif;color:#173b5d}
+.sc-simple-course-form>label,.sc-form label{color:#334a62}
+.sc-simple-course-form .sc-course-advanced{background:#f9fbfd;border-color:#e7edf3}
+.sc-lesson-row{border-radius:14px;padding:15px;background:#fff}
+.sc-lesson-row:hover{border-color:#b8d2e6;background:#f9fcff}
+.sc-review-card{border-radius:17px;box-shadow:0 5px 18px #17324a08}
+.sc-teacher-profile{border-radius:19px}
+.sc-teacher-bottom-nav{box-shadow:0 8px 30px #102f501a;border:1px solid #e2eaf1}
+.sc-teacher-bottom-nav button.active{color:#174f79;background:#eaf3fb;border-radius:14px}
+.sc-teacher-directory article{border:1px solid #e4ebf2;box-shadow:0 6px 20px #17324a08}
+.sc-teacher-directory article:hover{border-color:#b8d2e6;transform:translateY(-2px)}
+.sc-community-actions button{min-height:38px}
+@media(max-width:620px){
+ .sc-teacher-workspace{padding:0 2px 115px}
+ .sc-teacher-workspace>.sc-section-heading:first-child{border-radius:19px}
+ .sc-teacher-workspace .sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .sc-teacher-workspace .sc-teacher-overview-grid article{min-width:0}
+ .sc-teacher-workspace .sc-teacher-overview-grid article strong{font-size:21px}
+ .sc-teacher-workspace .sc-teacher-section,.sc-teacher-analytics,.sc-teacher-profile{padding:14px}
+ .sc-teacher-bottom-nav{width:calc(100% - 18px);bottom:calc(7px + env(safe-area-inset-bottom))}
+}
