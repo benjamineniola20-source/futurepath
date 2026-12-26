@@ -438,3 +438,33 @@
 .sc-chart-enrolments{background:#6c8bc5}
 .sc-teacher-week-bars{display:flex;align-items:end;justify-content:center;gap:3px;height:76px}
 .sc-teacher-week-bars>span{display:block;width:10px;min-height:3px;border-radius:4px 4px 1px 1px}
+
+.fp-university-tabs{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin}
+.fp-university-tabs button{flex:0 0 auto;white-space:nowrap}
+.fp-aggregate-calculator{display:grid;gap:16px;margin-top:18px}
+.fp-aggregate-intro>span{font-size:10px;letter-spacing:.13em;font-weight:800;color:#6489aa}
+.fp-aggregate-intro h2{margin:5px 0;font-size:22px;color:#20354b}
+.fp-aggregate-intro p,.fp-aggregate-source p{margin:0;color:#738297;font-size:13px;line-height:1.55}
+.fp-aggregate-field{display:grid;gap:7px;color:#30465d;font-size:13px;font-weight:700}
+.fp-aggregate-field span small{display:block;font-weight:500;color:#8290a0;font-size:11px;margin-top:2px}
+.fp-aggregate-field select,.fp-aggregate-field input{width:100%;min-height:46px;border:1px solid #dce5ed;border-radius:12px;background:#fff;padding:0 13px;color:#293d52;font:inherit}
+.fp-aggregate-weight-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fp-aggregate-weight-row span{display:flex;flex-direction:column;gap:3px;background:#f1f6fa;border-radius:11px;padding:10px;font-size:11px;color:#687c91}
+.fp-aggregate-weight-row b{font-size:17px;color:#294a68}
+.fp-aggregate-input-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fp-aggregate-input-grid .fp-aggregate-field:last-child{grid-column:1/-1}
+.fp-aggregate-result{border-radius:16px;padding:17px;background:#eaf5f2;border:1px solid #d4eae2}
+.fp-aggregate-result small{display:block;color:#547d70;font-size:10px;font-weight:800;letter-spacing:.1em}
+.fp-aggregate-result strong{display:block;color:#176b50;font-size:28px;margin:5px 0}
+.fp-aggregate-result p{margin:0;color:#55766c;font-size:12px;line-height:1.5}
+.fp-aggregate-breakdown{display:grid;gap:8px}
+.fp-aggregate-breakdown span{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;background:#f7f9fb;border-radius:9px;color:#63768a;font-size:12px}
+.fp-aggregate-breakdown b{color:#263f57}
+.fp-aggregate-source,.fp-aggregate-warning{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #e2eaf1;border-radius:12px;background:#f8fafc;color:#58718a}
+.fp-aggregate-source>svg,.fp-aggregate-warning>svg{flex:0 0 auto;margin-top:2px}
+.fp-aggregate-source a,.fp-aggregate-warning a{display:inline-block;margin-top:7px;color:#246ca4;font-size:12px;font-weight:700;text-decoration:none}
+.fp-aggregate-warning{background:#fff9ed;border-color:#f0dfbd;color:#87642d}
+.fp-aggregate-warning b{color:#76501c}
+.fp-aggregate-warning p{margin:5px 0 0;color:#806c4e;font-size:12px;line-height:1.55}
+.fp-aggregate-disclaimer{font-size:11px;line-height:1.55;color:#7a8796;padding:0 2px}
+@media(max-width:420px){.fp-aggregate-weight-row{gap:5px}.fp-aggregate-weight-row span{padding:8px 6px;font-size:10px}.fp-aggregate-weight-row b{font-size:15px}.fp-aggregate-input-grid{grid-template-columns:1fr}.fp-aggregate-input-grid .fp-aggregate-field:last-child{grid-column:auto}}
