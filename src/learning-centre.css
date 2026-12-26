@@ -468,3 +468,34 @@
 .fp-aggregate-warning p{margin:5px 0 0;color:#806c4e;font-size:12px;line-height:1.55}
 .fp-aggregate-disclaimer{font-size:11px;line-height:1.55;color:#7a8796;padding:0 2px}
 @media(max-width:420px){.fp-aggregate-weight-row{gap:5px}.fp-aggregate-weight-row span{padding:8px 6px;font-size:10px}.fp-aggregate-weight-row b{font-size:15px}.fp-aggregate-input-grid{grid-template-columns:1fr}.fp-aggregate-input-grid .fp-aggregate-field:last-child{grid-column:auto}}
+
+
+/* ScholarStep teacher and learning experience polish */
+.sc-teacher-bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));width:min(520px,calc(100% - 20px));bottom:calc(8px + env(safe-area-inset-bottom));padding:6px;border-radius:20px;backdrop-filter:blur(16px);background:color-mix(in srgb,var(--fp-card,#fff) 92%,transparent)}
+.sc-teacher-bottom-nav button{min-height:54px;font-size:11px;letter-spacing:.01em}
+.sc-teacher-workspace{max-width:1040px;margin:0 auto;padding-bottom:112px}
+.sc-teacher-workspace>.sc-section-heading:first-child{padding:20px;border-radius:22px;background:linear-gradient(125deg,#12395d,#1d6389);color:#fff;box-shadow:0 12px 30px #12395d20}
+.sc-teacher-workspace>.sc-section-heading:first-child p{color:#d7e8f4}
+.sc-teacher-workspace>.sc-section-heading:first-child>span{white-space:nowrap;background:#ffffff20;border:1px solid #ffffff30;color:#fff;border-radius:999px;padding:7px 10px;font-size:11px}
+.sc-teacher-overview-grid{gap:11px;margin:16px 0}
+.sc-teacher-overview-grid article{padding:16px;border:1px solid var(--fp-border,#dce4ee);border-radius:17px;background:var(--fp-card,#fff);box-shadow:0 5px 18px #17324a08}
+.sc-teacher-overview-grid article strong{font-size:25px;letter-spacing:-.03em}
+.sc-teacher-analytics,.sc-teacher-section,.sc-teacher-profile{border-radius:18px;border:1px solid var(--fp-border,#dce4ee);background:var(--fp-card,#fff);padding:17px;margin:14px 0;box-shadow:0 5px 18px #17324a08}
+.sc-teacher-section>summary{padding:14px 15px;border-radius:13px;background:#f2f7fb;cursor:pointer}
+.sc-teacher-section[open]>summary{margin-bottom:14px}
+.sc-simple-course-form{box-shadow:none}
+.sc-teacher-tools-intro{padding:18px;border-radius:18px;background:#edf5fb;border:1px solid #d7e8f4;margin:14px 0}
+.sc-teacher-tools-intro h3{margin:0 0 6px}
+.sc-teacher-tools-intro p{font-size:13px;line-height:1.55;color:#5d7185;margin:0 0 13px}
+.sc-community-panel{border-radius:20px;padding:18px;box-shadow:0 8px 24px #17324a0a}
+.sc-teacher-directory{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sc-teacher-directory .sc-teacher-search,.sc-teacher-directory .sc-teacher-area-filter{grid-column:1/-1}
+.sc-teacher-directory article{align-items:flex-start;min-height:145px;padding:15px;border-radius:16px;background:var(--fp-card,#fff);box-shadow:0 4px 15px #17324a08}
+.sc-teacher-directory article>div:first-child>b{font-size:15px;color:var(--fp-text,#172b43)}
+.sc-teacher-directory article>div:first-child>small:nth-child(2){color:#2d7198;font-weight:700}
+.sc-community-actions{align-items:center}
+.sc-community-actions button:first-child{border-radius:999px;font-weight:750}
+.sc-teacher-discovery-intro{padding:20px;border-radius:20px;background:linear-gradient(125deg,#12395d,#1d6389);color:#fff;margin:16px 0}
+.sc-teacher-discovery-intro h2{margin:0 0 6px}
+.sc-teacher-discovery-intro p{margin:0;color:#d7e8f4;font-size:13px;line-height:1.5}
+@media(max-width:620px){.sc-teacher-directory{grid-template-columns:1fr}.sc-teacher-directory article{min-height:unset}.sc-teacher-workspace>.sc-section-heading:first-child{padding:17px}.sc-teacher-overview-grid article{padding:13px}.sc-teacher-overview-grid article strong{font-size:22px}}
