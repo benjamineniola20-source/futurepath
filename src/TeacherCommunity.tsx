@@ -15,6 +15,7 @@ export default function TeacherCommunity({userId,role}:Props) {
  const [message,setMessage]=useState("");
  const [category,setCategory]=useState("Class update");
  const [area,setArea]=useState("All areas");
+ const [search,setSearch]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
  const [error,setError]=useState("");
@@ -64,7 +65,7 @@ export default function TeacherCommunity({userId,role}:Props) {
  }
  const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
  const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
- const visibleTeachers=teachers.filter(t=>area==="All areas"||t.teaching_area===area);
+ const visibleTeachers=teachers.filter(t=>(area==="All areas"||t.teaching_area===area)&&(!search.trim()||[t.display_name,t.teaching_area,...(t.expertise||[]),t.bio||""].some(v=>(v||"").toLowerCase().includes(search.toLowerCase()))));
  const teacherAreas=Array.from(new Set(teachers.map(t=>t.teaching_area).filter(Boolean)));
  return <section className="sc-community-panel">
   <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":"Follow teachers to receive their class announcements and updates."}</p></div>{!isTeacher&&<span><Users size={17}/>{followed.length} following</span>}</div>
@@ -76,8 +77,10 @@ export default function TeacherCommunity({userId,role}:Props) {
    <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
    <small>Sent to students following you and students enrolled in your courses. It expires from the active feed after 30 days; academic records are retained.</small>
   </form>:<div className="sc-teacher-directory">
-   {teachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.user_id)}><Copy size={15}/></button></div></article>)}
-   {!teachers.length&&<p className="sc-community-empty">Approved teacher profiles will appear here.</p>}
+   <label className="sc-teacher-search">Search teachers<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Name, subject or teaching area…"/></label>
+   <label className="sc-teacher-area-filter">Teaching area<select value={area} onChange={e=>setArea(e.target.value)}><option>All areas</option>{teacherAreas.map(v=><option key={v}>{v}</option>)}</select></label>
+   {visibleTeachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.user_id)}><Copy size={15}/></button></div></article>)}
+   {!visibleTeachers.length&&<p className="sc-community-empty">{teachers.length?"No teachers match that search. Try another name or subject.":"Approved teacher profiles will appear here."}</p>}
   </div>}
   <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
    {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p><small>Expires {new Date(a.expires_at).toLocaleDateString()}</small></article>)}
