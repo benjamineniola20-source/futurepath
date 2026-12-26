@@ -31,7 +31,7 @@ type TeacherProfile = {
 };
 type TutorRatingRow = { teacher_id:string; rating:number };
 
-type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean; initialTab?: "explore" | "my-learning" | "teach" | "review" };
+type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean; initialTab?: "explore" | "my-learning" | "teachers" | "teach" | "review" };
 
 export default function LearningCentre({ profile, isOnline, initialTab = "explore" }: Props) {
   const [userId, setUserId] = useState("");
