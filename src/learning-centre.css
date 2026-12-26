@@ -588,3 +588,9 @@
  .fp-university-course-list>article>button,.fp-university-course-results>article>button{align-self:flex-start}
  .fp-university-admin .fp-manage-row{align-items:flex-start;flex-direction:column}
 }
+
+
+.sc-teacher-profile-head-right{display:flex;align-items:center;gap:10px;flex:none}
+.sc-teacher-google-avatar,.sc-teacher-google-avatar-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #e1eaf2}
+.sc-teacher-google-avatar-fallback{display:grid;place-items:center;background:#edf3f8;color:#59748c}
+@media(max-width:520px){.sc-teacher-profile-head-right{gap:7px}.sc-teacher-google-avatar,.sc-teacher-google-avatar-fallback{width:36px;height:36px}}
