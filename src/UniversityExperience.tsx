@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Building2, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, GraduationCap, Laptop, Lightbulb, Map, Presentation, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BookOpen, Building2, CalendarDays, Calculator, CheckCircle2, ChevronRight, ClipboardList, GraduationCap, Laptop, Lightbulb, Map, Presentation, ShieldCheck, Sparkles, Users } from "lucide-react";
 
 type Props = { profile: { full_name?: string; target_university?: string; target_course?: string } | null };
 
@@ -19,6 +19,34 @@ const simulations = [
 ] as const;
 
 type ModuleId = typeof modules[number]["id"];
+
+type AggregateSchool = {
+  id: string;
+  name: string;
+  session: string;
+  weights: { utme: number; postUtme: number; olevel: number };
+  sourceUrl: string;
+  note: string;
+};
+
+const aggregateSchools: AggregateSchool[] = [
+  {
+    id: "unilorin-2026-27",
+    name: "University of Ilorin",
+    session: "2026/2027",
+    weights: { utme: 50, postUtme: 30, olevel: 20 },
+    sourceUrl: "https://www.unilorin.edu.ng/wp-content/uploads/2026/06/Pre-admission-screening-2026.pdf",
+    note: "The official notice confirms the 50:30:20 weighting but does not publish the grade-to-point conversion for the five O'Level subjects. Enter the O'Level percentage from an official screening result if available; otherwise the calculator will show only the confirmed UTME + Post-UTME subtotal."
+  },
+  {
+    id: "unilag-2025-26",
+    name: "University of Lagos",
+    session: "2025/2026",
+    weights: { utme: 50, postUtme: 30, olevel: 20 },
+    sourceUrl: "https://counselling.unilag.edu.ng/notices.html",
+    note: "This is the published 2025/2026 weighting. UNILAG's 2026/2027 screening notice does not state a new weighting, so do not assume this is the current session's formula. Use an O'Level percentage only if it appears on an official screening result."
+  }
+];
 const storageKey = "scholarstep-university-experience-v1";
 
 export default function UniversityExperience({ profile }: Props) {
@@ -26,7 +54,11 @@ export default function UniversityExperience({ profile }: Props) {
   const [activeModule, setActiveModule] = useState<ModuleId | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [showResults, setShowResults] = useState(false);
-  const [section, setSection] = useState<"overview" | "learning" | "simulation">("overview");
+  const [section, setSection] = useState<"overview" | "learning" | "simulation" | "calculator">("overview");
+  const [aggregateSchoolId, setAggregateSchoolId] = useState("unilorin-2026-27");
+  const [aggregateUtme, setAggregateUtme] = useState("");
+  const [aggregatePostUtme, setAggregatePostUtme] = useState("");
+  const [aggregateOlevel, setAggregateOlevel] = useState("");
 
   useEffect(() => {
     try {
@@ -64,6 +96,7 @@ export default function UniversityExperience({ profile }: Props) {
       <button className={section === "overview" ? "active" : ""} onClick={() => { setSection("overview"); setActiveModule(null); }}>Overview</button>
       <button className={section === "learning" ? "active" : ""} onClick={() => { setSection("learning"); setActiveModule(null); }}>Learning modules</button>
       <button className={section === "simulation" ? "active" : ""} onClick={() => { setSection("simulation"); setActiveModule(null); }}>Try a simulation</button>
+      <button className={section === "calculator" ? "active" : ""} onClick={() => { setSection("calculator"); setActiveModule(null); }}><Calculator size={14}/> Aggregate calculator</button>
     </nav>
 
     {section === "overview" && <>
@@ -91,6 +124,40 @@ export default function UniversityExperience({ profile }: Props) {
       <button className="fp-university-complete" onClick={() => markComplete(active.id)}><CheckCircle2 size={17}/>{completed.includes(active.id) ? "Completed — mark again" : "Mark module complete"}</button>
     </article> : <div className="fp-university-module-grid">{modules.map(item => { const Icon = item.icon; const done = completed.includes(item.id); return <button className="fp-university-module-card" key={item.id} onClick={() => setActiveModule(item.id)}><span className="fp-university-module-icon"><Icon/></span><small>{item.category} · {item.duration}</small><b>{item.title}</b><p>{item.description}</p><span className={done ? "fp-university-done" : "fp-university-open"}>{done ? "Completed" : "Explore module"} <ChevronRight size={15}/></span></button>; })}</div>}</>}
 
+    {section === "calculator" && <div className="fp-aggregate-calculator">
+      <div className="fp-aggregate-intro"><span>ADMISSION SUPPORT</span><h2>Estimate your admission aggregate</h2><p>Choose your institution and enter your screening scores. Each institution has its own formula and admission year.</p></div>
+      <label className="fp-aggregate-field"><span>University</span><select value={aggregateSchoolId} onChange={event => { setAggregateSchoolId(event.target.value); setAggregateUtme(""); setAggregatePostUtme(""); setAggregateOlevel(""); }}>
+        <option value="unilorin-2026-27">University of Ilorin · 2026/2027</option>
+        <option value="unilag-2025-26">University of Lagos · 2025/2026 published formula</option>
+        <option value="oau-unverified">Obafemi Awolowo University (OAU) · formula not verified</option>
+      </select></label>
+      {aggregateSchoolId === "oau-unverified" ? <div className="fp-aggregate-warning"><ShieldCheck size={20}/><div><b>OAU's current formula needs confirmation</b><p>OAU's 2026 admission notice confirms its screening process but does not publish the complete aggregate calculation. Older formulas online conflict, so ScholarStep will not guess or give you a misleading score.</p><a href="https://oauife.edu.ng/2026-admission-screening-exercise-for-utme-and-direct-entry-candidates/" target="_blank" rel="noreferrer">Read OAU's official 2026 screening notice ↗</a></div></div> : (() => {
+        const school = aggregateSchools.find(item => item.id === aggregateSchoolId)!;
+        const utme = aggregateUtme.trim() === "" ? null : Number(aggregateUtme);
+        const post = aggregatePostUtme.trim() === "" ? null : Number(aggregatePostUtme);
+        const olevel = aggregateOlevel.trim() === "" ? null : Number(aggregateOlevel);
+        const validUtme = utme !== null && Number.isFinite(utme) && utme >= 0 && utme <= 400;
+        const validPost = post !== null && Number.isFinite(post) && post >= 0 && post <= 100;
+        const validOlevel = olevel !== null && Number.isFinite(olevel) && olevel >= 0 && olevel <= 100;
+        const utmePart = validUtme ? utme! / 400 * school.weights.utme : null;
+        const postPart = validPost ? post! / 100 * school.weights.postUtme : null;
+        const olevelPart = validOlevel ? olevel! / 100 * school.weights.olevel : null;
+        const knownParts = (utmePart ?? 0) + (postPart ?? 0) + (olevelPart ?? 0);
+        const ready = validUtme && validPost;
+        const complete = ready && validOlevel;
+        return <><div className="fp-aggregate-weight-row"><span>UTME <b>{school.weights.utme}%</b></span><span>Post-UTME <b>{school.weights.postUtme}%</b></span><span>O'Level <b>{school.weights.olevel}%</b></span></div>
+          <div className="fp-aggregate-input-grid">
+            <label className="fp-aggregate-field"><span>UTME / JAMB score <small>out of 400</small></span><input type="number" inputMode="numeric" min="0" max="400" placeholder="e.g. 265" value={aggregateUtme} onChange={event => setAggregateUtme(event.target.value)}/></label>
+            <label className="fp-aggregate-field"><span>Post-UTME score <small>out of 100</small></span><input type="number" inputMode="decimal" min="0" max="100" placeholder="e.g. 68" value={aggregatePostUtme} onChange={event => setAggregatePostUtme(event.target.value)}/></label>
+            <label className="fp-aggregate-field"><span>O'Level score <small>percentage, if officially provided</small></span><input type="number" inputMode="decimal" min="0" max="100" placeholder="Optional · 0–100" value={aggregateOlevel} onChange={event => setAggregateOlevel(event.target.value)}/></label>
+          </div>
+          <div className="fp-aggregate-result"><small>{complete ? "CALCULATED AGGREGATE ESTIMATE" : ready ? "CONFIRMED COMPONENTS ONLY" : "YOUR RESULT"}</small><strong>{complete ? knownParts.toFixed(2)+" / 100" : ready ? knownParts.toFixed(2)+" / "+(school.weights.utme+school.weights.postUtme)+" confirmed points" : "Enter your scores"}</strong><p>{complete ? "Calculated using the published component weights shown above." : ready ? "The O'Level component is not included yet. Add an official O'Level percentage to calculate the full estimate." : "Enter your UTME and Post-UTME scores to calculate the confirmed part."}</p></div>
+          <div className="fp-aggregate-breakdown"><span>UTME contribution <b>{utmePart === null ? "—" : utmePart.toFixed(2)}</b></span><span>Post-UTME contribution <b>{postPart === null ? "—" : postPart.toFixed(2)}</b></span><span>O'Level contribution <b>{olevelPart === null ? "Not entered" : olevelPart.toFixed(2)}</b></span></div>
+          <div className="fp-aggregate-source"><Info size={17}/><div><p>{school.note}</p><a href={school.sourceUrl} target="_blank" rel="noreferrer">View institution's published notice ↗</a></div></div>
+        </>;
+      })()}
+      <div className="fp-aggregate-disclaimer">This is an estimate for guidance, not an admission decision or departmental cut-off. Always follow the institution's current admission portal and official screening result.</div>
+    </div>}
     {section === "simulation" && <div className="fp-university-simulation">
       <div><small>UNIVERSITY LIFE PRACTICE</small><h2>What would you do?</h2><p>Choose the most responsible response in each situation. This is practice, not a graded examination.</p></div>
       {simulations.map((item, index) => <article key={item.id}><span>SCENARIO {index + 1}</span><h3>{item.title}</h3><p>{item.prompt}</p><div>{item.options.map((option, i) => <label key={option} className={answers[item.id] === i ? "selected" : ""}><input type="radio" name={item.id} checked={answers[item.id] === i} onChange={() => { setAnswers(old => ({ ...old, [item.id]: i })); setShowResults(false); }}/>{option}</label>)}</div>{showResults && <p className="fp-university-explanation"><b>{answers[item.id] === item.answer ? "Good choice." : "Suggested response:"}</b> {item.explanation}</p>}</article>)}
