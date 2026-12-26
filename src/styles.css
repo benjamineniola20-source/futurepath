@@ -1373,3 +1373,8 @@
 .fp-dark .fp-profile-identity-card{background:linear-gradient(155deg,#172b40,#142337);border-color:#304158}
 .fp-dark .fp-profile-identity-card h2,.fp-dark .fp-profile-identity-number{color:#e4edf7}
 .fp-dark .fp-profile-copy-id{background:#20364d;border-color:#38516a;color:#d4e8fa}
+
+/* Post-UTME picker keeps the full subject catalogue visible while showing local coverage. */
+.fp-subject-chip-grid button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:100%;white-space:normal}
+.fp-subject-chip-grid button small{font-size:9px;line-height:1.25;opacity:.78;font-weight:600}
+.fp-subject-chip-grid button.selected small{color:inherit}
