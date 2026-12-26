@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Building2, CalendarDays, Calculator, CheckCircle2, ChevronRight, ClipboardList, GraduationCap, Laptop, Lightbulb, Map, Presentation, ShieldCheck, Sparkles, Users } from "lucide-react";
+import { BookOpen, Building2, CalendarDays, Calculator, Info, CheckCircle2, ChevronRight, ClipboardList, GraduationCap, Laptop, Lightbulb, Map, Presentation, ShieldCheck, Sparkles, Users } from "lucide-react";
 
 type Props = { profile: { full_name?: string; target_university?: string; target_course?: string } | null };
 
