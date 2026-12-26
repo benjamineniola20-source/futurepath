@@ -594,3 +594,50 @@
 .sc-teacher-google-avatar,.sc-teacher-google-avatar-fallback{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #e1eaf2}
 .sc-teacher-google-avatar-fallback{display:grid;place-items:center;background:#edf3f8;color:#59748c}
 @media(max-width:520px){.sc-teacher-profile-head-right{gap:7px}.sc-teacher-google-avatar,.sc-teacher-google-avatar-fallback{width:36px;height:36px}}
+
+
+/* Teacher profile aligned with the student three-part profile */
+.sc-teacher-profile-redesign{padding:18px!important}
+.sc-teacher-profile-identity{display:flex;align-items:center;gap:15px;padding:4px 2px 18px;border-bottom:1px solid #e8edf4}
+.sc-teacher-profile-large-avatar{width:68px;height:68px;flex:0 0 68px;display:grid;place-items:center;overflow:hidden;border-radius:22px;background:linear-gradient(145deg,#173e6a,#397db7);color:#fff;font-size:25px;font-weight:800}
+.sc-teacher-profile-large-avatar img{width:100%;height:100%;object-fit:cover}
+.sc-teacher-profile-identity-copy{display:grid;gap:4px;min-width:0}
+.sc-teacher-profile-identity-copy>small,.sc-teacher-profile-section-title small,.sc-teacher-profile-share-card small{font-size:9px;letter-spacing:.1em;font-weight:800;color:#74859a}
+.sc-teacher-profile-identity-copy h3{margin:0;font-size:19px;letter-spacing:-.35px;color:#1e3552}
+.sc-teacher-profile-identity-copy p{margin:0;font-size:12px;line-height:1.45;color:#64758a;overflow-wrap:anywhere}
+.sc-teacher-profile-identity-copy .sc-profile-approved{width:max-content;margin-top:4px}
+.sc-teacher-profile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.sc-teacher-profile-tabs button{min-height:42px;padding:8px 9px;border:1px solid #e0e8f0;border-radius:11px;background:#f7f9fc;color:#52667d;font-size:11px;font-weight:750;line-height:1.25}
+.sc-teacher-profile-tabs button.active{border-color:#b9d2e6;background:#eaf3fb;color:#174f79}
+.sc-teacher-profile-panel{padding:2px 0 4px}
+.sc-teacher-profile-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 20px}
+.sc-teacher-profile-stats article{display:grid;gap:4px;min-width:0;padding:13px 10px;border:1px solid #e4ebf2;border-radius:13px;background:#fff}
+.sc-teacher-profile-stats b{font-size:22px;line-height:1.1;color:#1d3c5b}
+.sc-teacher-profile-stats small{font-size:10px;line-height:1.3;color:#708197}
+.sc-teacher-profile-section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+.sc-teacher-profile-section-title h4{margin:4px 0 0;font-size:15px;color:#243b55}
+.sc-teacher-profile-section-title p{margin:4px 0 0;font-size:11px;line-height:1.45;color:#718197}
+.sc-teacher-profile-grid{margin:0!important}
+.sc-teacher-profile-form-actions{display:flex;gap:9px;flex-wrap:wrap}
+.sc-teacher-profile-share-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;margin:14px 0;border:1px solid #e4ebf2;border-radius:14px;background:#fff}
+.sc-teacher-profile-share-card>div{display:grid;gap:5px;min-width:0}
+.sc-teacher-profile-share-card b{font-size:14px;color:#243b55}
+.sc-teacher-profile-share-card p{margin:0;font-size:11px;line-height:1.45;color:#708197}
+.sc-teacher-profile-share-card button{flex:0 0 auto}
+.sc-teacher-profile-status{display:flex;align-items:center;gap:10px;padding:13px;border-radius:12px;background:#f1f6fb;color:#345b7e}
+.sc-teacher-profile-status>span{display:grid;gap:3px}
+.sc-teacher-profile-status b{font-size:12px;text-transform:capitalize}
+.sc-teacher-profile-status small{font-size:10px;line-height:1.4;color:#718197}
+@media(max-width:600px){
+ .sc-teacher-profile-redesign{padding:14px!important}
+ .sc-teacher-profile-large-avatar{width:58px;height:58px;flex-basis:58px;border-radius:18px}
+ .sc-teacher-profile-identity-copy h3{font-size:17px}
+ .sc-teacher-profile-tabs{gap:5px}
+ .sc-teacher-profile-tabs button{font-size:9px;padding:7px 5px;min-height:44px}
+ .sc-teacher-profile-stats{gap:6px}
+ .sc-teacher-profile-stats article{padding:11px 8px}
+ .sc-teacher-profile-stats b{font-size:19px}
+ .sc-teacher-profile-stats small{font-size:9px}
+ .sc-teacher-profile-share-card{align-items:flex-start;flex-direction:column}
+ .sc-teacher-profile-section-title{align-items:flex-start}
+}
