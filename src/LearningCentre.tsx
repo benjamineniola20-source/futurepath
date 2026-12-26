@@ -860,8 +860,8 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} activeLesson={activeLesson} />
       <CourseFeedback courseId={selectedCourse.id} lessonId={activeLesson?.id} teacherId={selectedCourse.teacher_id} userId={userId} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} />
 
-      <section className="sc-assignment-area">
-        <div className="sc-section-heading"><div><h3>Assignments</h3><p>Course tasks, student submissions and teacher feedback.</p></div></div>
+      <details className="sc-assignment-area">
+        <summary>Assignments · tasks, submissions and feedback</summary>
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createAssignment}>
           <h3><Plus size={18}/> Create an assignment</h3>
           <label>Assignment title<input required value={assignmentForm.title} onChange={e => setAssignmentForm(v => ({...v,title:e.target.value}))}/></label>
@@ -905,10 +905,10 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
               </div>}
             </article>;
           })}
-      </section>
+      </details>
 
-      <section className="sc-quiz-area">
-        <div className="sc-section-heading"><div><h3>Course quizzes</h3><p>Create a short test for a specific lesson or the whole course. Students can take lesson tests after studying that lesson.</p></div></div>
+      <details className="sc-quiz-area">
+        <summary>Course quizzes · tests and student results</summary>
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
           <h3><Plus size={18}/> Create a course quiz</h3>
           <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
@@ -968,7 +968,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           {activeQuizQuestions.map((q,index)=><div className="sc-quiz-question" key={q.question_id}><b>{index+1}. {q.prompt}</b>{q.options.map((option,i)=><label key={i}><input type="radio" name={"course-quiz-"+q.question_id} checked={quizAnswers[q.question_id]===i} disabled={!!quizResult||quizSecondsLeft===0||busy||!isOnline} onChange={()=>void saveCourseQuizAnswer(q.question_id,i)}/><span>{String.fromCharCode(65+i)}. {option}</span></label>)}</div>)}
           {!quizResult&&<button className="sc-primary" disabled={busy || !isOnline} onClick={()=>void submitCourseQuiz()}>{quizSecondsLeft===0?"Submit timed quiz":"Submit answers and see result"}</button>}
         </article>}
-      </section>
+      </details>
     </div> : <>
       {tab === "explore" && <><div className="sc-course-discovery"><label className="sc-course-search">Search courses<input type="search" value={audienceFilter.search} onChange={e=>setAudienceFilter(v=>({...v,search:e.target.value}))} placeholder="Search Physics, Biology, Mathematics, course title…"/></label><div className="sc-audience-filters"><label>Education level<select value={audienceFilter.education_level} onChange={e=>setAudienceFilter(v=>({...v,education_level:e.target.value,class_level:"All"}))}><option>All</option><option>Junior Secondary</option><option>Senior Secondary</option><option>UTME Preparation</option><option>Undergraduate</option><option>Professional / Skills</option><option>Other</option></select></label><label>Class / stage<select value={audienceFilter.class_level} onChange={e=>setAudienceFilter(v=>({...v,class_level:e.target.value}))}><option>All</option>{["JSS1","JSS2","JSS3","SS1","SS2","SS3","UTME","100 Level","200 Level","300 Level","400 Level"].map(v=><option key={v}>{v}</option>)}</select></label><label>Student category<select value={audienceFilter.student_stream} onChange={e=>setAudienceFilter(v=>({...v,student_stream:e.target.value}))}><option>All</option><option>Science</option><option>Social Science</option><option>Commercial</option></select></label><label>Subject<input value={audienceFilter.subject_name} onChange={e=>setAudienceFilter(v=>({...v,subject_name:e.target.value}))} placeholder="Physics, Chemistry…"/></label><div className="sc-free-launch-note"><b>Free courses</b><small>Every course is free during ScholarStep early access.</small></div></div><div className="sc-discovery-footer"><small>{studentStream ? "Your saved category: "+studentStream+". Courses are shown across categories; narrow them with filters if needed." : "Browse all published courses, or narrow the list with filters."}</small><button type="button" className="sc-secondary" onClick={()=>{setAudienceFilter(v=>({...v,education_level:"All",class_level:"All",student_stream:"All",subject_name:"",search:""}));}}>Clear filters</button></div></div><div className="sc-course-grid">{exploreCourses.map(course => <article className="sc-course-card" key={course.id}><div className="sc-course-art"><BookOpen size={28}/><span>{course.category}</span></div><div className="sc-course-body"><small>{course.education_level}{course.class_level ? " · " + course.class_level : ""}{course.subject_name ? " · " + course.subject_name : ""}</small><h3>{course.title}</h3><p>{course.short_description}</p><div className="sc-course-meta"><span><Clock3 size={14}/>{course.estimated_minutes || "Self-paced"} min</span><span>Free during launch</span></div><div className="sc-course-tutor-rating">{tutorRatings[course.teacher_id] ? <><b>★ {tutorRatings[course.teacher_id].average.toFixed(1)}</b><span>{tutorRatings[course.teacher_id].count} verified review{tutorRatings[course.teacher_id].count===1?"":"s"}</span></> : <span>New tutor · no reviews yet</span>}</div><button onClick={() => void openCourse(course)}>View course</button></div></article>)}{exploreCourses.length === 0 && <div className="sc-empty"><BookOpen size={30}/><h3>No matching courses</h3><p>Try changing the education level, class or subject filters.</p></div>}</div></>}
       {tab === "teachers" && <div className="sc-teacher-discovery-intro"><h2>Find your teachers</h2><p>Search approved teachers, follow the ones you want to learn from, and check their latest announcements.</p></div>}
