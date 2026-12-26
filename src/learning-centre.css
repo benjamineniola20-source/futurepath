@@ -410,3 +410,19 @@
 
 .teacher-portal-share-profile{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--sc-border,#dbe3ee);border-radius:10px;background:var(--sc-surface,#fff);color:inherit;font-weight:650;cursor:pointer}
 .teacher-portal-share-profile:disabled{opacity:.5;cursor:not-allowed}
+
+/* Teacher analytics and focused profile */
+.sc-teacher-analytics{margin:14px 0 20px;padding:16px;border:1px solid var(--fp-border,#dce4ee);border-radius:15px;background:var(--fp-card,#fff)}
+.sc-teacher-analytics .sc-section-heading{align-items:flex-start}
+.sc-teacher-analytics .sc-section-heading h3{display:flex;align-items:center;gap:7px;margin:0 0 5px}
+.sc-teacher-analytics .sc-section-heading p{margin:0;font-size:12px}
+.sc-teacher-week-chart{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;min-height:112px;padding:12px 0 2px}
+.sc-teacher-week-column{display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;min-width:0}
+.sc-teacher-week-column b{font-size:11px;color:var(--fp-text,#24364b)}
+.sc-teacher-week-column>span{display:block;width:min(24px,70%);min-height:5px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#4b9a77,#216b50)}
+.sc-teacher-week-column small{font-size:9px;color:var(--fp-muted,#68788d)}
+.sc-teacher-analytics-note{display:block;color:var(--fp-muted,#68788d);font-size:10px;line-height:1.45;margin-top:8px}
+.sc-teacher-profile-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:0 16px 16px}
+.sc-teacher-profile-actions>span{font-size:11px;color:var(--fp-muted,#68788d)}
+.sc-teacher-profile .teacher-security-panel{margin:0 16px 16px;border:1px solid var(--fp-border,#dce4ee);border-radius:14px;padding:16px}
+@media(max-width:600px){.sc-teacher-week-chart{gap:3px}.sc-teacher-week-column small{font-size:8px}.sc-teacher-analytics{padding:13px}}
