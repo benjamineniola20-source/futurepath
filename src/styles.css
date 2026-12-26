@@ -1486,3 +1486,10 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
  .sc-form{padding:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+.fp-admission-placeholder{display:grid;gap:10px;margin:16px 0;padding:18px;border:1px dashed var(--fp-border,#cbd7e4);border-radius:15px;background:var(--fp-soft,#f7f9fc)}
+.fp-admission-placeholder h3{margin:0;color:var(--fp-text,#30435e);font-size:16px}
+.fp-admission-placeholder p{margin:0;color:var(--fp-muted,#748399);font-size:13px;line-height:1.65}
+.fp-admission-placeholder a{justify-self:start;color:var(--fp-primary,#397dbb);font-size:12px;font-weight:750}
+.fp-profile-photo-note{margin:0;padding:11px 13px;border-radius:10px;background:var(--fp-soft,#f7f9fc);color:var(--fp-muted,#748399);font-size:12px;line-height:1.55}
