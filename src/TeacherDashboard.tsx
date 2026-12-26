@@ -1,8 +1,7 @@
 import { ChangeEvent, useEffect, useState } from "react";
-import { GraduationCap, LogOut, Camera, ShieldCheck, BookOpen, ArrowUpRight } from "lucide-react";
+import { GraduationCap, LogOut, Camera } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import LearningCentre from "./LearningCentre";
-import TeacherSecuritySettings from "./TeacherSecuritySettings";
 import "./learning-centre.css";
 
 type Props = { onSignOut: () => void; displayName?: string };
@@ -94,7 +93,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
         <div><small>TEACHER WORKSPACE</small><h1>Welcome, {teacherDisplayName.split(" ")[0]}.</h1><p>Manage your courses, lessons, files, live-class links and question submissions here.</p></div>
         <div className="teacher-portal-welcome-actions"><span className={isOnline?"teacher-portal-online":"teacher-portal-offline"}>{isOnline?"Connected":"Offline · changes need internet"}</span><span className="teacher-portal-trust"><ShieldCheck size={14}/> Verified teacher workspace</span></div>
       </div>
-      <TeacherSecuritySettings/><div className="teacher-portal-identity-card"><div className="teacher-portal-identity-mark">{avatarUrl?<img src={avatarUrl} alt=""/>:teacherDisplayName.slice(0,1).toUpperCase()}</div><div className="teacher-portal-identity-copy"><small>YOUR PROFESSIONAL SPACE</small><strong>{teacherDisplayName}</strong><span>{teacherId?`Teacher ID: ${teacherId}`:"Verified teacher account · ScholarStep"}</span></div><div className="teacher-portal-identity-note"><BookOpen size={16}/> Courses, teaching tools and profile in one place</div><button type="button" className="teacher-portal-share-profile" onClick={()=>void copyTeacherProfileLink()} disabled={!teacherId}><ArrowUpRight size={15}/> Copy teacher follow link</button></div><LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
+      <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
     </main>
   </div>;
 }
