@@ -426,3 +426,7 @@
 .sc-teacher-profile-actions>span{font-size:11px;color:var(--fp-muted,#68788d)}
 .sc-teacher-profile .teacher-security-panel{margin:0 16px 16px;border:1px solid var(--fp-border,#dce4ee);border-radius:14px;padding:16px}
 @media(max-width:600px){.sc-teacher-week-chart{gap:3px}.sc-teacher-week-column small{font-size:8px}.sc-teacher-analytics{padding:13px}}
+
+.teacher-security-buttons{display:flex;gap:9px;flex-wrap:wrap}
+.teacher-security-buttons .teacher-security-cancel{background:#f2f5f8;color:#34506b;border:1px solid #d9e2ec}
+.teacher-security-actions p{line-height:1.55}
