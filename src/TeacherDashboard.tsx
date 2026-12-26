@@ -23,6 +23,9 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
       if(data?.avatar_path){
         const {data:signed}=await supabase.storage.from("profile-avatars").createSignedUrl(data.avatar_path,3600);
         if(active)setAvatarUrl(signed?.signedUrl||"");
+      }else{
+        const photo=String(user.user_metadata?.avatar_url||user.user_metadata?.picture||"");
+        if(active)setAvatarUrl(photo);
       }
     })();
     return()=>{active=false};
@@ -38,15 +41,22 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
     const input=event.currentTarget,file=input.files?.[0];
     if(!file||!supabase)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>3*1024*1024){
-      setPhotoMessage("Choose JPG, PNG or WebP up to 3 MB.");input.value="";return;
+      setPhotoMessage("Choose a JPG, PNG or WebP image under 3 MB.");input.value="";return;
     }
     setAvatarBusy(true);setPhotoMessage("");
     try{
       const user=(await supabase.auth.getUser()).data.user;
       if(!user)throw new Error("Please sign in again.");
-      const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-      const path=user.id+"/avatar."+ext;
-      const {error:uploadError}=await supabase.storage.from("profile-avatars").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const context=canvas.getContext("2d");if(!context)throw new Error("This browser cannot process the image.");
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      const compressed=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("Could not compress this image.")),"image/webp",0.78));
+      if(compressed.size>350*1024)throw new Error("This picture is still too large after compression. Choose a simpler image.");
+      const path=user.id+"/avatar.webp";
+      const {error:uploadError}=await supabase.storage.from("profile-avatars").upload(path,compressed,{upsert:true,contentType:"image/webp",cacheControl:"3600"});
       if(uploadError)throw uploadError;
       const {error:updateError}=await supabase.from("profiles").update({avatar_path:path}).eq("id",user.id);
       if(updateError)throw updateError;
