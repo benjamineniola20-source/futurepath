@@ -163,7 +163,6 @@ Deno.serve(async (req: Request) => {
           limit: String(count),
           ...(count <= 10 ? { random: "true" } : {}),
           contentSource: "historical",
-          ...(requestedExamType === "POST_UTME" ? { institution: institutionName } : {}),
         });
         if (year !== null) params.set("year", String(year));
         endpoint = base + "/questions?" + params.toString();
