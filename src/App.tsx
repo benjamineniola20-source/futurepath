@@ -614,6 +614,7 @@ export default function App(){
  const availableBankTypes={UTME:publishedBankQuestions.filter(q=>q.exam_type==="UTME").length,POST_UTME:publishedBankQuestions.filter(q=>q.exam_type==="POST_UTME").length,PRACTICE:publishedBankQuestions.filter(q=>q.exam_type==="PRACTICE").length};
  const unreadNotificationCount=announcements.filter(a=>!readNotificationIds.includes("announcement:"+a.id)).length+specialChallenges.filter(c=>c.published&&!readNotificationIds.includes("challenge:"+c.id)).length;
  const current=questions[index];
+ if(window.location.pathname.replace(/\/$/,"").endsWith("/verify-certificate"))return <CertificateVerification/>;
  if(loading)return <div className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></div>;
  return <div className={darkMode?"fp-shell fp-dark":"fp-shell"}>
   <aside className={mobile?"fp-sidebar open":"fp-sidebar"}><div className="fp-brand"><span className="fp-logo"><GraduationCap/></span>Scholar<span>Step</span></div><small className="fp-side-label">LEARNING SPACE</small>
