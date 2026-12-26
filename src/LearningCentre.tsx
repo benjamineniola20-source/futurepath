@@ -3,7 +3,6 @@ import { BookOpen, CheckCircle2, Clock3, FileText, GraduationCap, Plus, RefreshC
 import { supabase } from "./lib/supabase";
 import CourseExtras from "./CourseExtras";
 import CourseFeedback from "./CourseFeedback";
-import TeacherQuestionPanel from "./TeacherQuestionPanel";
 import TeacherCommunity from "./TeacherCommunity";
 
 type Course = {
