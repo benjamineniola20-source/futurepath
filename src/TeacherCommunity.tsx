@@ -23,14 +23,28 @@ export default function TeacherCommunity({userId,role}:Props) {
 
  async function load(){
   if(!supabase||!userId)return;
-  const [t,f,a]=await Promise.all([
+  const [t,f,a,enrolments]=await Promise.all([
    supabase.from("teacher_profiles").select("user_id,display_name,teaching_area,expertise,bio").eq("application_status","approved").order("display_name"),
    supabase.from("teacher_follows").select("teacher_id").eq("student_id",userId),
-   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100)
+   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100),
+   isTeacher?Promise.resolve({data:[],error:null}):supabase.from("course_enrollments").select("course_id").eq("student_id",userId)
   ]);
+  const followIds=!f.error?((f.data||[]) as Follow[]).map(x=>x.teacher_id):[];
   if(!t.error)setTeachers((t.data||[]) as Teacher[]);
-  if(!f.error)setFollowed(((f.data||[]) as Follow[]).map(x=>x.teacher_id));
-  if(!a.error)setAnnouncements((a.data||[]) as Announcement[]);
+  if(!f.error)setFollowed(followIds);
+  if(!a.error){
+   if(isTeacher)setAnnouncements(((a.data||[]) as Announcement[]).filter(x=>x.teacher_id===userId));
+   else {
+    const courseIds=(enrolments.data||[]).map((x:any)=>x.course_id);
+    let enrolledTeacherIds:string[]=[];
+    if(courseIds.length){
+     const {data:courseRows}=await supabase.from("courses").select("teacher_id").in("id",courseIds);
+     enrolledTeacherIds=(courseRows||[]).map((x:any)=>x.teacher_id);
+    }
+    const allowed=new Set([...followIds,...enrolledTeacherIds]);
+    setAnnouncements(((a.data||[]) as Announcement[]).filter(x=>allowed.has(x.teacher_id)));
+   }
+  }
   if(a.error)setError(a.error.message);
  }
  useEffect(()=>{void load()},[userId]);
