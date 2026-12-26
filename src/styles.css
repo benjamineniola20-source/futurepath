@@ -1392,3 +1392,22 @@
 .fp-import-coverage summary{cursor:pointer;font-weight:700}
 .fp-import-coverage ul{columns:2;padding-left:18px;line-height:1.7}
 @media(max-width:420px){.fp-import-coverage-totals{gap:5px}.fp-import-coverage-totals span{padding:7px}.fp-import-coverage-totals b{font-size:16px}}
+
+
+/* Student navigation refresh: real destinations instead of a crowded tools drawer. */
+.fp-student-destinations{margin:28px 0 20px}
+.fp-student-destination-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fp-student-destination-grid>button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:142px;padding:16px;border:1px solid var(--border,#e5eaf0);border-radius:18px;background:var(--surface,#fff);color:var(--text,#172b43);text-align:left}
+.fp-student-destination-grid>button>span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#eaf3fb;color:#24618a}
+.fp-student-destination-grid>button>span svg{width:20px;height:20px}
+.fp-student-destination-grid>button>b{font-size:14px}
+.fp-student-destination-grid>button>small{font-size:12px;line-height:1.4;color:var(--muted,#718096);padding-right:10px}
+.fp-student-destination-grid>button>svg{position:absolute;right:13px;top:20px;width:16px;height:16px;color:#8a9aaa}
+.fp-personal-tools .fp-personal-shortcuts{display:grid;grid-template-columns:1fr;gap:10px}
+.fp-personal-tools .fp-personal-shortcuts>button{display:flex;align-items:center;gap:13px;width:100%;min-height:68px;padding:13px 15px;border:1px solid var(--border,#e5eaf0);border-radius:15px;background:var(--surface,#fff);color:var(--text,#172b43);text-align:left}
+.fp-personal-tools .fp-personal-shortcuts>button>svg:first-child{width:22px;height:22px;flex:none;color:#28678e}
+.fp-personal-tools .fp-personal-shortcuts>button>span{display:flex;flex:1;flex-direction:column;gap:3px}
+.fp-personal-tools .fp-personal-shortcuts>button>span b{font-size:14px}
+.fp-personal-tools .fp-personal-shortcuts>button>span small{font-size:12px;color:var(--muted,#718096);line-height:1.35}
+.fp-personal-tools .fp-personal-shortcuts>button>svg:last-child{width:16px;height:16px;color:#8796a5}
+@media(max-width:520px){.fp-student-destination-grid{gap:9px}.fp-student-destination-grid>button{min-height:136px;padding:13px;border-radius:15px}.fp-student-destination-grid>button>b{font-size:13px}.fp-student-destination-grid>button>small{font-size:11px}}
