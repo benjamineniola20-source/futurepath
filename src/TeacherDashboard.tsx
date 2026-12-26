@@ -13,6 +13,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
   const [avatarBusy,setAvatarBusy]=useState(false);
   const [photoMessage,setPhotoMessage]=useState("");
   const [teacherId,setTeacherId]=useState("");
+  const [teacherUserId,setTeacherUserId]=useState("");
 
   useEffect(()=>{
     let active=true;
@@ -20,6 +21,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
       if(!supabase)return;
       const user=(await supabase.auth.getUser()).data.user;
       if(!user)return;
+      if(active)setTeacherUserId(user.id);
       const [{data},teacherResult]=await Promise.all([supabase.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle(),supabase.from("teacher_profiles").select("teacher_id").eq("user_id",user.id).maybeSingle()]);
       if(active)setTeacherId(String(teacherResult.data?.teacher_id||""));
       if(data?.avatar_path){
@@ -38,6 +40,14 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
     window.addEventListener("online",online);window.addEventListener("offline",offline);
     return()=>{window.removeEventListener("online",online);window.removeEventListener("offline",offline)};
   },[]);
+
+  async function copyTeacherProfileLink(){
+    if(!teacherUserId)return;
+    const url=new URL(window.location.href);
+    url.searchParams.set("followTeacher",teacherUserId);
+    try{await navigator.clipboard.writeText(url.toString());setPhotoMessage("Teacher profile link copied. Share it with students.");}
+    catch{setPhotoMessage(url.toString());}
+  }
 
   async function uploadTeacherPhoto(event:ChangeEvent<HTMLInputElement>){
     const input=event.currentTarget,file=input.files?.[0];
@@ -85,7 +95,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
         <div><small>TEACHER WORKSPACE</small><h1>Welcome, {displayName.split(" ")[0]}.</h1><p>Manage your courses, lessons, files, live-class links and question submissions here.</p></div>
         <div className="teacher-portal-welcome-actions"><span className={isOnline?"teacher-portal-online":"teacher-portal-offline"}>{isOnline?"Connected":"Offline · changes need internet"}</span><span className="teacher-portal-trust"><ShieldCheck size={14}/> Verified teacher workspace</span></div>
       </div>
-      <TeacherSecuritySettings/><div className="teacher-portal-identity-card"><div className="teacher-portal-identity-mark">{avatarUrl?<img src={avatarUrl} alt=""/>:displayName.slice(0,1).toUpperCase()}</div><div className="teacher-portal-identity-copy"><small>YOUR PROFESSIONAL SPACE</small><strong>{displayName}</strong><span>{teacherId?`Teacher ID: ${teacherId}`:"Verified teacher account · ScholarStep"}</span></div><div className="teacher-portal-identity-note"><BookOpen size={16}/> Courses, teaching tools and profile in one place</div></div><LearningCentre profile={{full_name:displayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
+      <TeacherSecuritySettings/><div className="teacher-portal-identity-card"><div className="teacher-portal-identity-mark">{avatarUrl?<img src={avatarUrl} alt=""/>:displayName.slice(0,1).toUpperCase()}</div><div className="teacher-portal-identity-copy"><small>YOUR PROFESSIONAL SPACE</small><strong>{displayName}</strong><span>{teacherId?`Teacher ID: ${teacherId}`:"Verified teacher account · ScholarStep"}</span></div><div className="teacher-portal-identity-note"><BookOpen size={16}/> Courses, teaching tools and profile in one place</div><button type="button" className="teacher-portal-share-profile" onClick={()=>void copyTeacherProfileLink()} disabled={!teacherUserId}><ArrowUpRight size={15}/> Copy teacher profile link</button></div><LearningCentre profile={{full_name:displayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
     </main>
   </div>;
 }
