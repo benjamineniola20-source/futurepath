@@ -322,3 +322,46 @@
 .sc-teacher-workspace .sc-teacher-bottom-nav{position:fixed!important;left:50%!important;bottom:calc(8px + env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;width:min(480px,calc(100% - 20px))!important;z-index:100!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;margin:0!important;padding:7px!important;border:1px solid var(--fp-border,#dce4ee)!important;border-radius:17px!important;background:rgba(255,255,255,.97)!important;box-shadow:0 8px 28px #17243a22!important;backdrop-filter:blur(12px)}
 .sc-teacher-workspace .sc-teacher-bottom-nav button{flex:initial!important;min-width:0!important}
 @media(max-width:560px){.sc-teacher-workspace .sc-teacher-bottom-nav{width:calc(100% - 20px)!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}}
+
+
+/* ScholarStep navigation cleanup: one clear panel per teacher tab. */
+.sc-teacher-workspace{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))!important}
+.sc-teacher-workspace .sc-teacher-bottom-nav{
+  position:fixed!important;left:50%!important;right:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;width:min(480px,calc(100% - 20px))!important;max-width:480px!important;
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;
+  margin:0!important;padding:7px!important;z-index:100!important;border:1px solid var(--fp-border,#dce4ee)!important;
+  border-radius:17px!important;background:rgba(255,255,255,.98)!important;box-shadow:0 8px 28px #17243b22!important;
+}
+.sc-teacher-workspace .sc-teacher-bottom-nav button{min-width:0!important;min-height:54px!important;padding:6px 2px!important}
+.sc-teacher-workspace .sc-teacher-bottom-nav button span{font-size:10px!important;white-space:nowrap!important}
+.sc-teacher-workspace[data-view="home"] #teacher-create-course,
+.sc-teacher-workspace[data-view="home"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="home"] #teacher-profile{display:none!important}
+.sc-teacher-workspace[data-view="courses"] #teacher-home,
+.sc-teacher-workspace[data-view="courses"] #teacher-create-course,
+.sc-teacher-workspace[data-view="courses"] #teacher-profile{display:none!important}
+.sc-teacher-workspace[data-view="tools"] #teacher-home,
+.sc-teacher-workspace[data-view="tools"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="tools"] #teacher-profile{display:none!important}
+.sc-teacher-workspace[data-view="profile"] #teacher-home,
+.sc-teacher-workspace[data-view="profile"] #teacher-create-course,
+.sc-teacher-workspace[data-view="profile"] #teacher-your-courses{display:none!important}
+.sc-teacher-workspace[data-view="profile"] #teacher-profile{display:block!important}
+.sc-teacher-workspace .sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sc-teacher-workspace .sc-teacher-overview-grid article{padding:13px;min-width:0}
+.sc-teacher-workspace .sc-section-heading{margin-bottom:12px}
+@media(max-width:560px){
+ .sc-teacher-workspace .sc-teacher-bottom-nav{width:calc(100% - 16px)!important;bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+ .sc-teacher-workspace .sc-teacher-bottom-nav button{min-height:50px!important}
+ .sc-teacher-workspace .sc-teacher-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Keep admin access in the compact bottom navigation and More menu. */
+.fp-admin-page .fp-admin-nav-groups{display:none!important}
+.fp-admin-page .fp-admin-control-hub,
+.fp-admin-page .fp-admin-overview-grid{display:none!important}
+.fp-admin-page .fp-admin-queue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fp-admin-page .fp-admin-queue>div{min-width:0;padding:13px}
+.fp-admin-page .fp-admin-queue>div span{font-size:12px;line-height:1.4}
+@media(max-width:560px){.fp-admin-page .fp-admin-queue{grid-template-columns:1fr}}
