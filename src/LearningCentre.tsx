@@ -49,6 +49,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [teacherNav, setTeacherNav] = useState("home");
   const [courseManagementSearch, setCourseManagementSearch] = useState("");
   const [courseStatusFilter, setCourseStatusFilter] = useState("all");
+  const [accessStudentId, setAccessStudentId] = useState("");
   const navigateTeacher = (section: string, targetId: string) => {
     setTeacherNav(section);
     if (section === "tools" || section === "courses") {
@@ -230,6 +231,25 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     const { error: enrolError } = await supabase.from("course_enrollments").insert({ course_id: course.id, student_id: userId });
     if (enrolError && enrolError.code !== "23505") setError(enrolError.message);
     else { setEnrolledIds(old => old.includes(course.id) ? old : [...old, course.id]); setNotice("You are enrolled. Your course is now in My Learning."); }
+    setBusy(false);
+  }
+
+  async function grantStudentCourseAccess(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !selectedCourse || !isOnline || selectedCourse.teacher_id !== userId) return;
+    const studentId = accessStudentId.trim();
+    if (!studentId) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: grantError } = await supabase.rpc("teacher_grant_course_access", {
+      p_course_id: selectedCourse.id,
+      p_student_scholarstep_id: studentId
+    });
+    if (grantError) setError(grantError.message);
+    else {
+      setAccessStudentId("");
+      setNotice(`Access granted to ${data || "the student"}. They can now open this course using their own ScholarStep account.`);
+      await load();
+    }
     setBusy(false);
   }
 
@@ -785,6 +805,12 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         window.history.replaceState({}, "", cleanUrl.toString());
       }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
+      {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={grantStudentCourseAccess}>
+        <h3>Give a student access</h3>
+        <p>Enter the student's permanent ScholarStep ID after confirming their arrangement with you. Access is tied to their account, not a shared PIN or forwarded link.</p>
+        <label>Student ScholarStep ID<input required value={accessStudentId} onChange={e => setAccessStudentId(e.target.value.toUpperCase())} placeholder="SS-2026-XXXXXXXX"/></label>
+        <button className="sc-primary" disabled={busy || !isOnline || !accessStudentId.trim()}>Approve student access</button>
+      </form>}
       {selectedCourse.teacher_id !== userId && !enrolledIds.includes(selectedCourse.id) && <button className="sc-primary" disabled={busy || !isOnline} onClick={() => void enrol(selectedCourse)}>Enrol in this free course</button>}
       {selectedCourse.teacher_id === userId && <form id="teacher-lesson-editor" className="sc-form" onSubmit={addLesson}><h3>{editingLessonId ? "Edit lesson" : "Add a lesson"}</h3><label>Lesson title<input required value={lessonForm.title} onChange={e => setLessonForm(v => ({...v,title:e.target.value}))}/></label><label>Lesson introduction / teacher remarks<input value={lessonForm.summary} onChange={e => setLessonForm(v => ({...v,summary:e.target.value}))} placeholder="Explain what students should know before starting."/></label><label>Teaching content<textarea required rows={5} value={lessonForm.content} onChange={e => setLessonForm(v => ({...v,content:e.target.value}))} placeholder="Write the lesson or teaching notes here."/></label><label>External video lesson link (optional)<input type="url" value={lessonForm.video_url} onChange={e => setLessonForm(v => ({...v,video_url:e.target.value}))} placeholder="https://www.youtube.com/watch?v=..."/><small>Paste a YouTube or Vimeo URL. Video files are not uploaded to ScholarStep.</small></label><label>Attach a learning file (optional)<input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx,.ppt,.pptx,.mp3,.m4a,.wav,.ogg,.webm" onChange={e => setLessonFile(e.target.files?.[0] || null)}/><small>PDF, images, TXT, DOCX, PowerPoint or audio · maximum 20 MB. PDF, images, text and audio can preview in app; Office files can be downloaded.{lessonFile ? " · Selected: " + lessonFile.name : ""}</small></label><label>Estimated minutes<input type="number" min="0" value={lessonForm.estimated_minutes} onChange={e => setLessonForm(v => ({...v,estimated_minutes:e.target.value}))}/></label><div className="sc-form-row"><button className="sc-primary" disabled={busy || !isOnline}>{editingLessonId ? "Save lesson changes" : "Save lesson draft"}</button>{editingLessonId && <button type="button" className="sc-secondary" disabled={busy} onClick={cancelLessonEdit}>Cancel editing</button>}</div></form>}
       {selectedCourse.teacher_id !== userId && enrolledIds.includes(selectedCourse.id) && <div className="sc-progress-card">
