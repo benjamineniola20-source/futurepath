@@ -129,9 +129,30 @@ export default function UniversityExperience({ profile }: Props) {
       <label className="fp-aggregate-field"><span>University</span><select value={aggregateSchoolId} onChange={event => { setAggregateSchoolId(event.target.value); setAggregateUtme(""); setAggregatePostUtme(""); setAggregateOlevel(""); }}>
         <option value="unilorin-2026-27">University of Ilorin · 2026/2027</option>
         <option value="unilag-2025-26">University of Lagos · 2025/2026 published formula</option>
-        <option value="oau-unverified">Obafemi Awolowo University (OAU) · formula not verified</option>
+        <option value="oau-indicative">Obafemi Awolowo University (OAU) · indicative only</option>
       </select></label>
-      {aggregateSchoolId === "oau-unverified" ? <div className="fp-aggregate-warning"><ShieldCheck size={20}/><div><b>OAU's current formula needs confirmation</b><p>OAU's 2026 admission notice confirms its screening process but does not publish the complete aggregate calculation. Older formulas online conflict, so ScholarStep will not guess or give you a misleading score.</p><a href="https://oauife.edu.ng/2026-admission-screening-exercise-for-utme-and-direct-entry-candidates/" target="_blank" rel="noreferrer">Read OAU's official 2026 screening notice ↗</a></div></div> : (() => {
+      {aggregateSchoolId === "oau-indicative" ? <div className="fp-oau-indicative">
+        <div className="fp-aggregate-warning"><ShieldCheck size={20}/><div><b>Provisional OAU estimate — not an official university formula</b><p>A Faculty of Computing student association page publishes an indicative model: UTME ÷ 8 (up to 50) + Post-UTME (up to 50) + O'Level points (up to 10), total 110. The page contains inconsistent Post-UTME input guidance, and OAU's central 2026/2027 notice does not confirm this calculation. We are showing it only as a clearly labelled estimate until you obtain OAU's official breakdown.</p><a href="https://nacos.oauife.edu.ng/aspirants" target="_blank" rel="noreferrer">View the published indicative model ↗</a></div></div>
+        {(() => {
+          const jamb = aggregateUtme.trim()===""?null:Number(aggregateUtme);
+          const post = aggregatePostUtme.trim()===""?null:Number(aggregatePostUtme);
+          const olevel = aggregateOlevel.trim()===""?null:Number(aggregateOlevel);
+          const validJamb = jamb!==null&&Number.isFinite(jamb)&&jamb>=0&&jamb<=400;
+          const validPost = post!==null&&Number.isFinite(post)&&post>=0&&post<=50;
+          const validOlevel = olevel!==null&&Number.isFinite(olevel)&&olevel>=0&&olevel<=10;
+          const total = (validJamb?jamb!/8:0)+(validPost?post!:0)+(validOlevel?olevel!:0);
+          const complete = validJamb&&validPost&&validOlevel;
+          return <><div className="fp-aggregate-weight-row"><span>UTME <b>÷ 8</b></span><span>Post-UTME <b>/ 50</b></span><span>O'Level <b>/ 10</b></span></div>
+            <div className="fp-aggregate-input-grid">
+              <label className="fp-aggregate-field"><span>UTME / JAMB score <small>out of 400</small></span><input type="number" inputMode="numeric" min="0" max="400" placeholder="e.g. 280" value={aggregateUtme} onChange={event=>setAggregateUtme(event.target.value)}/></label>
+              <label className="fp-aggregate-field"><span>Post-UTME score <small>out of 50 · provisional scale</small></span><input type="number" inputMode="decimal" min="0" max="50" placeholder="e.g. 35" value={aggregatePostUtme} onChange={event=>setAggregatePostUtme(event.target.value)}/></label>
+              <label className="fp-aggregate-field"><span>O'Level points <small>out of 10 · enter only if already calculated</small></span><input type="number" inputMode="decimal" min="0" max="10" placeholder="e.g. 8" value={aggregateOlevel} onChange={event=>setAggregateOlevel(event.target.value)}/></label>
+            </div>
+            <div className="fp-aggregate-result"><small>{complete?"PROVISIONAL OAU AGGREGATE":"PROVISIONAL SCORE SO FAR"}</small><strong>{(total).toFixed(2)} / 110</strong><p>{complete?"This is an indicative estimate only. Confirm the formula and O'Level points with OAU before relying on it.":"Fill all three fields to complete this indicative estimate."}</p></div>
+            <div className="fp-aggregate-breakdown"><span>UTME contribution <b>{validJamb?(jamb!/8).toFixed(2)+" / 50":"—"}</b></span><span>Post-UTME contribution <b>{validPost?post!.toFixed(2)+" / 50":"—"}</b></span><span>O'Level points <b>{validOlevel?olevel!.toFixed(2)+" / 10":"—"}</b></span></div>
+          </>;
+        })()}
+      </div> : (() => {
         const school = aggregateSchools.find(item => item.id === aggregateSchoolId)!;
         const utme = aggregateUtme.trim() === "" ? null : Number(aggregateUtme);
         const post = aggregatePostUtme.trim() === "" ? null : Number(aggregatePostUtme);
