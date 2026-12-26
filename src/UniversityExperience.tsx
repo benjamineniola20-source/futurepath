@@ -35,7 +35,8 @@ export default function UniversityExperience({profile}:Props){
   const [u,c,f,l]=await Promise.all([
    supabase.from("universities").select("id,name,abbreviation,slug,ownership_type,state,overview,known_for,admission_process,official_url,admission_url,active").eq("active",true).order("name"),
    supabase.from("university_courses").select("id,university_id,course_name,faculty,utme_subjects,olevel_requirements,additional_requirements,active").eq("active",true).order("course_name"),
-   supabase.from("university_aggregate_formulas").select("id,university_id,admission_session,formula_type,utme_weight,post_utme_weight,olevel_weight,utme_max,post_utme_max,olevel_max,total_max,formula_note,source_url,verified,active").eq("active",true).order("admission_session",{ascending:false})
+   supabase.from("university_aggregate_formulas").select("id,university_id,admission_session,formula_type,utme_weight,post_utme_weight,olevel_weight,utme_max,post_utme_max,olevel_max,total_max,formula_note,source_url,verified,active").eq("active",true).order("admission_session",{ascending:false}),
+   supabase.from("university_life_items").select("*").eq("active",true).order("sort_order")
   ]);
   const error=u.error||c.error||f.error||l.error;
   if(error)setLoadError(error.message);
