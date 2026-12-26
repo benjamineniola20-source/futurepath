@@ -367,3 +367,18 @@
 .fp-admin-page .fp-admin-queue>div{min-width:0;padding:13px}
 .fp-admin-page .fp-admin-queue>div span{font-size:12px;line-height:1.4}
 @media(max-width:560px){.fp-admin-page .fp-admin-queue{grid-template-columns:1fr}}
+
+/* Certificate status and public verification */
+.sc-certificate-actions{display:flex;gap:7px;flex-wrap:wrap}
+.sc-certificate-verify-link{font-size:8px;color:#536273;overflow-wrap:anywhere;margin-top:5px}
+.fp-certificate-verification{min-height:100vh;display:grid;place-items:center;background:var(--fp-bg,#f4f7fb)}
+.fp-certificate-verification .fp-page{width:min(680px,100%);margin:auto}
+.fp-certificate-verify-brand{font-weight:950;letter-spacing:.16em;color:#23496d;margin-bottom:22px}
+.fp-certificate-verify-status{display:flex;align-items:center;gap:9px;font-size:17px}
+.fp-certificate-valid .fp-certificate-verify-status{color:#167447}
+.fp-certificate-invalid .fp-certificate-verify-status{color:#a12f2a}
+.fp-certificate-verification dl{display:grid;grid-template-columns:minmax(130px,.7fr) 1.3fr;gap:9px 14px;margin:18px 0}
+.fp-certificate-verification dt{font-size:12px;color:var(--fp-muted,#68788d)}
+.fp-certificate-verification dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.fp-certificate-verification .fp-admin-panel>p{font-size:12px;line-height:1.5;color:var(--fp-muted,#68788d)}
+@media(max-width:520px){.fp-certificate-verification dl{grid-template-columns:1fr;gap:3px}.fp-certificate-verification dd{margin-bottom:9px}}
