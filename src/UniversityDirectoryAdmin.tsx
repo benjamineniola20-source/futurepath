@@ -66,7 +66,7 @@ export default function UniversityDirectoryAdmin(){
  async function toggle(table:"universities"|"university_courses"|"university_aggregate_formulas"|"university_life_items",id:string,active:boolean){
   if(!supabase)return;const {error:e}=await supabase.from(table).update({active:!active,updated_at:new Date().toISOString()}).eq("id",id);if(e)setError(e.message);else{setMessage(active?"Item unpublished from students.":"Item published for students.");await refresh()}
  }
- async function remove(table:"universities"|"university_courses"|"university_aggregate_formulas",id:string,label:string){
+ async function remove(table:"universities"|"university_courses"|"university_aggregate_formulas"|"university_life_items",id:string,label:string){
   if(!supabase||!window.confirm("Delete "+label+" permanently?"))return;const {error:e}=await supabase.from(table).delete().eq("id",id);if(e)setError(e.message);else{setMessage("Record deleted.");await refresh()}
  }
  const input=(label:string,value:string,onChange:(v:string)=>void,props:any={})=><label>{label}<input value={value} onChange={e=>onChange(e.target.value)} {...props}/></label>;
