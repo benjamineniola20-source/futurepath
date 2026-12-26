@@ -397,3 +397,12 @@
 .sc-assignment-area[open]>summary:after,.sc-quiz-area[open]>summary:after{content:"−"}
 .sc-assignment-area[open]>summary,.sc-quiz-area[open]>summary{border-bottom:1px solid var(--fp-border,#dce4ee)}
 .sc-assignment-area[open]>.sc-section-heading,.sc-quiz-area[open]>.sc-section-heading{margin:12px}
+
+
+.sc-teacher-id-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:14px 0;border:1px solid var(--sc-border,#dbe3ee);border-radius:14px;background:var(--sc-surface-soft,#f7f9fc)}
+.sc-teacher-id-card>div{display:grid;gap:4px;min-width:0}
+.sc-teacher-id-card small{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--sc-muted,#64748b)}
+.sc-teacher-id-card strong{font-size:20px;letter-spacing:.04em;overflow-wrap:anywhere}
+.sc-teacher-id-card span{font-size:12px;color:var(--sc-muted,#64748b);line-height:1.45}
+.sc-teacher-id-card button{flex:0 0 auto}
+.sc-teacher-id-card button:disabled{opacity:.5}
