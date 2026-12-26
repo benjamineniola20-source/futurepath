@@ -720,7 +720,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(true); setError(""); setNotice("");
     const {error:publishError}=await supabase.from("course_lessons").update({status:"published"}).eq("id",lesson.id);
     if (publishError) setError(publishError.message);
-    else { setNotice("Lesson published for enrolled students."); await openCourse(selectedCourse); }
+    else { setNotice("Lesson published. Next, publish its course from My Courses so students can find it in Explore Courses."); await openCourse(selectedCourse); }
     setBusy(false);
   }
 
