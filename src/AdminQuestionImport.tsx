@@ -11,7 +11,7 @@ type Prepared = {
   source_label: string; published: false;
 };
 type Issue = { row: number; message: string };
-type Props = { subjects: Subject[]; topics: Topic[]; existingQuestionTexts: string[]; onImported: () => Promise<void> };
+type Coverage = { subject_id:string; name:string; utme:number; postUtme:number; practice:number };\ntype Props = { subjects: Subject[]; topics: Topic[]; existingQuestionTexts: string[]; questionCoverage:Coverage[]; onImported: () => Promise<void> };
 
 const clean = (value: unknown) => String(value ?? "").trim();
 const normalise = (value: string) => value.toLocaleLowerCase().replace(/\s+/g," ").replace(/[^\p{L}\p{N} ]/gu,"");
@@ -49,7 +49,7 @@ function toRecords(source: string, format: "csv"|"json"): Record<string,unknown>
   return matrix.slice(1).map(cells=>Object.fromEntries(headers.map((h,i)=>[h,cells[i]??""])));
 }
 
-export default function AdminQuestionImport({subjects,topics,existingQuestionTexts,onImported}:Props) {
+export default function AdminQuestionImport({subjects,topics,existingQuestionTexts,questionCoverage,onImported}:Props) {
   const [fileName,setFileName]=useState("");
   const [rows,setRows]=useState<Prepared[]>([]);
   const [issues,setIssues]=useState<Issue[]>([]);
@@ -126,6 +126,12 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
 
   return <section className="fp-admin-panel fp-question-import">
     <div className="fp-admin-panel-head"><div><h2>Import question bank</h2><p>Upload a CSV or JSON file, check the preview, then save selected valid rows as unpublished drafts.</p></div><FileUp size={23}/></div>
+    <div className="fp-import-coverage">
+      <div><b>Published question coverage</b><small>Live counts from the question library. Imported questions remain drafts until reviewed and published.</small></div>
+      <div className="fp-import-coverage-totals"><span>UTME <b>{questionCoverage.reduce((n,s)=>n+s.utme,0)}</b></span><span>Post-UTME <b>{questionCoverage.reduce((n,s)=>n+s.postUtme,0)}</b></span><span>Practice <b>{questionCoverage.reduce((n,s)=>n+s.practice,0)}</b></span></div>
+      {questionCoverage.every(s=>s.utme===0)&&<p className="fp-import-coverage-alert"><AlertTriangle size={15}/> No published UTME questions are currently in the database. Upload reviewed, properly licensed UTME questions and publish them from the Question Library. Until then, UTME tests depend on the configured online question provider.</p>}
+      {questionCoverage.filter(s=>s.utme===0).length>0&&<details><summary>{questionCoverage.filter(s=>s.utme===0).length} subjects have no published UTME questions</summary><ul>{questionCoverage.filter(s=>s.utme===0).map(s=><li key={s.subject_id}>{s.name}</li>)}</ul></details>}
+    </div>
     <div className="fp-import-guidance"><b>Supported columns</b><p><code>subject</code> or <code>subject_id</code>, optional <code>topic</code> or <code>topic_id</code>, <code>question_text</code>, <code>option_a</code>–<code>option_d</code>, <code>correct_option</code>, <code>explanation</code>, <code>exam_type</code>, <code>exam_year</code>, <code>source_label</code>.</p><small>Subject and topic may use their exact names or database IDs. Questions must be original or properly licensed.</small></div>
     <label className="fp-import-file">Choose CSV or JSON file<input type="file" accept=".csv,.json,text/csv,application/json" onChange={readFile}/></label>
     {fileName&&<p className="fp-import-file-name">Selected: {fileName} · {format.toUpperCase()}</p>}
