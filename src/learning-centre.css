@@ -406,3 +406,7 @@
 .sc-teacher-id-card span{font-size:12px;color:var(--sc-muted,#64748b);line-height:1.45}
 .sc-teacher-id-card button{flex:0 0 auto}
 .sc-teacher-id-card button:disabled{opacity:.5}
+
+
+.teacher-portal-share-profile{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid var(--sc-border,#dbe3ee);border-radius:10px;background:var(--sc-surface,#fff);color:inherit;font-weight:650;cursor:pointer}
+.teacher-portal-share-profile:disabled{opacity:.5;cursor:not-allowed}
