@@ -171,7 +171,20 @@ export default function App(){
  const visibleNotes=useMemo(()=>notes.filter(n=>(n.title+" "+n.summary+" "+subjectName(n.subject_id)).toLowerCase().includes(search.toLowerCase())&&(!subjectId||n.subject_id===subjectId)&&(!activeTopic||n.topic_id===activeTopic.id)),[notes,search,subjectId,subjects,activeTopic]);
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
  const nav=[["dashboard","Home",Home],["exam","CBT",ClipboardList],["university","University life",GraduationCap],["notifications","Notifications",BellRing],["personal","Profile",UserRound]] as const;
- function go(p:Page){setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);if(p==="community"){void loadSupportRequests();void loadCommunity()}}
+ function go(p:Page){if(p!==page){window.history.pushState({scholarstepPage:p},"",window.location.pathname+window.location.search)}setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);if(p==="community"){void loadSupportRequests();void loadCommunity()}}
+ useEffect(()=>{
+  // Keep Android WebView/browser back navigation inside ScholarStep instead of closing the app.
+  if(!window.history.state?.scholarstepPage)window.history.replaceState({scholarstepPage:page},"",window.location.pathname+window.location.search);
+  const handleBack=(event:PopStateEvent)=>{
+   const target=event.state?.scholarstepPage as Page|undefined;
+   const next=target||"dashboard";
+   setPage(next);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);
+   if(next==="community"){void loadSupportRequests();void loadCommunity()}
+   if(next==="dashboard")window.history.pushState({scholarstepPage:"dashboard"},"",window.location.pathname+window.location.search);
+  };
+  window.addEventListener("popstate",handleBack);
+  return ()=>window.removeEventListener("popstate",handleBack);
+ },[]);
  function markNotificationRead(id:string){setReadNotificationIds(old=>{const next=old.includes(id)?old:[...old,id];localStorage.setItem("fp-read-notifications",JSON.stringify(next));return next})}
  function toggleSavedResource(id:string){setSavedResourceIds(old=>{const next=old.includes(id)?old.filter(x=>x!==id):[...old,id];localStorage.setItem("fp-saved-resources",JSON.stringify(next));return next})}
  function saveCalendarTask(e:FormEvent){e.preventDefault();if(!calendarDraft.title.trim())return;const next=[...calendarTasks,{id:crypto.randomUUID(),title:calendarDraft.title.trim(),date:calendarDraft.date,done:false}].sort((a,b)=>a.date.localeCompare(b.date));setCalendarTasks(next);localStorage.setItem("fp-study-calendar",JSON.stringify(next));setCalendarDraft(v=>({...v,title:""}))}
