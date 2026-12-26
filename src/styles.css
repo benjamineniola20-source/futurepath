@@ -1358,3 +1358,18 @@
 .sc-manual-question-form .sc-form-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(85px,1fr);gap:10px}
 .sc-manual-question-form button{justify-self:start;min-height:40px}
 @media(max-width:560px){.sc-manual-question-form{padding:11px}.sc-manual-question-form .sc-form-row{grid-template-columns:1fr 90px}}
+
+
+/* Centered student identity card with a one-tap permanent ID copy action. */
+.fp-profile-identity-card{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:7px;margin:0 auto 12px;padding:20px 16px 17px;border:1px solid #e4ebf1;border-radius:20px;background:linear-gradient(155deg,#f2f8fd,#fff 72%);max-width:100%}
+.fp-profile-identity-avatar{width:82px;height:82px;display:grid;place-items:center;overflow:hidden;border:4px solid #fff;border-radius:50%;background:#e5f0f8;color:#4b83a9;box-shadow:0 4px 18px #244e6d18}
+.fp-profile-identity-avatar img{width:100%;height:100%;object-fit:cover}
+.fp-profile-identity-card h2{margin:3px 0 1px;color:#203b56;font:800 19px Manrope,sans-serif}
+.fp-profile-identity-label{margin-top:5px;color:#8296a9;font-size:9px;font-weight:850;letter-spacing:1.5px}
+.fp-profile-identity-number{color:#1e4264;font:850 18px Manrope,sans-serif;letter-spacing:.5px;overflow-wrap:anywhere}
+.fp-profile-copy-id{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:37px;margin-top:4px;padding:0 16px;border:1px solid #cfe0ef;border-radius:11px;background:#edf5fc;color:#205e8d;font-size:12px;font-weight:800}
+.fp-profile-copy-id:disabled{opacity:.55}
+.fp-profile-identity-edit{margin-top:2px;border:0;background:transparent;color:#3476a8;font-size:11px;font-weight:750}
+.fp-dark .fp-profile-identity-card{background:linear-gradient(155deg,#172b40,#142337);border-color:#304158}
+.fp-dark .fp-profile-identity-card h2,.fp-dark .fp-profile-identity-number{color:#e4edf7}
+.fp-dark .fp-profile-copy-id{background:#20364d;border-color:#38516a;color:#d4e8fa}
