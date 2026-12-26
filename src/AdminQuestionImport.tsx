@@ -11,7 +11,8 @@ type Prepared = {
   source_label: string; published: false;
 };
 type Issue = { row: number; message: string };
-type Coverage = { subject_id:string; name:string; utme:number; postUtme:number; practice:number };\ntype Props = { subjects: Subject[]; topics: Topic[]; existingQuestionTexts: string[]; questionCoverage:Coverage[]; onImported: () => Promise<void> };
+type Coverage = { subject_id:string; name:string; utme:number; postUtme:number; practice:number };
+type Props = { subjects: Subject[]; topics: Topic[]; existingQuestionTexts: string[]; questionCoverage:Coverage[]; onImported: () => Promise<void> };
 
 const clean = (value: unknown) => String(value ?? "").trim();
 const normalise = (value: string) => value.toLocaleLowerCase().replace(/\s+/g," ").replace(/[^\p{L}\p{N} ]/gu,"");
