@@ -359,8 +359,10 @@
 
 /* Keep admin access in the compact bottom navigation and More menu. */
 .fp-admin-page .fp-admin-nav-groups{display:none!important}
-.fp-admin-page .fp-admin-control-hub,
-.fp-admin-page .fp-admin-overview-grid{display:none!important}
+.fp-admin-page .fp-admin-control-hub{display:none!important}
+.fp-admin-page .fp-admin-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fp-admin-page .fp-admin-overview-grid>.fp-admin-panel{min-width:0;margin:0}
+@media(max-width:700px){.fp-admin-page .fp-admin-overview-grid{grid-template-columns:1fr}}
 .fp-admin-page .fp-admin-queue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .fp-admin-page .fp-admin-queue>div{min-width:0;padding:13px}
 .fp-admin-page .fp-admin-queue>div span{font-size:12px;line-height:1.4}
