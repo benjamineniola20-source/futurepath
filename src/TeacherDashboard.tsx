@@ -1,5 +1,5 @@
 import { ChangeEvent, useEffect, useState } from "react";
-import { GraduationCap, LogOut, Camera } from "lucide-react";
+import { GraduationCap, LogOut, Camera, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import LearningCentre from "./LearningCentre";
 import "./learning-centre.css";
