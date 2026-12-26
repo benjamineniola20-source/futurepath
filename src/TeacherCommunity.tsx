@@ -51,10 +51,21 @@ export default function TeacherCommunity({userId,role}:Props) {
  useEffect(()=>{
   if(!supabase||!userId||isTeacher)return;
   const target=new URLSearchParams(window.location.search).get("followTeacher");
-  if(!target||target===userId)return;
+  if(!target)return;
   (async()=>{
-   const {error:e}=await supabase.from("teacher_follows").upsert({student_id:userId,teacher_id:target},{onConflict:"student_id,teacher_id",ignoreDuplicates:true});
-   if(!e){setNotice("Teacher followed successfully.");const u=new URL(window.location.href);u.searchParams.delete("followTeacher");window.history.replaceState({}, "",u.toString());await load();}
+   let teacherUserId="";
+   const {data:byPublicId,error:lookupError}=await supabase.from("teacher_profiles").select("user_id").eq("teacher_id",target).eq("application_status","approved").maybeSingle();
+   if(lookupError){setError(lookupError.message);return;}
+   teacherUserId=String(byPublicId?.user_id||"");
+   // Keep older shared links working while all new links use the public teacher ID.
+   if(!teacherUserId&&/^[0-9a-f-]{36}$/i.test(target)){
+    const {data:legacy}=await supabase.from("teacher_profiles").select("user_id").eq("user_id",target).eq("application_status","approved").maybeSingle();
+    teacherUserId=String(legacy?.user_id||"");
+   }
+   if(!teacherUserId){setError("That teacher link is no longer available. Ask the teacher for their latest ScholarStep ID link.");return;}
+   if(teacherUserId===userId){const u=new URL(window.location.href);u.searchParams.delete("followTeacher");window.history.replaceState({}, "",u.toString());return;}
+   const {error:e}=await supabase.from("teacher_follows").upsert({student_id:userId,teacher_id:teacherUserId},{onConflict:"student_id,teacher_id",ignoreDuplicates:true});
+   if(!e){setNotice("You are now following this teacher.");const u=new URL(window.location.href);u.searchParams.delete("followTeacher");window.history.replaceState({}, "",u.toString());await load();}
    else setError(e.message);
   })();
  },[userId,isTeacher]);
@@ -66,8 +77,8 @@ export default function TeacherCommunity({userId,role}:Props) {
   if(result.error)setError(result.error.message);else{setFollowed(v=>v.includes(teacherId)?v.filter(x=>x!==teacherId):[...v,teacherId]);setNotice(followed.includes(teacherId)?"Teacher unfollowed.":"You are now following this teacher.");}
   setBusy(false);
  }
- async function shareFollowLink(teacherId:string){
-  const url=new URL(window.location.href);url.searchParams.set("followTeacher",teacherId);
+ async function shareFollowLink(publicTeacherId:string){
+  const url=new URL(window.location.href);url.searchParams.set("followTeacher",publicTeacherId);
   try{await navigator.clipboard.writeText(url.toString());setNotice("Teacher follow link copied.");}catch{setNotice(url.toString());}
  }
  async function publish(e:React.FormEvent){
@@ -93,7 +104,7 @@ export default function TeacherCommunity({userId,role}:Props) {
   </form>:<div className="sc-teacher-directory">
    <label className="sc-teacher-search">Search teachers<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Teacher name, ID or subject…"/></label>
    <label className="sc-teacher-area-filter">Teaching area<select value={area} onChange={e=>setArea(e.target.value)}><option>All areas</option>{teacherAreas.map(v=><option key={v}>{v}</option>)}</select></label>
-   {visibleTeachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>Teacher ID: {t.teacher_id}</small><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.user_id)}><Copy size={15}/></button></div></article>)}
+   {visibleTeachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>Teacher ID: {t.teacher_id}</small><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.teacher_id)}><Copy size={15}/></button></div></article>)}
    {!visibleTeachers.length&&<p className="sc-community-empty">{teachers.length?"No teachers match that search. Try another name or subject.":"Approved teacher profiles will appear here."}</p>}
   </div>}
   <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
