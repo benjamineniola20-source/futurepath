@@ -181,9 +181,7 @@ export default function App(){
  async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("Please sign in again to save your profile.");const updated={full_name:profileDraft.full_name.trim(),phone:profileDraft.phone.trim(),education_level:profileDraft.education_level,class_level:profileDraft.class_level,learning_goals:profileDraft.learning_goals.split(",").map(v=>v.trim()).filter(Boolean),subjects_of_interest:profileDraft.subjects_of_interest.split(",").map(v=>v.trim()).filter(Boolean),target_university:profileDraft.target_university.trim(),target_course:profileDraft.target_course.trim()};const {data,error:e1}=await supabase.from("profiles").update(updated).eq("id",user.id).select("id,full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course").maybeSingle();if(e1)throw e1;if(!data)throw new Error("Your profile record was not found. Please contact support so it can be restored.");setProfile(data);setEditingProfile(false);setNotice("Your student profile has been saved.");}catch(err){setError(err instanceof Error?err.message:"Could not save your profile. Please try again.");}finally{setBusy(false)}}
 
  async function startQuiz(mode:"quiz"|"mock"="quiz",sid=subjectId,examYear:number|null=null,requestedCount=quizQuestionCount,requestedMinutes=quizDurationMinutes,requestedExamType: "ALL"|"UTME"|"POST_UTME"|"PRACTICE"=quizExamType){
-  if(!sid){setError("Choose a subject first.");return}
-  if(requestedExamType==="POST_UTME"&&!postUtmeInstitution){setError("Choose the university you are preparing for first.");return}
-   setBusy(true);setError("");setResult(null);setAnswers({});setFlagged({});setReviews({});
+  if(!sid){setError("Choose a subject first.");return} setBusy(true);setError("");setResult(null);setAnswers({});setFlagged({});setReviews({});
   try{
    let providerIssue="";
    let snapshot=await getOfflineSnapshot();
@@ -194,7 +192,7 @@ export default function App(){
    const targetCount=Math.min(mode==="mock"?40:Math.max(1,Math.min(200,requestedCount)),200);
    let chosen=[...pool].sort(()=>Math.random()-.5).slice(0,targetCount);
    if(chosen.length<targetCount&&navigator.onLine&&supabase&&requestedExamType==="POST_UTME"){
-    const {data:institutionQuestions,error:institutionError}=await supabase.from("questions").select("id,subject_id,topic_id,question_text,options,correct_option,explanation,exam_type,exam_year,institution_name,source_label").eq("subject_id",sid).eq("exam_type","POST_UTME").eq("institution_name",postUtmeInstitution).eq("published",true).limit(200);
+    const institutionQuery=supabase.from("questions").select("id,subject_id,topic_id,question_text,options,correct_option,explanation,exam_type,exam_year,institution_name,source_label").eq("subject_id",sid).eq("exam_type","POST_UTME").eq("published",true); const {data:institutionQuestions,error:institutionError}=await (postUtmeInstitution?institutionQuery.eq("institution_name",postUtmeInstitution):institutionQuery).limit(200);
     if(institutionError)throw new Error("Could not load "+postUtmeInstitution+" Post-UTME questions: "+institutionError.message);
     const known=new Set(chosen.map(q=>q.id));
     chosen=[...chosen,...((institutionQuestions||[]) as Question[]).filter(q=>!known.has(q.id))].slice(0,targetCount);
