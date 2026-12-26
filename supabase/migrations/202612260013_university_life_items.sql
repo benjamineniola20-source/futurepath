@@ -15,6 +15,9 @@ create table if not exists public.university_life_items (
 
 alter table public.university_life_items enable row level security;
 
+drop policy if exists "Admins manage university life items" on public.university_life_items;
+drop policy if exists "Published university life items are readable" on public.university_life_items;
+
 create policy "Admins manage university life items"
   on public.university_life_items
   for all to authenticated
