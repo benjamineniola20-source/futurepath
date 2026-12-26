@@ -49,6 +49,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
   const [tab, setTab] = useState<"explore" | "my-learning" | "teachers" | "teach" | "review">(initialTab);
   const [teacherNav, setTeacherNav] = useState("home");
+  const [googleAvatar,setGoogleAvatar]=useState("");
   useEffect(()=>{let active=true;async function loadGoogleAvatar(){if(!supabase)return;const {data}=await supabase.auth.getUser();const user=data.user;const meta=user?.user_metadata||{};const identity=user?.identities?.find(item=>item.provider==="google")?.identity_data||{};if(active)setGoogleAvatar(String(meta.picture||meta.avatar_url||identity.picture||identity.avatar_url||""));}void loadGoogleAvatar();return()=>{active=false}},[]);
   const [courseManagementSearch, setCourseManagementSearch] = useState("");
   const [courseStatusFilter, setCourseStatusFilter] = useState("all");
