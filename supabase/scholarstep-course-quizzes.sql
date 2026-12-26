@@ -1,4 +1,4 @@
--- ScholarStep course quiz access and question-bank integration.
+-- ScholarStep course quiz access and question-bank integration.\nalter table public.course_quizzes\n  add column if not exists lesson_id uuid references public.course_lessons(id) on delete set null;\ncreate index if not exists course_quizzes_lesson_idx on public.course_quizzes(lesson_id) where lesson_id is not null;\n
 alter table public.course_quiz_questions
   add column if not exists source_question_id uuid references public.questions(id) on delete set null;
 

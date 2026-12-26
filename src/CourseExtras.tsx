@@ -10,6 +10,19 @@ type LiveSession = { id: string; title: string; description: string; provider: s
 
 const DB_NAME = "scholarstep-offline-materials";
 const STORE = "files";
+const metadataKey = (courseId: string) => `scholarstep-offline-materials:${courseId}`;
+function readCachedMaterials(courseId: string): Material[] {
+  try {
+    const value = localStorage.getItem(metadataKey(courseId));
+    return value ? (JSON.parse(value) as Material[]).filter(item => item.status === "published") : [];
+  } catch { return []; }
+}
+function writeCachedMaterials(courseId: string, materials: Material[]) {
+  try {
+    // Cache only published metadata; draft materials must never appear in a student's offline list.
+    localStorage.setItem(metadataKey(courseId), JSON.stringify(materials.filter(item => item.status === "published")));
+  } catch { /* storage may be full or disabled */ }
+}
 
 function openOfflineDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -39,16 +52,34 @@ async function getOffline(id: string): Promise<{ blob: Blob; name: string } | nu
   db.close();
   return result ? { blob: result.blob, name: result.name } : null;
 }
+async function deleteOffline(id: string): Promise<void> {
+  const db = await openOfflineDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  db.close();
+}
 function videoEmbed(url: string) {
   try {
     const parsed = new URL(url);
-    if (parsed.hostname.includes("youtu.be")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.slice(1);
-    if (parsed.hostname.includes("youtube.com")) {
-      const id = parsed.searchParams.get("v");
-      if (id) return "https://www.youtube-nocookie.com/embed/" + id;
-      if (parsed.pathname.startsWith("/live/")) return "https://www.youtube-nocookie.com/embed/" + parsed.pathname.split("/")[2];
+    const host = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+    let videoId = "";
+    if (host === "youtu.be") videoId = parsed.pathname.split("/").filter(Boolean)[0] || "";
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+      videoId = parsed.searchParams.get("v") || "";
+      if (!videoId) {
+        const parts = parsed.pathname.split("/").filter(Boolean);
+        if (["embed", "live", "shorts", "v"].includes(parts[0] || "")) videoId = parts[1] || "";
+      }
     }
-    if (parsed.hostname.includes("vimeo.com")) return "https://player.vimeo.com/video/" + parsed.pathname.split("/").filter(Boolean).pop();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return "https://www.youtube-nocookie.com/embed/" + videoId;
+    if (host === "vimeo.com" || host === "player.vimeo.com") {
+      const id = parsed.pathname.split("/").filter(Boolean).pop() || "";
+      if (/^\\d+$/.test(id)) return "https://player.vimeo.com/video/" + id;
+    }
   } catch { /* handled as external link */ }
   return null;
 }
@@ -65,33 +96,65 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
+  const [openedDeepLinkId, setOpenedDeepLinkId] = useState("");
   const [preview, setPreview] = useState<{url:string;title:string;mime:string}|null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [materialForm, setMaterialForm] = useState({ title: "", description: "", type: "pdf", allow_offline: true });
   const [sessionForm, setSessionForm] = useState({ title: "", description: "", provider: "zoom", meeting_url: "", starts_at: "", ends_at: "" });
 
   async function load() {
-    if (!supabase) return;
+    const cachedMaterials = readCachedMaterials(course.id);
+    if (!supabase || !isOnline) {
+      setMaterials(cachedMaterials);
+      setSessions([]);
+      const saved: string[] = [];
+      for (const item of cachedMaterials) {
+        try { if (await getOffline(item.id)) saved.push(item.id); } catch { /* offline cache unavailable */ }
+      }
+      setOfflineIds(saved);
+      if (!cachedMaterials.length) setNotice("No course materials have been saved for offline study on this device yet.");
+      return;
+    }
     const [m, s] = await Promise.all([
       supabase.from("course_materials").select("*").eq("course_id", course.id).order("created_at", { ascending: false }),
       supabase.from("course_live_sessions").select("*").eq("course_id", course.id).order("starts_at", { ascending: true })
     ]);
-    if (m.error) setError(m.error.message); else setMaterials((m.data || []) as Material[]);
-    if (s.error) setError(s.error.message); else setSessions((s.data || []) as LiveSession[]);
+    const materialRows = (m.data || []) as Material[];
+    if (m.error) {
+      setMaterials(cachedMaterials);
+      if (!cachedMaterials.length) setError(m.error.message);
+    } else {
+      setMaterials(materialRows);
+      writeCachedMaterials(course.id, materialRows);
+    }
+    if (s.error) setSessions([]); else setSessions((s.data || []) as LiveSession[]);
     const saved: string[] = [];
-    for (const item of (m.data || []) as Material[]) {
+    for (const item of (m.error ? cachedMaterials : materialRows)) {
       try { if (await getOffline(item.id)) saved.push(item.id); } catch { /* offline cache unavailable */ }
     }
     setOfflineIds(saved);
   }
-  useEffect(() => { void load(); }, [course.id]);
+  useEffect(() => { void load(); }, [course.id, isOnline]);
+
+  useEffect(() => {
+    if (!materials.length) return;
+    const materialId = new URLSearchParams(window.location.search).get("materialId");
+    if (!materialId || materialId === openedDeepLinkId) return;
+    const item = materials.find(material => material.id === materialId);
+    setOpenedDeepLinkId(materialId);
+    if (!item || (item.status !== "published" && !isTeacher)) {
+      setError("This material is not available to this account. Sign in and check your course access.");
+      return;
+    }
+    void openMaterial(item);
+  }, [materials, openedDeepLinkId, isTeacher, isOnline]);
 
   async function addMaterial(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !file || !isTeacher || !isOnline) return;
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint"];
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm", "video/mp4", "video/webm", "video/ogg"];
     if (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024) {
-      setError("Choose a PDF, PowerPoint, DOCX, TXT or image file under 20 MB.");
+      setError("Choose a PDF, PowerPoint, DOCX, TXT, image, audio or MP4/WebM/OGG video under 20 MB.");
       return;
     }
     setBusy(true); setError(""); setNotice("");
@@ -124,24 +187,43 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   }
 
   async function openMaterial(item: Material) {
-    if (!supabase) return;
     setError("");
     try {
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
         const url = URL.createObjectURL(cached.blob);
-        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url,title:item.title,mime:item.mime_type});
+        if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("video/") || item.mime_type.startsWith("text/")) setPreview({url,title:item.title,mime:item.mime_type});
         else window.open(url, "_blank", "noopener,noreferrer");
         return;
       }
       if (!isOnline) { setError("This file has not been saved for offline study on this device."); return; }
+      if (!supabase) { setError("Connect to the internet to retrieve this material."); return; }
       const { data, error: e } = await supabase.storage.from("scholarstep-course-files").createSignedUrl(item.storage_path, 300);
       if (e || !data?.signedUrl) { setError(e?.message || "File access is unavailable."); return; }
-      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
+      if (item.mime_type === "application/pdf" || item.mime_type.startsWith("image/") || item.mime_type.startsWith("audio/") || item.mime_type.startsWith("video/") || item.mime_type.startsWith("text/")) setPreview({url:data.signedUrl,title:item.title,mime:item.mime_type});
       else window.open(data.signedUrl, "_blank", "noopener,noreferrer");
     } catch { setError("Could not open this material."); }
   }
 
+  async function shareMaterial(item: Material) {
+    if (!isTeacher || item.status !== "published") return;
+    setBusy(true); setError(""); setNotice("");
+    const shareUrl = new URL(window.location.href);
+    shareUrl.search = "";
+    shareUrl.searchParams.set("courseId", course.id);
+    shareUrl.searchParams.set("materialId", item.id);
+    try {
+      await navigator.clipboard.writeText(shareUrl.toString());
+      setNotice("Permanent ScholarStep material link copied. Students must sign in and have course access to open the file.");
+    } catch { setError("Could not copy the link. Check clipboard permission."); }
+    setBusy(false);
+  }
+
+  async function shareLiveSession(item: LiveSession) {
+    const invite = [item.title, formatDate(item.starts_at), item.description, item.meeting_url].filter(Boolean).join("\n");
+    try { await navigator.clipboard.writeText(invite); setNotice("Live-class invitation copied. You can share it with students."); }
+    catch { setError("Could not copy the invitation. Check clipboard permission."); }
+  }
   async function saveOffline(item: Material) {
     if (!supabase || !isOnline || !item.allow_offline) return;
     setBusy(true); setError(""); setNotice("");
@@ -154,6 +236,16 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       setOfflineIds(old => old.includes(item.id) ? old : [...old, item.id]);
       setNotice("Saved on this device for offline study.");
     } catch (e) { setError(e instanceof Error ? e.message : "Offline save failed."); }
+    setBusy(false);
+  }
+
+  async function removeOfflineCopy(item: Material) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await deleteOffline(item.id);
+      setOfflineIds(old => old.filter(id => id !== item.id));
+      setNotice("Offline copy removed from this device. The original course material is unchanged.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not remove the offline copy."); }
     setBusy(false);
   }
 
@@ -188,9 +280,10 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const embed = videoUrl ? videoEmbed(videoUrl) : null;
   const directVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
   return <div className="sc-extras">
+    {isTeacher && <nav className="sc-course-content-shortcuts" aria-label="Course content tools"><b>Course content tools</b><button type="button" onClick={()=>document.getElementById("sc-course-materials")?.scrollIntoView({behavior:"smooth",block:"start"})}>Upload notes & files</button><button type="button" onClick={()=>document.getElementById("sc-course-live")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add live-class link</button></nav>}
     {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
       <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
-      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : <iframe src={preview.url} title={preview.title}/>}
+      {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : preview.mime.startsWith("video/") ? <video controls playsInline autoPlay className="sc-material-video" src={preview.url}>Video playback is not supported by this browser.</video> : <iframe src={preview.url} title={preview.title}/>}
     </div>}
     {activeLesson && videoUrl && <section className="sc-extra-panel">
       <h3><PlayCircle size={19}/> Video lesson: {activeLesson.title}</h3>
@@ -200,31 +293,31 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <p className="sc-extra-muted">Video hosting and playback depend on the provider's link and sharing settings.</p>
     </section>}
 
-    <section className="sc-extra-panel">
-      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>Course PDFs, PowerPoint slides, documents and supporting images.</p></div></div>
+    <section id="sc-course-materials" className="sc-extra-panel">
+      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>PDFs, slides, documents, images and short audio explanations.</p></div></div>
       {isTeacher && <form className="sc-extra-form" onSubmit={addMaterial}>
         <h4><Plus size={17}/> Add course material</h4>
         <label>Material title<input required value={materialForm.title} onChange={e=>setMaterialForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Week 1 Biology slides"/></label>
         <label>Description<textarea rows={2} value={materialForm.description} onChange={e=>setMaterialForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="sc-extra-grid">
-          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="other">Other</option></select></label>
-          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="video">Short video</option><option value="other">Other</option></select></label>
+          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.mp4,.webm,.ogv" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
         </div>
         <label className="sc-extra-check"><input type="checkbox" checked={materialForm.allow_offline} onChange={e=>setMaterialForm(v=>({...v,allow_offline:e.target.checked}))}/> Allow students to save this file for offline study</label>
-        <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB."}</small>
+        <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB. Short MP4, WebM or OGG videos are supported; use a hosted video link for longer lessons."}</small>
         <button className="sc-primary" disabled={busy || !isOnline || !file}>Upload material as draft</button>
       </form>}
       <div className="sc-material-list">
         {materials.filter(m=>m.status==="published" || isTeacher).map(item=><article className="sc-material-row" key={item.id}>
           <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{item.file_name} · {(item.file_size/1024/1024).toFixed(1)} MB · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
-          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void saveOffline(item)} disabled={busy || !isOnline}>{offlineIds.includes(item.id)?"Saved offline":"Save offline"} <Download size={14}/></button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}</div>
+          <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void (offlineIds.includes(item.id)?removeOfflineCopy(item):saveOffline(item))} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>{offlineIds.includes(item.id)?"Remove offline copy":"Save offline"} {offlineIds.includes(item.id)?<FileText size={14}/>:<Download size={14}/>}</button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
         </article>)}
         {materials.filter(m=>m.status==="published" || isTeacher).length===0&&<p className="sc-extra-muted">No notes or slides have been added to this course yet.</p>}
       </div>
       {!isOnline&&<p className="sc-extra-muted">Offline mode: only materials previously saved on this device can be opened.</p>}
     </section>
 
-    <section className="sc-extra-panel">
+    <section id="sc-course-live" className="sc-extra-panel">
       <div className="sc-extra-heading"><div><h3><Video size={19}/> Live classroom</h3><p>Scheduled Zoom, Google Meet, YouTube Live or Facebook Live sessions.</p></div></div>
       {isTeacher&&<form className="sc-extra-form" onSubmit={addLiveSession}>
         <h4><CalendarDays size={17}/> Schedule a live class</h4>
@@ -237,7 +330,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       <div className="sc-live-list">
         {sessions.filter(s=>isTeacher || enrolled).map(item=><article className="sc-live-row" key={item.id}>
           <div className="sc-live-icon"><Video size={19}/></div><div className="sc-live-info"><b>{item.title}</b><small>{item.provider.replace("_"," ")} · {formatDate(item.starts_at)} · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
-          <div className="sc-material-actions">{item.status!=="cancelled"&&item.status!=="completed"&&<a href={item.meeting_url} target="_blank" rel="noreferrer">Join class <ExternalLink size={14}/></a>}{item.recording_url&&<a href={item.recording_url} target="_blank" rel="noreferrer">Recording</a>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void updateSession(item,"live")} disabled={busy}>Mark live</button>}{isTeacher&&item.status==="live"&&<button onClick={()=>void updateSession(item,"completed")} disabled={busy}>Finish class</button>}{isTeacher&&item.status!=="cancelled"&&item.status!=="completed"&&<button onClick={()=>void updateSession(item,"cancelled")} disabled={busy}>Cancel</button>}</div>
+          <div className="sc-material-actions">{item.status!=="cancelled"&&item.status!=="completed"&&<a href={item.meeting_url} target="_blank" rel="noreferrer">Join class <ExternalLink size={14}/></a>}{item.recording_url&&<a href={item.recording_url} target="_blank" rel="noreferrer">Recording</a>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void shareLiveSession(item)}>Copy invite</button>}{isTeacher&&item.status==="scheduled"&&<button onClick={()=>void updateSession(item,"live")} disabled={busy}>Mark live</button>}{isTeacher&&item.status==="live"&&<button onClick={()=>void updateSession(item,"completed")} disabled={busy}>Finish class</button>}{isTeacher&&item.status!=="cancelled"&&item.status!=="completed"&&<button onClick={()=>void updateSession(item,"cancelled")} disabled={busy}>Cancel</button>}</div>
         </article>)}
         {sessions.filter(s=>isTeacher || enrolled).length===0&&<p className="sc-extra-muted">No live classes have been scheduled for this course.</p>}
       </div>
