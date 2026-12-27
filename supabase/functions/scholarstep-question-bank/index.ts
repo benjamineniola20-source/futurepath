@@ -173,7 +173,22 @@ Deno.serve(async (req: Request) => {
         data?: AlocQuestion[] | { questions?: AlocQuestion[] };
         meta?: { tier?: string; creditsUsed?: number; creditsRemaining?: number };
       };
-      if (!upstream.ok) throw new Error("PROVIDER_STATUS_" + upstream.status);
+      if (!upstream.ok) {
+        const failure = payload as unknown as Record<string, unknown>;
+        const diagnostic = {
+          status: upstream.status,
+          path: endpoint.slice(base.length),
+          subject: item.slug,
+          examType: providerExamType,
+          mode,
+          preset: preset ?? null,
+          error: typeof failure.error === "string" ? failure.error.slice(0, 80) : null,
+          diagnosticCode: typeof failure.diagnosticCode === "string" ? failure.diagnosticCode.slice(0, 80) : null,
+          message: typeof failure.message === "string" ? failure.message.slice(0, 180) : null,
+        };
+        console.error("ALOC provider rejected request", JSON.stringify(diagnostic));
+        throw new Error("PROVIDER_STATUS_" + upstream.status);
+      }
       const raw = questionRows(payload as Record<string, unknown>);
       const rejected = { missingText: 0, missingOptions: 0, missingAnswer: 0 };
       const questions = raw.map((item, index) => {
@@ -247,8 +262,10 @@ Deno.serve(async (req: Request) => {
       const detail = error instanceof Error ? error.message : "";
       const status = Number(detail.replace("PROVIDER_STATUS_", ""));
       console.error("ALOC question request failed", status || "unknown");
-      const message = status === 401 ? "The question provider rejected its API key."
+      const message = status === 400 ? "The question provider rejected the selected subject or request format. Please try another subject."
+        : status === 401 ? "The question provider rejected its API key."
         : status === 403 ? "The question provider plan does not allow this request."
+        : status === 404 ? "The provider could not find a matching question set for this subject and exam. Try another subject."
         : status === 429 ? "The question provider is temporarily rate-limiting requests. Try again shortly."
         : "The question provider could not return questions right now.";
       return json({ error: message, providerStatus: status || null }, status === 429 ? 429 : 502);
