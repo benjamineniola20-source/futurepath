@@ -92,7 +92,7 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
     {
       id: DAILY_GREETING_ID,
       title: "Good morning from ScholarStep",
-      body: "A new day is a fresh opportunity to learn. Take one small step towards your goal today.",
+      body: "A new day is a fresh opportunity. Take a moment for prayer or quiet reflection, then take one small step towards your goal.",
       channelId: CHANNEL_ID,
       schedule: { on: { hour: 8, minute: 0 }, allowWhileIdle: true },
       extra: { kind: "daily-greeting" },
@@ -100,7 +100,7 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
     ...(includeStudyReminder ? [{
       id: DAILY_STUDY_ID,
       title: "Your ScholarStep study time",
-      body: "Pause for a focused study session. Read a topic, practise a few questions and celebrate your progress.",
+      body: "Pause for a focused study session. Read a topic, practise a few questions and remember that steady effort matters.",
       channelId: CHANNEL_ID,
       schedule: {
         on: {
