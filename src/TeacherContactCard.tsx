@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Facebook, MessageCircle, Phone, Send } from "lucide-react";
+import { Globe, MessageCircle, Phone, Send } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Contacts = { display_name:string; phone:string; whatsapp_number:string; telegram_url:string; facebook_url:string };
@@ -17,7 +17,7 @@ export default function TeacherContactCard({teacherId}:{teacherId:string}) {
     phone?{label:"Call teacher",href:"tel:"+phone,icon:<Phone size={16}/>}:null,
     whatsapp?{label:"WhatsApp",href:"https://wa.me/"+whatsapp,icon:<MessageCircle size={16}/>}:null,
     contact.telegram_url?{label:"Telegram",href:contact.telegram_url,icon:<Send size={16}/>}:null,
-    contact.facebook_url?{label:"Facebook",href:contact.facebook_url,icon:<Facebook size={16}/>}:null
+    contact.facebook_url?{label:"Facebook",href:contact.facebook_url,icon:<Globe size={16}/>}:null
   ].filter(Boolean) as {label:string;href:string;icon:ReactNode}[];
   if(!links.length)return null;
   return <section className="sc-teacher-contact-card"><div><small>CONTACT YOUR TEACHER</small><h3>{contact.display_name||"Course teacher"}</h3><p>Choose an available contact channel for course questions and learning support.</p></div><div className="sc-teacher-contact-actions">{links.map(link=><a key={link.label} href={link.href} target={link.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer">{link.icon}{link.label}</a>)}</div></section>;
