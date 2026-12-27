@@ -16,7 +16,8 @@
     "react-dom": "latest",
     "@supabase/supabase-js": "latest",
     "@capacitor/core": "8.6.2",
-    "@capacitor/android": "8.6.2"
+    "@capacitor/android": "8.6.2",
+    "@capacitor/local-notifications": "^8.0.0"
   },
   "devDependencies": {
     "@types/react": "latest",
