@@ -5,6 +5,7 @@ import CourseExtras from "./CourseExtras";
 import CourseFeedback from "./CourseFeedback";
 import TeacherCommunity from "./TeacherCommunity";
 import TeacherContactCard from "./TeacherContactCard";
+import WhatsAppChannelLink from "./WhatsAppChannelLink";
 
 type Course = {
   id: string; teacher_id: string; title: string; slug: string; short_description: string;
@@ -862,7 +863,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     && (!audienceFilter.subject_name.trim() || (course.subject_name||"").toLowerCase().includes(audienceFilter.subject_name.toLowerCase()))
     && (!audienceFilter.search.trim() || [course.title,course.short_description,course.description,course.subject_name,course.category].some(v=>(v||"").toLowerCase().includes(audienceFilter.search.toLowerCase()))));
 
-  return <section className="sc-learning">
+  return <section className="sc-learning">\n    <WhatsAppChannelLink/>
     {profile?.role !== "teacher" && <div className="sc-hero">
       <div><span className="sc-eyebrow">LEARN SOMETHING NEW</span><h1>Learning Centre</h1><p>Explore lessons, learn from teachers and build your knowledge beyond practice exams.</p></div>
       <div className="sc-hero-icon"><GraduationCap size={34}/></div>
