@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import CourseExtras from "./CourseExtras";
 import CourseFeedback from "./CourseFeedback";
 import TeacherCommunity from "./TeacherCommunity";
+import TeacherContactCard from "./TeacherContactCard";
 
 type Course = {
   id: string; teacher_id: string; title: string; slug: string; short_description: string;
@@ -28,6 +29,7 @@ type TeacherProfile = {
   user_id: string; teacher_id?: string; display_name: string; phone: string; teaching_area: string;
   qualification: string; bio: string; expertise: string[];
   application_status: "pending" | "approved" | "rejected" | "suspended";
+  whatsapp_number?:string; telegram_url?:string; facebook_url?:string; public_contact_enabled?:boolean;
 };
 type TutorRatingRow = { teacher_id:string; rating:number };
 
@@ -277,6 +279,22 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       setNotice(`Access granted to ${data || "the student"}. They can now open this course using their own ScholarStep account.`);
       await load();
     }
+    setBusy(false);
+  }
+
+  async function saveTeacherContacts(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !teacher || teacher.application_status !== "approved" || !isOnline) return;
+    setBusy(true); setError(""); setNotice("");
+    const { data, error: saveError } = await supabase.rpc("teacher_update_public_contacts", {
+      p_phone: teacher.phone || "",
+      p_whatsapp_number: teacher.whatsapp_number || "",
+      p_telegram_url: teacher.telegram_url || "",
+      p_facebook_url: teacher.facebook_url || "",
+      p_public_contact_enabled: !!teacher.public_contact_enabled
+    });
+    if (saveError) setError(saveError.message);
+    else { setTeacher(data as TeacherProfile); setNotice("Your contact options have been saved."); }
     setBusy(false);
   }
 
@@ -869,7 +887,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         cleanUrl.searchParams.delete("materialId");
         window.history.replaceState({}, "", cleanUrl.toString());
       }}>← Back to courses</button>
-      <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>
+      <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>{selectedCourse.teacher_id!==userId&&<TeacherContactCard teacherId={selectedCourse.teacher_id}/>}
       {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={grantStudentCourseAccess}>
         <h3>Give a student access</h3>
         <p>Enter the student's permanent ScholarStep ID after confirming their arrangement with you. Access is tied to their account, not a shared PIN or forwarded link.</p>
@@ -1042,7 +1060,15 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   {teacherProfileSection==="sharing"&&<div className="sc-teacher-profile-panel">
     <div className="sc-teacher-id-card"><div><small>YOUR PERMANENT TEACHER ID</small><strong>{teacher.teacher_id||"Being assigned"}</strong><span>Students can search this ID to find your verified teacher profile. It stays the same if you change your display name.</span></div><button type="button" className="sc-secondary" disabled={!teacher.teacher_id} onClick={()=>{if(teacher.teacher_id)void navigator.clipboard.writeText(teacher.teacher_id).then(()=>setNotice("Teacher ID copied."));}}>Copy ID</button></div>
     <div className="sc-teacher-profile-share-card"><div><small>SHARE YOUR TEACHER PROFILE</small><b>Help students find and follow you</b><p>Copy your personal ScholarStep link and share it with your students.</p></div><button type="button" className="sc-secondary" disabled={!teacher.teacher_id} onClick={()=>{if(!teacher.teacher_id)return;const url=new URL(window.location.href);url.searchParams.set("followTeacher",teacher.teacher_id);void navigator.clipboard.writeText(url.toString()).then(()=>setNotice("Teacher follow link copied. Share it with students.")).catch(()=>setNotice(url.toString()));}}><ArrowUpRight size={15}/> Copy profile link</button></div>
-    <div className="sc-teacher-profile-status"><ShieldCheck size={18}/><span><b>Account status: {teacher.application_status}</b><small>Your approval status is managed by ScholarStep administrators.</small></span></div>
+    <form className="sc-form sc-teacher-contact-settings" onSubmit={saveTeacherContacts}>
+      <div className="sc-teacher-profile-section-title"><div><small>STUDENT CONTACT OPTIONS</small><h4>Choose how students can reach you</h4><p>These details are hidden until you turn on public contact sharing. Only provide channels you are comfortable sharing.</p></div></div>
+      <label>Phone number<input type="tel" maxLength={40} value={teacher.phone||""} onChange={e=>setTeacher(v=>v?({...v,phone:e.target.value}):v)} placeholder="+234…"/></label>
+      <label>WhatsApp number<input type="tel" maxLength={40} value={teacher.whatsapp_number||""} onChange={e=>setTeacher(v=>v?({...v,whatsapp_number:e.target.value}):v)} placeholder="Include country code, e.g. 234…"/></label>
+      <label>Telegram profile or channel link<input type="url" maxLength={300} value={teacher.telegram_url||""} onChange={e=>setTeacher(v=>v?({...v,telegram_url:e.target.value}):v)} placeholder="https://t.me/yourusername"/></label>
+      <label>Facebook profile or page link<input type="url" maxLength={300} value={teacher.facebook_url||""} onChange={e=>setTeacher(v=>v?({...v,facebook_url:e.target.value}):v)} placeholder="https://facebook.com/…"/></label>
+      <label className="sc-contact-consent"><input type="checkbox" checked={!!teacher.public_contact_enabled} onChange={e=>setTeacher(v=>v?({...v,public_contact_enabled:e.target.checked}):v)}/> I agree to display the contact details above to students viewing my published courses.</label>
+      <div className="sc-teacher-profile-form-actions"><button className="sc-primary" disabled={busy||!isOnline}>{busy?"Saving…":"Save contact settings"}</button></div>
+    </form><div className="sc-teacher-profile-status"><ShieldCheck size={18}/><span><b>Account status: {teacher.application_status}</b><small>Your approval status is managed by ScholarStep administrators.</small></span></div>
   </div>}
 </section></div>}
       </div>}
