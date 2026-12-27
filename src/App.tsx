@@ -76,7 +76,8 @@ export default function App(){
  const [challengeForm,setChallengeForm]=useState({title:"",description:"",challenge_type:"weekly" as "weekly"|"grand_mock",certificate_enabled:false,certificate_min_score:"50",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[] as string[],published:true});
  const [activeChallenge,setActiveChallenge]=useState<any>(null),[challengeQuestions,setChallengeQuestions]=useState<any[]>([]),[challengeAnswers,setChallengeAnswers]=useState<Record<string,number>>({}),[challengeAttemptId,setChallengeAttemptId]=useState<string|null>(null),[challengeDeadline,setChallengeDeadline]=useState(0),[challengeSecondsLeft,setChallengeSecondsLeft]=useState(0),[challengeResult,setChallengeResult]=useState<any>(null),[challengeLeaderboard,setChallengeLeaderboard]=useState<any[]>([]),[challengeIndex,setChallengeIndex]=useState(0);
  const [adminStudents,setAdminStudents]=useState<AdminStudent[]>([]),[teacherApplications,setTeacherApplications]=useState<TeacherApplication[]>([]),[adminAttempts,setAdminAttempts]=useState<AdminAttempt[]>([]),[adminQuestions,setAdminQuestions]=useState<AdminQuestion[]>([]),[adminNotes,setAdminNotes]=useState<AdminNote[]>([]);
- const [adminCourses,setAdminCourses]=useState<AdminCourse[]>([]);\n const [adminContacts,setAdminContacts]=useState<AdminContact[]>([]),[contactFilter,setContactFilter]=useState("all"),[contactsLoaded,setContactsLoaded]=useState(false),[whatsappChannelUrl,setWhatsappChannelUrl]=useState(""),[whatsappSettingLoaded,setWhatsappSettingLoaded]=useState(false);
+ const [adminCourses,setAdminCourses]=useState<AdminCourse[]>([]);
+ const [adminContacts,setAdminContacts]=useState<AdminContact[]>([]),[contactFilter,setContactFilter]=useState("all"),[contactsLoaded,setContactsLoaded]=useState(false),[whatsappChannelUrl,setWhatsappChannelUrl]=useState(""),[whatsappSettingLoaded,setWhatsappSettingLoaded]=useState(false);
  const [adminQuestionSearch,setAdminQuestionSearch]=useState(""),[adminQuestionSubject,setAdminQuestionSubject]=useState("All"),[adminQuestionType,setAdminQuestionType]=useState("All"),[adminQuestionPage,setAdminQuestionPage]=useState(0);
  const [announcements,setAnnouncements]=useState<Announcement[]>([]),[announcementForm,setAnnouncementForm]=useState({title:"",message:"",category:"General",published:true}),[announcementImage,setAnnouncementImage]=useState<File|null>(null);const [editingAnnouncementId,setEditingAnnouncementId]=useState<string|null>(null);
  const [supportRequests,setSupportRequests]=useState<SupportRequest[]>([]),[supportForm,setSupportForm]=useState({subject:"",message:""});
@@ -377,12 +378,12 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
  }
  function copyContactList(kind:"email"|"phone"){
   const rows=adminContacts.filter(x=>contactFilter==="all"||x.role===contactFilter).map(x=>kind==="email"?x.email:x.phone).filter(Boolean);
-  void navigator.clipboard.writeText(Array.from(new Set(rows)).join("\\n")).then(()=>setNotice(rows.length+" "+kind+" contact(s) copied."));
+  void navigator.clipboard.writeText(Array.from(new Set(rows)).join("\n")).then(()=>setNotice(rows.length+" "+kind+" contact(s) copied."));
  }
  function downloadContactCsv(){
   const rows=adminContacts.filter(x=>contactFilter==="all"||x.role===contactFilter);
   const quote=(v:string)=>'"'+String(v||"").replace(/"/g,'""')+'"';
-  const csv=[["Name","Role","Email","Phone"].map(quote).join(","),...rows.map(x=>[x.full_name,x.role,x.email,x.phone].map(quote).join(","))].join("\\r\\n");
+  const csv=[["Name","Role","Email","Phone"].map(quote).join(","),...rows.map(x=>[x.full_name,x.role,x.email,x.phone].map(quote).join(","))].join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="scholarstep-contacts.csv";a.click();URL.revokeObjectURL(url);
  }
