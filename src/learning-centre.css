@@ -641,3 +641,37 @@
  .sc-teacher-profile-share-card{align-items:flex-start;flex-direction:column}
  .sc-teacher-profile-section-title{align-items:flex-start}
 }
+
+
+/* Teacher workspace: show only the section selected in the bottom navigation. */
+.sc-teacher-workspace[data-view="home"] .sc-teacher-tools-intro,
+.sc-teacher-workspace[data-view="home"] #teacher-create-course,
+.sc-teacher-workspace[data-view="home"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="home"] #teacher-profile { display:none; }
+.sc-teacher-workspace[data-view="courses"] .sc-teacher-overview-grid,
+.sc-teacher-workspace[data-view="courses"] .sc-teacher-analytics,
+.sc-teacher-workspace[data-view="courses"] .sc-teacher-tools-intro,
+.sc-teacher-workspace[data-view="courses"] #teacher-create-course,
+.sc-teacher-workspace[data-view="courses"] #teacher-profile { display:none; }
+.sc-teacher-workspace[data-view="tools"] .sc-teacher-overview-grid,
+.sc-teacher-workspace[data-view="tools"] .sc-teacher-analytics,
+.sc-teacher-workspace[data-view="tools"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="tools"] #teacher-profile { display:none; }
+.sc-teacher-workspace[data-view="profile"] .sc-teacher-overview-grid,
+.sc-teacher-workspace[data-view="profile"] .sc-teacher-analytics,
+.sc-teacher-workspace[data-view="profile"] .sc-teacher-tools-intro,
+.sc-teacher-workspace[data-view="profile"] #teacher-create-course,
+.sc-teacher-workspace[data-view="profile"] #teacher-your-courses { display:none; }
+.sc-teacher-workspace[data-view="announcements"] .sc-teacher-overview-grid,
+.sc-teacher-workspace[data-view="announcements"] .sc-teacher-analytics,
+.sc-teacher-workspace[data-view="announcements"] .sc-teacher-tools-intro,
+.sc-teacher-workspace[data-view="announcements"] #teacher-create-course,
+.sc-teacher-workspace[data-view="announcements"] #teacher-your-courses,
+.sc-teacher-workspace[data-view="announcements"] #teacher-profile { display:none; }
+.sc-teacher-bottom-nav { flex-wrap:nowrap; }
+.sc-teacher-bottom-nav button { min-width:0; }
+@media (max-width:520px) {
+  .sc-teacher-bottom-nav { gap:4px; }
+  .sc-teacher-bottom-nav button { padding:9px 7px; font-size:11px; }
+  .sc-teacher-bottom-nav button svg { width:16px; height:16px; }
+}
