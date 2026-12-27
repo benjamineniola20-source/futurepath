@@ -25,7 +25,6 @@ function createJambReminders() {
   const addCountdown = (
     prefix: number,
     date: { year: number; month: number; day: number },
-    title: string,
     eventName: string,
     leadDays: number[],
   ) => {
@@ -47,8 +46,8 @@ function createJambReminders() {
     });
   };
 
-  addCountdown(8201, mockDate, "JAMB Mock UTME", "JAMB Mock UTME", [14, 7, 3, 1, 0]);
-  addCountdown(8301, utmeStartDate, "2027 UTME", "2027 UTME period begins", [7, 3, 1, 0]);
+  addCountdown(8201, mockDate, "JAMB Mock UTME", [14, 7, 3, 1, 0]);
+  addCountdown(8301, utmeStartDate, "2027 UTME period begins", [7, 3, 1, 0]);
   return items;
 }
 
@@ -62,7 +61,7 @@ export async function isNativeNotificationPermissionGranted() {
   }
 }
 
-export async function requestAndScheduleScholarStepNotifications(studyTime = "18:00") {
+export async function requestAndScheduleScholarStepNotifications(studyTime = "18:00", includeStudyReminder = true) {
   if (!Capacitor.isNativePlatform()) {
     if ("Notification" in window && Notification.permission === "default") {
       await Notification.requestPermission();
@@ -98,7 +97,7 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
       schedule: { on: { hour: 8, minute: 0 }, allowWhileIdle: true },
       extra: { kind: "daily-greeting" },
     },
-    {
+    ...(includeStudyReminder ? [{
       id: DAILY_STUDY_ID,
       title: "Your ScholarStep study time",
       body: "Pause for a focused study session. Read a topic, practise a few questions and celebrate your progress.",
@@ -111,7 +110,7 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
         allowWhileIdle: true,
       },
       extra: { kind: "daily-study" },
-    },
+    }] : []),
     ...createJambReminders().map((item) => ({
       id: item.id,
       title: item.title,
