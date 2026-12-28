@@ -1072,7 +1072,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     </form><div className="sc-teacher-profile-status"><ShieldCheck size={18}/><span><b>Account status: {teacher.application_status}</b><small>Your approval status is managed by ScholarStep administrators.</small></span></div>
   </div>}
 </section></div>}
-      </div>}
+      </>}</div>}
       {tab === "review" && profile?.role === "admin" && <div className="sc-review-list"><h2>Teacher applications</h2>{pendingTeachers.map(item => <article className="sc-review-card" key={item.user_id}><div><h3>{item.display_name}</h3><p>{item.bio || "No biography supplied."}</p><small>{item.phone ? item.phone + " · " : ""}{item.teaching_area || "Teaching"} · {item.expertise.join(" · ")}{item.qualification ? " · " + item.qualification : ""}</small></div><div className="sc-review-actions"><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"approved")}>Approve</button><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"rejected")}>Decline</button></div></article>)}{pendingTeachers.length === 0 && <div className="sc-empty"><Users size={28}/><p>No pending teacher applications.</p></div>}</div>}
     </>}
     {documentViewer && <div className="sc-document-overlay" role="dialog" aria-modal="true" aria-label={documentViewer.name} onClick={event => {
