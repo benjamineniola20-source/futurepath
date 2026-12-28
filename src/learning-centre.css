@@ -697,3 +697,10 @@
 .sc-teacher-home-actions small{font-size:10px;line-height:1.35;color:var(--fp-muted,#68788d)}
 .sc-teacher-home-actions>button>svg:first-child{flex:none;color:#25618a}
 @media(max-width:650px){.sc-teacher-home-actions{grid-template-columns:1fr;gap:8px}.sc-teacher-home-actions>button{padding:12px}.sc-teacher-home-actions small{font-size:11px}}
+
+/* Five clear teacher destinations: keep every tab visible on phones. */
+.sc-teacher-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));width:min(560px,calc(100% - 20px));gap:2px;padding:6px}
+.sc-teacher-bottom-nav button{padding:8px 2px;font-size:9px;gap:4px}
+.sc-teacher-bottom-nav button svg{width:17px;height:17px;flex:none}
+.sc-teacher-bottom-nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:380px){.sc-teacher-bottom-nav{width:calc(100% - 12px);padding:5px}.sc-teacher-bottom-nav button{font-size:8px}.sc-teacher-bottom-nav button svg{width:15px;height:15px}}
