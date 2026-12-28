@@ -1493,3 +1493,29 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-admission-placeholder p{margin:0;color:var(--fp-muted,#748399);font-size:13px;line-height:1.65}
 .fp-admission-placeholder a{justify-self:start;color:var(--fp-primary,#397dbb);font-size:12px;font-weight:750}
 .fp-profile-photo-note{margin:0;padding:11px 13px;border-radius:10px;background:var(--fp-soft,#f7f9fc);color:var(--fp-muted,#748399);font-size:12px;line-height:1.55}
+
+
+/* ScholarStep student navigation: compact floating dock with a distinct University tab. */
+@media(max-width:650px){
+ .fp-bottom-nav{
+  left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  width:min(520px,calc(100% - 20px));height:68px;grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:6px 7px calc(6px + env(safe-area-inset-bottom));border:1px solid #dfe7f0;border-radius:21px;
+  box-shadow:0 10px 32px rgba(18,42,69,.16);background:rgba(255,255,255,.94);
+ }
+ .fp-bottom-nav button{position:relative;gap:4px;border-radius:14px;padding:6px 2px;transition:background .18s ease,color .18s ease;white-space:nowrap}
+ .fp-bottom-nav button.active{background:#eaf3fc;color:#155b91}
+ .fp-bottom-nav button.active:after{content:"";position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;background:#2679b9}
+ .fp-bottom-nav button svg{width:19px;height:19px}
+ .fp-bottom-nav button span{font-size:9px;letter-spacing:-.1px}
+ .fp-bottom-badge{top:1px;right:calc(50% - 23px)}
+ .fp-content{padding-bottom:calc(105px + env(safe-area-inset-bottom))}
+ .fp-dark .fp-bottom-nav{background:rgba(18,31,47,.96);border-color:#354b62;box-shadow:0 10px 32px rgba(0,0,0,.32)}
+ .fp-dark .fp-bottom-nav button.active{background:#203b56;color:#c4e3ff}
+}
+.fp-profile-photo-input{display:none!important}
+.fp-profile-photo-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:36px;margin-top:3px;padding:0 14px;border:1px solid #c9dced;border-radius:11px;background:#eaf3fb;color:#205f8e;font-size:11px;font-weight:800;cursor:pointer}
+.fp-profile-photo-trigger:disabled{opacity:.6;cursor:wait}
+.fp-profile-photo-guidance{max-width:280px;color:#8091a3;font-size:10px;line-height:1.45}
+.fp-profile-identity-avatar{width:92px;height:92px}
+.fp-dark .fp-profile-photo-trigger{background:#203b56;border-color:#38546e;color:#d4eaff}
