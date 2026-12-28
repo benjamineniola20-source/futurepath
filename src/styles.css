@@ -1519,3 +1519,6 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-profile-photo-guidance{max-width:280px;color:#8091a3;font-size:10px;line-height:1.45}
 .fp-profile-identity-avatar{width:92px;height:92px}
 .fp-dark .fp-profile-photo-trigger{background:#203b56;border-color:#38546e;color:#d4eaff}
+
+.fp-question-bank-empty{display:block;flex-basis:100%;margin-top:-4px;color:var(--fp-muted,#718197);font-size:11px;line-height:1.5}
+.fp-primary:disabled,.fp-secondary:disabled{opacity:.48;filter:saturate(.55);cursor:not-allowed;box-shadow:none}
