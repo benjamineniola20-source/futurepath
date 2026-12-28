@@ -1,0 +1,1 @@
+This file triggers the ScholarStep Cloudflare Pages deployment workflow when deployment configuration is updated.
