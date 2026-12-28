@@ -34,3 +34,37 @@ drop policy if exists "Students create own study plan requests" on public.study_
 create policy "Students create own study plan requests" on public.study_plan_requests for insert to authenticated with check (student_id = auth.uid());
 drop policy if exists "Students view own study plan requests" on public.study_plan_requests;
 create policy "Students view own study plan requests" on public.study_plan_requests for select to authenticated using (student_id = auth.uid());
+
+
+-- Admins can review requests and send a response. Students retain read-only access to their own requests.
+create or replace function public.is_scholarstep_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$$;
+
+revoke all on function public.is_scholarstep_admin() from public;
+grant execute on function public.is_scholarstep_admin() to authenticated;
+
+drop policy if exists "Admins review study plan requests" on public.study_plan_requests;
+create policy "Admins review study plan requests"
+on public.study_plan_requests
+for select to authenticated
+using (public.is_scholarstep_admin());
+
+drop policy if exists "Admins respond to study plan requests" on public.study_plan_requests;
+create policy "Admins respond to study plan requests"
+on public.study_plan_requests
+for update to authenticated
+using (public.is_scholarstep_admin())
+with check (public.is_scholarstep_admin());
+
+create index if not exists study_plan_requests_status_created_idx
+on public.study_plan_requests (status, created_at desc);
