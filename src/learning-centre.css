@@ -688,3 +688,12 @@
 .sc-contact-consent input{width:auto!important;margin-top:3px}
 .sc-whatsapp-channel-link{margin:0 0 14px;color:#167c52;border-color:#b8e4ce;background:#f1fbf5;width:fit-content;max-width:100%}
 @media(max-width:640px){.sc-teacher-contact-card{display:block}.sc-teacher-contact-actions{margin-top:14px}.sc-teacher-contact-actions a{flex:1 1 42%}.sc-whatsapp-channel-link{width:100%;box-sizing:border-box}}
+
+/* Simplified teacher overview: a small set of clear next steps. */
+.sc-teacher-home-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.sc-teacher-home-actions>button{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;padding:14px;border:1px solid var(--fp-border,#dce4ee);border-radius:15px;background:var(--fp-card,#fff);color:var(--fp-text,#24364b)}
+.sc-teacher-home-actions>button>span{display:grid;gap:3px;flex:1;min-width:0}
+.sc-teacher-home-actions b{font-size:12px}
+.sc-teacher-home-actions small{font-size:10px;line-height:1.35;color:var(--fp-muted,#68788d)}
+.sc-teacher-home-actions>button>svg:first-child{flex:none;color:#25618a}
+@media(max-width:650px){.sc-teacher-home-actions{grid-template-columns:1fr;gap:8px}.sc-teacher-home-actions>button{padding:12px}.sc-teacher-home-actions small{font-size:11px}}
