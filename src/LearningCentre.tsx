@@ -1071,7 +1071,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       <div className="sc-teacher-profile-form-actions"><button className="sc-primary" disabled={busy||!isOnline}>{busy?"Saving…":"Save contact settings"}</button></div>
     </form><div className="sc-teacher-profile-status"><ShieldCheck size={18}/><span><b>Account status: {teacher.application_status}</b><small>Your approval status is managed by ScholarStep administrators.</small></span></div>
   </div>}
-</section></div>}
+</section>}</div>}
       </div>}</>}
       {tab === "review" && profile?.role === "admin" && <div className="sc-review-list"><h2>Teacher applications</h2>{pendingTeachers.map(item => <article className="sc-review-card" key={item.user_id}><div><h3>{item.display_name}</h3><p>{item.bio || "No biography supplied."}</p><small>{item.phone ? item.phone + " · " : ""}{item.teaching_area || "Teaching"} · {item.expertise.join(" · ")}{item.qualification ? " · " + item.qualification : ""}</small></div><div className="sc-review-actions"><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"approved")}>Approve</button><button disabled={busy || !isOnline} onClick={() => void reviewTeacher(item.user_id,"rejected")}>Decline</button></div></article>)}{pendingTeachers.length === 0 && <div className="sc-empty"><Users size={28}/><p>No pending teacher applications.</p></div>}</div>}
     </>}
