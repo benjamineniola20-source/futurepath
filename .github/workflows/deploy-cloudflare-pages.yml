@@ -12,6 +12,8 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    env:
+      CF_PAGES: "1"
     steps:
       - name: Check out ScholarStep
         uses: actions/checkout@v4
