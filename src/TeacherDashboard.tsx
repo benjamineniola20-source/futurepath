@@ -10,7 +10,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
   const [isOnline,setIsOnline]=useState(typeof navigator==="undefined"?true:navigator.onLine);
   const [avatarUrl,setAvatarUrl]=useState("");
   const [avatarBusy,setAvatarBusy]=useState(false);
-  const [photoMessage,setPhotoMessage]=useState("");
+  const [photoMessage,setPhotoMessage]=useState("");\n  const [flyerBusy,setFlyerBusy]=useState(false);\n  const [flyerMessage,setFlyerMessage]=useState("");
   const [teacherId,setTeacherId]=useState("");
   const [teacherDisplayName,setTeacherDisplayName]=useState(displayName);
 
@@ -47,7 +47,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
     catch{setPhotoMessage(url.toString());}
   }
 
-  async function uploadTeacherPhoto(event:ChangeEvent<HTMLInputElement>){
+  async function uploadTeacherFlyer(event:ChangeEvent<HTMLInputElement>){\n    const input=event.currentTarget,file=input.files?.[0];if(!file||!supabase)return;\n    if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){setFlyerMessage("Choose a JPG, PNG or WebP flyer under 5 MB.");input.value="";return;}\n    setFlyerBusy(true);setFlyerMessage("");\n    try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("Please sign in again.");const path=user.id+"/teacher-flyer-"+Date.now()+"."+({ "image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as Record<string,string>)[file.type];const {error}=await supabase.storage.from("teacher-flyers").upload(path,file,{upsert:true,contentType:file.type,cacheControl:"3600"});if(error)throw error;const {error:updateError}=await supabase.from("teacher_profiles").update({flyer_path:path}).eq("user_id",user.id);if(updateError)throw updateError;setFlyerMessage("Your public teacher flyer has been updated.");}catch(error){setFlyerMessage(error instanceof Error?error.message:"Could not upload flyer.");}finally{setFlyerBusy(false);input.value="";}\n  }\n\n  async function uploadTeacherPhoto(event:ChangeEvent<HTMLInputElement>){
     const input=event.currentTarget,file=input.files?.[0];
     if(!file||!supabase)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>3*1024*1024){
@@ -84,7 +84,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
           <span>{avatarUrl?<img src={avatarUrl} alt="Teacher profile"/>:teacherDisplayName.slice(0,1).toUpperCase()}</span>
           <Camera size={13}/><input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={uploadTeacherPhoto}/>
         </label>
-        <span>{teacherDisplayName}{photoMessage&&<small className="teacher-photo-message">{photoMessage}</small>}</span>
+        <span>{teacherDisplayName}{photoMessage&&<small className="teacher-photo-message">{photoMessage}</small>}</span>\n        <label className="teacher-flyer-upload"><Camera size={14}/> {flyerBusy?"Uploading flyer":"Add / replace flyer"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={flyerBusy} onChange={uploadTeacherFlyer}/></label>{flyerMessage&&<small className="teacher-photo-message">{flyerMessage}</small> }
         <button onClick={onSignOut}><LogOut size={15}/> Sign out</button>
       </div>
     </header>
