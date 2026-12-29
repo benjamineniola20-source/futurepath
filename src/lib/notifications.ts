@@ -76,7 +76,7 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
 export async function cancelScholarStepNotifications() {
   if (!Capacitor.isNativePlatform()) return;
   const pending = await LocalNotifications.getPending();
-  const managedIds = new Set([DAILY_GREETING_ID, DAILY_STUDY_ID, ...JAMB_NOTIFICATION_IDS]);
+  const managedIds = new Set([DAILY_GREETING_ID, DAILY_STUDY_ID]);
   const old = pending.notifications.filter((item) => managedIds.has(item.id));
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
 }
