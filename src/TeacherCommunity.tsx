@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Bell, Copy, Megaphone, Users } from "lucide-react";
+import { Bell, Copy, Megaphone, Users, X, Star, BookOpen, ThumbsUp, MessageCircle, ExternalLink } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
-type Teacher = { user_id:string; teacher_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string };
+type Teacher = { user_id:string; teacher_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string; qualification?:string; qualification_institution?:string; teaching_experience?:string; flyer_path?:string; avatar_path?:string };\ntype TeacherCourse={id:string;title:string;short_description:string;category:string;status:string;created_at:string};\ntype TeacherReview={id:string;rating:number;review:string;created_at:string;course_id:string};
 type Follow = { teacher_id:string };
 type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; created_at:string; expires_at:string };
 type Props = { userId:string; role:string };
@@ -18,13 +18,13 @@ export default function TeacherCommunity({userId,role}:Props) {
  const [search,setSearch]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- const [error,setError]=useState("");
+ const [error,setError]=useState("");\n const [selectedTeacher,setSelectedTeacher]=useState<Teacher|null>(null);\n const [profileCourses,setProfileCourses]=useState<TeacherCourse[]>([]);\n const [profileReviews,setProfileReviews]=useState<TeacherReview[]>([]);\n const [profileAvatar,setProfileAvatar]=useState("");\n const [profileLoading,setProfileLoading]=useState(false);
  const isTeacher=role==="teacher";
 
  async function load(){
   if(!supabase||!userId)return;
   const [t,f,a,enrolments]=await Promise.all([
-   supabase.from("teacher_profiles").select("user_id,teacher_id,display_name,teaching_area,expertise,bio").eq("application_status","approved").order("display_name"),
+   supabase.from("teacher_profiles").select("user_id,teacher_id,display_name,teaching_area,expertise,bio,qualification,qualification_institution,teaching_experience,flyer_path").eq("application_status","approved").order("display_name"),
    supabase.from("teacher_follows").select("teacher_id").eq("student_id",userId),
    supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100),
    isTeacher?Promise.resolve({data:[],error:null}):supabase.from("course_enrollments").select("course_id").eq("student_id",userId)
@@ -88,7 +88,7 @@ export default function TeacherCommunity({userId,role}:Props) {
   if(e2)setError(e2.message);else{setTitle("");setMessage("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
   setBusy(false);
  }
- const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";\n async function openTeacherProfile(t:Teacher){\n  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAvatar("");\n  if(!supabase){setProfileLoading(false);return;}\n  const [courses,reviews,profile]=await Promise.all([\n   supabase.from("courses").select("id,title,short_description,category,status,created_at").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),\n   supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),\n   supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle()\n  ]);\n  if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);\n  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);\n  const path=String(profile.data?.avatar_path||"");\n  if(path){const {data}=supabase.storage.from("profile-photos").getPublicUrl(path);setProfileAvatar(data.publicUrl);}\n  setProfileLoading(false);\n }\n const profileAverage=profileReviews.length?profileReviews.reduce((sum,r)=>sum+r.rating,0)/profileReviews.length:0;
  const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
  const visibleTeachers=teachers.filter(t=>(area==="All areas"||t.teaching_area===area)&&(!search.trim()||[t.display_name,t.teacher_id,t.teaching_area,...(t.expertise||[]),t.bio||""].some(v=>(v||"").toLowerCase().includes(search.toLowerCase()))));
  const teacherAreas=Array.from(new Set(teachers.map(t=>t.teaching_area).filter(Boolean)));
@@ -104,7 +104,7 @@ export default function TeacherCommunity({userId,role}:Props) {
   </form>:<div className="sc-teacher-directory">
    <label className="sc-teacher-search">Search teachers<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Teacher name, ID or subject…"/></label>
    <label className="sc-teacher-area-filter">Teaching area<select value={area} onChange={e=>setArea(e.target.value)}><option>All areas</option>{teacherAreas.map(v=><option key={v}>{v}</option>)}</select></label>
-   {visibleTeachers.map(t=><article key={t.user_id}><div><b>{t.display_name}</b><small>Teacher ID: {t.teacher_id}</small><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}</div><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.teacher_id)}><Copy size={15}/></button></div></article>)}
+   {visibleTeachers.map(t=><article key={t.user_id} className="sc-teacher-result"><button type="button" className="sc-teacher-result-main" onClick={()=>void openTeacherProfile(t)}><span className="sc-teacher-avatar">{t.display_name.slice(0,1).toUpperCase()}</span><span className="sc-teacher-result-copy"><b>{t.display_name}</b><small>Teacher ID: {t.teacher_id}</small><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}<em>View full profile <ExternalLink size={12}/></em></span></button><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.teacher_id)}><Copy size={15}/></button></div></article>)}
    {!visibleTeachers.length&&<p className="sc-community-empty">{teachers.length?"No teachers match that search. Try another name or subject.":"Approved teacher profiles will appear here."}</p>}
   </div>}
   <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
