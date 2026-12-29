@@ -1540,3 +1540,10 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-accessibility-card .fp-settings-time{display:grid;gap:7px;margin:12px 0;color:var(--fp-text,#26384c);font-size:12px;font-weight:700}
 .fp-accessibility-card .fp-settings-time select{width:100%;max-width:260px;min-height:42px;padding:8px 11px;border:1px solid var(--fp-border,#d9e2ec);border-radius:9px;background:var(--fp-card,#fff);color:inherit;font:inherit}
 @media(prefers-reduced-motion:reduce){.fp-shell *,.fp-shell *::before,.fp-shell *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+/* Final mobile navigation lock: four destinations, one floating row. */
+@media(max-width:650px){
+ .fp-bottom-nav{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto!important;height:auto!important;min-height:68px!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-flow:column!important;gap:4px!important;padding:7px 8px calc(7px + env(safe-area-inset-bottom,0px))!important;border:1px solid #e2e9f2!important;border-radius:18px!important;background:rgba(255,255,255,.97)!important;box-shadow:0 8px 28px rgba(20,43,72,.14)!important;backdrop-filter:blur(14px)}
+ .fp-bottom-nav button{min-width:0!important;min-height:52px!important;white-space:nowrap!important;overflow:hidden!important;padding:5px 2px!important;font-size:9px!important;gap:4px!important}
+ .fp-bottom-nav button span{display:block!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+}
