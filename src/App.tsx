@@ -1,5 +1,6 @@
 import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, Pencil, PlayCircle, Award, Copy } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { supabase } from "./lib/supabase";
 import { cancelScholarStepNotifications, requestAndScheduleScholarStepNotifications } from "./lib/notifications";
 import LearningCentre from "./LearningCentre";
@@ -588,6 +589,18 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   const timer=window.setInterval(checkReminder,30000);
   return ()=>window.clearInterval(timer);
  },[reminderEnabled,reminderTime,notificationsEnabled]);
+ useEffect(()=>{
+  if(!Capacitor.isNativePlatform()||profile?.role!=="student"||localStorage.getItem("scholarstep-native-notification-onboarding")==="done")return;
+  localStorage.setItem("scholarstep-native-notification-onboarding","done");
+  void requestAndScheduleScholarStepNotifications(reminderTime,true).then(result=>{
+   if(result.granted){
+    setNotificationsEnabled(true);localStorage.setItem("fp-notifications-enabled","true");
+    setReminderEnabled(true);localStorage.setItem("fp-reminder-enabled","true");
+   }else{
+    setNotice("Allow ScholarStep notifications in your phone settings to receive daily offline study reminders.");
+   }
+  }).catch(()=>setNotice("You can enable daily offline study reminders in Profile settings."));
+ },[profile?.role]);
  async function enableStudyReminder(){
   setReminderEnabled(true);
   localStorage.setItem("fp-reminder-enabled","true");
