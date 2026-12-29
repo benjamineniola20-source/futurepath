@@ -50,15 +50,11 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Prepare uploaded app icon
-        if: hashFiles('assets/icon.png', 'assets/app%20icon.png') != ''
+      - name: Generate Android icon from the website's official ScholarStep logo
         run: |
           mkdir -p assets
-          if [ -f 'assets/app%20icon.png' ]; then cp 'assets/app%20icon.png' assets/icon.png; fi
-
-      - name: Generate custom Android app icon when supplied
-        if: hashFiles('assets/icon.png') != ''
-        run: npx --yes @capacitor/assets@3.0.5 generate --android
+          npx --yes sharp-cli -i public/icon.svg -o assets/icon.png resize 1024 1024
+          npx --yes @capacitor/assets@3.0.5 generate --android
 
       - name: Sync Capacitor project
         run: npx cap sync android
