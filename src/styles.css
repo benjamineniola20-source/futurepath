@@ -1609,3 +1609,27 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
  .fp-admin-performance-row{grid-template-columns:75px minmax(35px,1fr) 42px}
  .fp-admin-performance-row>small{display:none}
 }
+/* Clear, low-friction study planner */
+.fp-studyplan-promo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:15px;margin:18px 0;padding:18px;border:1px solid #dce8f3;border-radius:16px;background:#f6faff}
+.fp-studyplan-promo-icon{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:#e2effc;color:#285d8d}
+.fp-studyplan-promo small{font-size:9px;letter-spacing:1px;font-weight:800;color:#4d7fa8}
+.fp-studyplan-promo h2{margin:4px 0;font-size:18px;color:#243d59}
+.fp-studyplan-promo p{margin:0;font-size:12px;line-height:1.5;color:#718198}
+.fp-studyplan-promo>button{display:flex;align-items:center;gap:6px;border:0;border-radius:10px;padding:11px 14px;background:#174b7d;color:white;font-size:11px;font-weight:800;white-space:nowrap}
+.fp-studyplan-page>p{max-width:650px}
+.fp-studyplan-page .fp-studyplan-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.fp-studyplan-page .fp-studyplan-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:9px 13px;border:1px solid #e1e8f0;border-radius:10px;background:#fff;color:#53667c;font-size:12px;font-weight:700}
+.fp-studyplan-page .fp-studyplan-tabs button.active{border-color:#a9c6e1;background:#edf5fd;color:#235782}
+.fp-studyplan-step{display:flex;align-items:center;gap:11px;margin:17px 0 10px}
+.fp-studyplan-step>span{width:27px;height:27px;flex:0 0 27px;border-radius:50%;display:grid;place-items:center;background:#eaf3fc;color:#285d8d;font-size:12px;font-weight:800}
+.fp-studyplan-step>div{display:grid;gap:3px}
+.fp-studyplan-step b{font-size:13px;color:#344b63}
+.fp-studyplan-step small{font-size:11px;color:#8391a1}
+.fp-studyplan-page .fp-studyplan-card{padding:18px;border:1px solid #e5ebf2;border-radius:14px;background:#fff}
+.fp-studyplan-page .fp-studyplan-add{display:flex;gap:8px}
+.fp-studyplan-page .fp-studyplan-add input{flex:1;min-width:0}
+.fp-studyplan-page .fp-studyplan-add button{border:1px solid #d6e2ee;border-radius:9px;padding:0 13px;background:#f4f8fc;color:#315c83;font-size:11px;font-weight:750}
+.fp-studyplan-page .fp-studyplan-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.fp-studyplan-page .fp-studyplan-time-label{display:flex;align-items:center;gap:6px}
+.fp-studyplan-page .fp-studyplan-time-label b{margin-left:3px}
+@media(max-width:650px){.fp-studyplan-promo{grid-template-columns:auto minmax(0,1fr);gap:11px;padding:14px}.fp-studyplan-promo>button{grid-column:1/-1;justify-content:center;width:100%}.fp-studyplan-page .fp-studyplan-tabs{display:grid;grid-template-columns:1fr}.fp-studyplan-page .fp-studyplan-tabs button{justify-content:flex-start}.fp-studyplan-page .fp-studyplan-card{padding:14px}}
