@@ -30,6 +30,7 @@ export default function TeacherCommunity({userId,role}:Props) {
 
  async function load(){
   if(!supabase||!userId)return;
+  const client=supabase;
   const [t,f,a,enrolments]=await Promise.all([
    supabase.from("teacher_profiles").select("user_id,teacher_id,display_name,teaching_area,expertise,bio,qualification,qualification_institution,teaching_experience,flyer_path,whatsapp_number,telegram_url,facebook_url,public_contact_enabled").eq("application_status","approved").order("display_name"),
    supabase.from("teacher_follows").select("teacher_id").eq("student_id",userId),
@@ -46,7 +47,7 @@ export default function TeacherCommunity({userId,role}:Props) {
     await Promise.all((profiles||[]).map(async(p:any)=>{
      const path=String(p.avatar_path||"");
      if(!path)return;
-     const {data:signed}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);
+     const {data:signed}=await client.storage.from("profile-avatars").createSignedUrl(path,3600);
      if(signed?.signedUrl)avatarById[p.user_id]=signed.signedUrl;
     }));
    }
