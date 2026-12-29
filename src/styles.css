@@ -1747,3 +1747,21 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-studyplan-style button small{font-size:11px;line-height:1.45;color:#718096}
 .fp-studyplan-session span b{color:#34465c}
 @media(max-width:640px){.fp-studyplan-style{grid-template-columns:1fr}}
+
+
+/* Adaptive study planner subject confidence and topic assessment */
+.fp-studyplan-assessments{display:grid;gap:10px;margin:10px 0 18px}
+.fp-studyplan-assessment{padding:13px;border:1px solid #e4eaf1;border-radius:11px;background:#fbfcfe}
+.fp-studyplan-assessment-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.fp-studyplan-assessment-head>b{font-size:13px;color:#30465f}
+.fp-studyplan-assessment-head select{max-width:190px;min-width:0;padding:8px 9px;border:1px solid #dbe4ee;border-radius:8px;background:#fff;color:#40566e;font-size:11px}
+.fp-studyplan-topic-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fp-studyplan-topic-columns>div{min-width:0}
+.fp-studyplan-topic-columns label{display:block;margin:0 0 6px;color:#687b90;font-size:10px;font-weight:750}
+.fp-studyplan-topic-add{display:flex;gap:5px}
+.fp-studyplan-topic-add input{width:100%;min-width:0;padding:8px 9px;border:1px solid #e0e7ef;border-radius:8px;background:#fff;font-size:11px}
+.fp-studyplan-topic-add button{width:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid #dce5ee;border-radius:8px;background:#f1f6fb;color:#315e88}
+.fp-studyplan-topic-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.fp-studyplan-topic-chips button{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:5px 7px;border:0;border-radius:20px;background:#edf3f9;color:#526b84;font-size:10px}
+.fp-studyplan-topic-line{display:block;margin-top:4px;color:#77879a;font-size:10px}
+@media(max-width:560px){.fp-studyplan-assessment-head{align-items:flex-start;flex-direction:column}.fp-studyplan-assessment-head select{width:100%;max-width:none}.fp-studyplan-topic-columns{grid-template-columns:1fr}}
