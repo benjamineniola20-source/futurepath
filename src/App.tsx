@@ -458,6 +458,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    client.from("teacher_profiles").select("user_id,teacher_id,display_name,phone,teaching_area,qualification,qualification_institution,teaching_experience,sample_lesson_url,verification_document_path,expertise,bio,application_status,created_at").order("created_at",{ascending:false}).limit(200),
    client.from("courses").select("id,teacher_id,title,short_description,subject_name,category,price_ngn,status,created_at").order("created_at",{ascending:false}).limit(500),
    client.from("profiles").select("id",{count:"exact",head:true}).eq("role","student"),
+   client.from("teacher_profiles").select("user_id",{count:"exact",head:true}).eq("application_status","approved"),
    client.from("attempts").select("id",{count:"exact",head:true}),
    client.from("questions").select("id",{count:"exact",head:true}).eq("published",true),
    client.from("courses").select("id",{count:"exact",head:true}).eq("status","published")
