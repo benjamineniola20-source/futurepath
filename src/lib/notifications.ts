@@ -47,16 +47,16 @@ export async function requestAndScheduleScholarStepNotifications(studyTime = "18
   const notifications = [
     {
       id: DAILY_GREETING_ID,
-      title: "Good morning from ScholarStep",
-      body: "A new day is a fresh opportunity. Take a moment for prayer or quiet reflection, then take one small step towards your goal.",
+      title: "Good morning! Ready for today's progress?",
+      body: "Have you planned your CBT practice today? Even a short session can help you prepare for your examination.",
       channelId: CHANNEL_ID,
       schedule: { on: { hour: 8, minute: 0 }, allowWhileIdle: true },
       extra: { kind: "daily-greeting" },
     },
     ...(includeStudyReminder ? [{
       id: DAILY_STUDY_ID,
-      title: "Your ScholarStep study time",
-      body: "Pause for a focused study session. Read a topic, practise a few questions and remember that steady effort matters.",
+      title: "Have you done your CBT today?",
+      body: "Try a few questions, review what you missed and see how much you have improved. Your preparation is building one day at a time.",
       channelId: CHANNEL_ID,
       schedule: {
         on: {
