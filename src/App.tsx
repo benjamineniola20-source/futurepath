@@ -12,6 +12,7 @@ import CertificateCentre from "./CertificateCentre";
 import CertificateVerification from "./CertificateVerification";
 import { fetchProviderFullMock, fetchProviderFullUtme, fetchProviderPracticeQuestions } from "./lib/question-provider";
 import "./learning-centre.css";
+import FloatingWhatsApp from "./FloatingWhatsApp";
 import {
   clearActiveExam, getActiveExam, getLocalAttempts, getOfflineAccount, getOfflineSnapshot, makeLocalId,
   saveActiveExam, saveOfflineAttempt, syncOfflineContent, syncPendingOfflineAttempts,
@@ -789,6 +790,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     <footer className="fp-footer">© 2026 ScholarStep <span>Learn with purpose. Prepare with confidence.</span></footer>
    </div>
   </main>
+  <FloatingWhatsApp />
   <nav className="fp-bottom-nav" aria-label="Main navigation"><button className={page==="dashboard"||page==="study"||page==="saved"?"active":""} onClick={()=>go("dashboard")}><Home/><span>Home</span></button><button className={page==="learning"?"active":""} onClick={()=>go("learning")}><BookOpen/><span>Courses</span></button><button className={page==="quiz"||page==="exam"||page==="challenges"||page==="challenge-play"?"active":""} onClick={()=>go("exam")}><ClipboardList/><span>CBT</span></button><button className={page==="notifications"||page==="news"?"active":""} onClick={()=>go("notifications")}><BellRing/><span>Alerts</span>{unreadNotificationCount>0&&<i className="fp-bottom-badge">{unreadNotificationCount>9?"9+":unreadNotificationCount}</i>}</button><button className={page==="personal"||page==="settings"||page==="progress"||page==="calendar"||page==="community"?"active":""} onClick={()=>go("personal")}><UserRound/><span>Profile</span></button></nav>
  </div>
 }
