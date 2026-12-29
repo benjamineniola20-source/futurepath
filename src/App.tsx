@@ -26,11 +26,11 @@ type Note={id:string;subject_id:string;topic_id?:string|null;title:string;summar
 type Question=OfflineQuestion;
 function getQuestionSections(questions:Question[]){const sections:{subjectId:string|null;start:number;end:number}[]=[];questions.forEach((q,i)=>{const last=sections[sections.length-1];if(last&&last.subjectId===q.subject_id)last.end=i;else sections.push({subjectId:q.subject_id,start:i,end:i});});return sections;}
 function cleanQuestionMarkup(value:string){
- const spaced=value.replace(/<\\s*br\\s*\\/?\\s*>/gi,"\\n").replace(/<\\s*\\/\\s*(p|div|li|blockquote|h[1-6])\\s*>/gi,"\\n").replace(/<\\s*(p|div|li|blockquote|h[1-6])\\b[^>]*>/gi,"");
+ const spaced=value.replace(/<\s*br\s*\/?\s*>/gi,"\n").replace(/<\s*\/\s*(p|div|li|blockquote|h[1-6])\s*>/gi,"\n").replace(/<\s*(p|div|li|blockquote|h[1-6])\b[^>]*>/gi,"");
  const plain=spaced.replace(/<[^>]*>/g,"");
  if(typeof document==="undefined")return plain.replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">");
  const decoder=document.createElement("textarea");decoder.innerHTML=plain;
- return (decoder.value||"").replace(/\\n{3,}/g,"\\n\\n").trim();
+ return (decoder.value||"").replace(/\n{3,}/g,"\n\n").trim();
 }
 const POST_UTME_INSTITUTIONS=["University of Lagos (UNILAG)","University of Ibadan (UI)","Obafemi Awolowo University (OAU)","University of Nigeria, Nsukka (UNN)","Ahmadu Bello University (ABU)","University of Ilorin (UNILORIN)","Federal University of Technology, Akure (FUTA)","Lagos State University (LASU)","University of Benin (UNIBEN)","Nnamdi Azikiwe University (UNIZIK)","University of Port Harcourt (UNIPORT)","Covenant University","Babcock University","Afe Babalola University (ABUAD)"];
 type Attempt={id:string;client_attempt_id?:string;subject_id:string|null;score_percent:number;correct_answers:number;total_questions:number;started_at:string;mode:string};
