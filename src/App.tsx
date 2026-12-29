@@ -179,7 +179,7 @@ export default function App(){
  const studyStreak=(()=>{const days=new Set(attempts.map(a=>new Date(a.started_at).toLocaleDateString("en-CA")));let streak=0;const cursor=new Date();if(!days.has(cursor.toLocaleDateString("en-CA")))cursor.setDate(cursor.getDate()-1);while(days.has(cursor.toLocaleDateString("en-CA"))&&streak<365){streak++;cursor.setDate(cursor.getDate()-1)}return streak})();
  const visibleNotes=useMemo(()=>notes.filter(n=>(n.title+" "+n.summary+" "+subjectName(n.subject_id)).toLowerCase().includes(search.toLowerCase())&&(!subjectId||n.subject_id===subjectId)&&(!activeTopic||n.topic_id===activeTopic.id)),[notes,search,subjectId,subjects,activeTopic]);
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
- const nav=[["dashboard","Home",Home],["exam","CBT",ClipboardList],["notifications","Notifications",BellRing],["personal","Profile",UserRound],["study-plan","Study Plan",CalendarDays]] as const;
+ const nav=[["dashboard","Home",Home],["exam","CBT",ClipboardList],["notifications","Alerts",BellRing],["personal","Profile",UserRound]] as const;
  function go(p:Page){if(p!==page){window.history.pushState({scholarstepPage:p},"",window.location.pathname+window.location.search)}setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);if(p==="community"){void loadSupportRequests();void loadCommunity()}}
  useEffect(()=>{
   // Keep Android WebView/browser back navigation inside ScholarStep instead of closing the app.
