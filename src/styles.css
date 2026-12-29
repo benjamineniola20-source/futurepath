@@ -1778,3 +1778,17 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-review-active .fp-question-review-card{max-width:900px;min-height:calc(100vh - 32px);margin:0 auto;padding:20px}
 .fp-review-active .fp-question-review-card .fp-question-actions{position:sticky;bottom:0;padding:10px 0;background:var(--fp-surface,#fff)}
 @media(max-width:700px){.fp-review-active .fp-content{padding:8px 10px 14px}.fp-review-active .fp-question-review-card{min-height:calc(100vh - 22px);padding:15px 12px}.fp-review-active .fp-question-review-card .fp-question-actions{gap:7px;flex-wrap:wrap}.fp-review-active .fp-question-review-card .fp-question-actions button{flex:1;min-width:100px}}
+
+
+/* Learning Centre: keep course discovery simple on small screens. */
+.sc-filter-disclosure{border:1px solid #e1e8ef;border-radius:13px;background:#fff;overflow:hidden}
+.sc-filter-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;list-style:none;color:#24435f}
+.sc-filter-disclosure>summary::-webkit-details-marker{display:none}
+.sc-filter-disclosure>summary>span:first-child{display:grid;gap:3px}
+.sc-filter-disclosure>summary b{font-size:13px}
+.sc-filter-disclosure>summary small{font-size:11px;font-weight:500;color:#718198}
+.sc-filter-disclosure>summary>span:last-child{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#eef4f9;color:#245d88;font-size:18px}
+.sc-filter-disclosure[open]>summary{border-bottom:1px solid #e5ebf1;background:#f8fafc}
+.sc-filter-disclosure[open]>summary>span:last-child{transform:rotate(45deg)}
+.sc-filter-disclosure .sc-audience-filters{border:0;border-radius:0;padding:13px;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:620px){.sc-filter-disclosure .sc-audience-filters{grid-template-columns:1fr}}
