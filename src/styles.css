@@ -1679,3 +1679,28 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .sc-teacher-profile-contacts{display:flex;flex-wrap:wrap;gap:8px}
 .sc-teacher-profile-contacts a{display:inline-flex;align-items:center;justify-content:center;padding:9px 13px;border-radius:9px;background:#edf4fc;color:#285f96;text-decoration:none;font-size:12px;font-weight:700}
 @media(max-width:560px){.sc-teacher-profile-backdrop{align-items:flex-end;padding:0}.sc-teacher-profile-modal{width:100%;max-height:92vh;border-radius:18px 18px 0 0}.sc-teacher-profile-identity{padding-right:36px}.sc-teacher-profile-identity>img,.sc-teacher-profile-identity>span{width:66px;height:66px;flex:0 0 66px}}
+
+
+/* Compact subject switching and floating CBT calculator */
+.fp-cbt-subject-nav{margin:18px 0 4px;padding:13px;border:1px solid #e1e8f1;border-radius:12px;background:#f8fafd}
+.fp-cbt-subject-nav>div:first-child{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.fp-cbt-subject-nav>div:first-child b{font-size:12px;color:#344b65}
+.fp-cbt-subject-nav>div:first-child small{font-size:10px;color:#7b8999;line-height:1.45}
+.fp-cbt-subject-nav>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fp-cbt-subject-nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px;border:1px solid #dce5ef;border-radius:9px;background:#fff;color:#38516c;text-align:left}
+.fp-cbt-subject-nav button b{font-size:11px;line-height:1.3}
+.fp-cbt-subject-nav button span{font-size:10px;color:#8492a2}
+.fp-cbt-subject-nav button.active{border-color:#3e83bd;background:#edf5fc;box-shadow:inset 0 0 0 1px #3e83bd}
+.fp-cbt-calculator{position:relative;display:block;margin:12px 0 8px}
+.fp-cbt-calculator>summary{display:inline-flex;align-items:center;gap:9px;min-height:38px;padding:7px 10px;border-radius:9px;cursor:pointer;color:#344b65;list-style:none}
+.fp-cbt-calculator>summary::-webkit-details-marker{display:none}
+.fp-cbt-calculator[open]{z-index:30}
+.fp-cbt-calculator[open]>.fp-calculator-page{position:absolute;z-index:31;top:42px;left:0;width:min(320px,calc(100vw - 92px));max-height:min(68vh,520px);overflow:auto;margin:0;padding:11px;border:1px solid #d9e3ee;border-radius:15px;background:#fff;box-shadow:0 14px 38px rgba(18,42,70,.24)}
+.fp-cbt-calculator .fp-calculator-page>small,.fp-cbt-calculator .fp-calculator-page>h1,.fp-cbt-calculator .fp-calculator-page>p{display:none}
+.fp-cbt-calculator .fp-calculator{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}
+.fp-cbt-calculator .fp-calculator-screen{min-height:76px;padding:10px 12px}
+.fp-cbt-calculator .fp-calculator-screen output{font-size:clamp(24px,6vw,32px)}
+.fp-cbt-calculator .fp-calculator-keys{gap:6px;margin-top:9px}
+.fp-cbt-calculator .fp-calculator-keys button{min-height:43px;font-size:16px}
+.fp-cbt-calculator .fp-calculator-foot{margin:9px 2px 0}
+@media(max-width:480px){.fp-cbt-subject-nav>div:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-cbt-calculator[open]>.fp-calculator-page{width:min(300px,calc(100vw - 84px));max-height:62vh}}
