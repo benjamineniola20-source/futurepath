@@ -1719,3 +1719,22 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-cbt-floating-panel .fp-calculator-keys{gap:6px;margin-top:9px}
 .fp-cbt-floating-panel .fp-calculator-keys button{min-height:43px;font-size:16px}
 .fp-cbt-floating-panel .fp-calculator-foot{margin:8px 2px 0;font-size:10px}
+
+/* CBT reading content and compact question navigator */
+.fp-reading-passage p{white-space:pre-line;line-height:1.7}
+.fp-question-palette .fp-question-palette-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:8px 10px;border:0;border-radius:8px;background:#f0f5fa;color:#31465e;text-align:left}
+.fp-question-palette .fp-question-palette-toggle span{margin-left:auto;color:#71839a;font-size:11px;font-weight:600}
+.fp-question-palette .fp-question-palette-toggle svg{transition:transform .18s ease}
+.fp-question-palette .fp-question-palette-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.fp-question-palette #fp-question-palette-grid{display:block;margin-top:12px}
+.fp-question-palette .fp-question-palette-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+.fp-question-palette #fp-question-palette-grid small{display:block}
+@media(max-width:650px){.fp-question-palette .fp-question-palette-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* Study timetable: daily total split into subject sessions */
+.fp-studyplan-day{display:grid;grid-template-columns:1fr auto;align-items:start;gap:8px 12px}
+.fp-studyplan-day>b{grid-column:1}
+.fp-studyplan-day>div{grid-column:1 / -1;display:grid;gap:7px;width:100%}
+.fp-studyplan-session{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:#f7f9fc}
+.fp-studyplan-session span{flex:1;color:#627187}
+.fp-studyplan-day>strong{grid-column:1 / -1;color:#1d5594;font-size:11px}
+@media(max-width:640px){.fp-studyplan-day{display:grid}.fp-studyplan-session{align-items:flex-start}.fp-studyplan-session small{white-space:nowrap}}
