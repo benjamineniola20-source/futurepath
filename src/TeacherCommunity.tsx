@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Bell, Copy, Megaphone, Users, X, Star, BookOpen, ThumbsUp, MessageCircle, ExternalLink } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
-type Teacher = { user_id:string; teacher_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string; qualification?:string; qualification_institution?:string; teaching_experience?:string; flyer_path?:string; avatar_path?:string };\ntype TeacherCourse={id:string;title:string;short_description:string;category:string;status:string;created_at:string};\ntype TeacherReview={id:string;rating:number;review:string;created_at:string;course_id:string};
+type Teacher = { user_id:string; teacher_id:string; display_name:string; teaching_area:string; expertise:string[]; bio:string; qualification?:string; qualification_institution?:string; teaching_experience?:string; flyer_path?:string; avatar_path?:string };
+type TeacherCourse={id:string;title:string;short_description:string;category:string;status:string;created_at:string};
+type TeacherReview={id:string;rating:number;review:string;created_at:string;course_id:string};
 type Follow = { teacher_id:string };
 type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; created_at:string; expires_at:string };
 type Props = { userId:string; role:string };
@@ -18,7 +20,12 @@ export default function TeacherCommunity({userId,role}:Props) {
  const [search,setSearch]=useState("");
  const [busy,setBusy]=useState(false);
  const [notice,setNotice]=useState("");
- const [error,setError]=useState("");\n const [selectedTeacher,setSelectedTeacher]=useState<Teacher|null>(null);\n const [profileCourses,setProfileCourses]=useState<TeacherCourse[]>([]);\n const [profileReviews,setProfileReviews]=useState<TeacherReview[]>([]);\n const [profileAvatar,setProfileAvatar]=useState("");\n const [profileLoading,setProfileLoading]=useState(false);
+ const [error,setError]=useState("");
+ const [selectedTeacher,setSelectedTeacher]=useState<Teacher|null>(null);
+ const [profileCourses,setProfileCourses]=useState<TeacherCourse[]>([]);
+ const [profileReviews,setProfileReviews]=useState<TeacherReview[]>([]);
+ const [profileAvatar,setProfileAvatar]=useState("");
+ const [profileLoading,setProfileLoading]=useState(false);
  const isTeacher=role==="teacher";
 
  async function load(){
@@ -88,7 +95,22 @@ export default function TeacherCommunity({userId,role}:Props) {
   if(e2)setError(e2.message);else{setTitle("");setMessage("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
   setBusy(false);
  }
- const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";\n async function openTeacherProfile(t:Teacher){\n  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAvatar("");\n  if(!supabase){setProfileLoading(false);return;}\n  const [courses,reviews,profile]=await Promise.all([\n   supabase.from("courses").select("id,title,short_description,category,status,created_at").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),\n   supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),\n   supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle()\n  ]);\n  if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);\n  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);\n  const path=String(profile.data?.avatar_path||"");\n  if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}\n  setProfileLoading(false);\n }\n const profileAverage=profileReviews.length?profileReviews.reduce((sum,r)=>sum+r.rating,0)/profileReviews.length:0;
+ const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ async function openTeacherProfile(t:Teacher){
+  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAvatar("");
+  if(!supabase){setProfileLoading(false);return;}
+  const [courses,reviews,profile]=await Promise.all([
+   supabase.from("courses").select("id,title,short_description,category,status,created_at").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),
+   supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),
+   supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle()
+  ]);
+  if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);
+  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);
+  const path=String(profile.data?.avatar_path||"");
+  if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}
+  setProfileLoading(false);
+ }
+ const profileAverage=profileReviews.length?profileReviews.reduce((sum,r)=>sum+r.rating,0)/profileReviews.length:0;
  const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
  const visibleTeachers=teachers.filter(t=>(area==="All areas"||t.teaching_area===area)&&(!search.trim()||[t.display_name,t.teacher_id,t.teaching_area,...(t.expertise||[]),t.bio||""].some(v=>(v||"").toLowerCase().includes(search.toLowerCase()))));
  const teacherAreas=Array.from(new Set(teachers.map(t=>t.teaching_area).filter(Boolean)));
