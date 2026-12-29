@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { CheckCircle2, ClipboardList, Send, BookOpen, MessageCircle, Clock3, Brain, Plus, X } from "lucide-react";
+import { CheckCircle2, ClipboardList, Send, BookOpen, MessageCircle, Clock3, Plus, X } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type Plan = { id:string; title:string; subjects:string[]; exam_date:string|null; study_days:string[]; minutes_per_day:number; daily_tasks:any[]; created_at:string };
