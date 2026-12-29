@@ -302,12 +302,13 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    let snapshot=await getOfflineSnapshot();
    if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setBankQuestions(snapshot.questions);setQuestionBankCount(snapshot.questions.length)}catch{}}
    const all:Question[]=[];
+   const remoteStandardUtme=standardUtme&&navigator.onLine&&supabase&&requiredCounts.some(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").length<r.count)?await fetchProviderFullUtme(chosenIds):null;
    for(const required of requiredCounts){
     const sid=required.id,needed=required.count;
     let pool=snapshot.questions.filter(q=>q.subject_id===sid&&q.exam_type===quizExamType&&(quizExamType!=="POST_UTME"||!postUtmeInstitution||String(q.institution_name||"").trim()===postUtmeInstitution)).sort(()=>Math.random()-.5).slice(0,needed);
     if(pool.length<needed&&navigator.onLine&&supabase&&(quizExamType==="UTME"||(quizExamType==="POST_UTME"&&!!postUtmeInstitution))){
-     const remote=standardUtme?await fetchProviderFullUtme(chosenIds):await fetchProviderPracticeQuestions(sid,needed,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined);
-     const remotePool=standardUtme?remote.questions.filter(q=>q.subject_id===sid):remote.questions;
+     const remote=standardUtme?remoteStandardUtme:await fetchProviderPracticeQuestions(sid,needed,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined);
+     const remotePool=standardUtme?(remoteStandardUtme?.questions.filter(q=>q.subject_id===sid)||[]):remote?.questions||[];
      const known=new Set(pool.map(q=>q.id));pool=[...pool,...remotePool.filter(q=>!known.has(q.id))].slice(0,needed);
     }
     if(pool.length<needed)throw new Error(subjectName(sid)+": only "+pool.length+" of "+needed+" questions are available. "+(standardUtme?"A standard UTME mock needs 60 Use of English questions and 40 questions in each of the other three subjects. ":"")+"No incomplete CBT was started.");
