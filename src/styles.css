@@ -1738,3 +1738,12 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-studyplan-session span{flex:1;color:#627187}
 .fp-studyplan-day>strong{grid-column:1 / -1;color:#1d5594;font-size:11px}
 @media(max-width:640px){.fp-studyplan-day{display:grid}.fp-studyplan-session{align-items:flex-start}.fp-studyplan-session small{white-space:nowrap}}
+
+/* Study-plan scheduling preference */
+.fp-studyplan-style{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 18px}
+.fp-studyplan-style button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:13px;border:1px solid #dce4ed;border-radius:10px;background:#fff;color:#34465c;text-align:left}
+.fp-studyplan-style button.active{border-color:#6b9ac8;background:#f0f6fc;box-shadow:inset 0 0 0 1px #6b9ac8}
+.fp-studyplan-style button b{font-size:12px}
+.fp-studyplan-style button small{font-size:11px;line-height:1.45;color:#718096}
+.fp-studyplan-session span b{color:#34465c}
+@media(max-width:640px){.fp-studyplan-style{grid-template-columns:1fr}}
