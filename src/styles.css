@@ -1576,3 +1576,36 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .sc-teacher-profile-review>span{display:flex;gap:2px;color:#e5a32d}
 .sc-profile-follow{position:sticky;bottom:0;width:100%;justify-content:center}
 @media(max-width:600px){.sc-teacher-profile-backdrop{padding:0;align-items:flex-end}.sc-teacher-profile-modal{width:100%;max-height:94vh;border-radius:20px 20px 0 0}.sc-teacher-result{align-items:flex-start}.sc-teacher-result .sc-community-actions{flex-shrink:0}.sc-teacher-result-main{gap:8px}.sc-teacher-avatar{width:40px;height:40px;flex-basis:40px}}
+
+/* Student teacher-discovery promotion */
+.fp-teacher-discovery-promo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin:22px 0;padding:20px;border:1px solid #d8e6f4;border-radius:17px;background:linear-gradient(110deg,#eef6ff,#fff)}
+.fp-teacher-promo-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:#dcecff;color:#245d95}
+.fp-teacher-discovery-promo>div:nth-child(2)>small{font-size:9px;letter-spacing:1.1px;font-weight:800;color:#4b7ca8}
+.fp-teacher-discovery-promo h2{margin:4px 0 5px;font:800 19px Manrope;color:#233b58}
+.fp-teacher-discovery-promo p{margin:0;color:#718198;font-size:12px;line-height:1.55}
+.fp-teacher-discovery-promo>button{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:10px;background:#174b7d;color:#fff;padding:12px 15px;font-size:11px;font-weight:800;white-space:nowrap}
+.fp-admin-analytics{margin:20px 0 16px;padding:18px;border:1px solid #e3eaf2;border-radius:14px;background:#fff}
+.fp-admin-live-label{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;border-radius:30px;background:#eef8f1;color:#31754c;font-size:9px;font-weight:800;white-space:nowrap}
+.fp-admin-live-label i{width:6px;height:6px;border-radius:50%;background:#3a9a62}
+.fp-admin-analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fp-admin-analytics-grid article{display:grid;gap:5px;padding:13px;border:1px solid #edf1f6;border-radius:10px;background:#fbfcfe}
+.fp-admin-analytics-grid article small{font-size:9px;color:#8290a2;font-weight:700}
+.fp-admin-analytics-grid article strong{font:800 23px Manrope;color:#244c76;font-variant-numeric:tabular-nums}
+.fp-admin-analytics-grid article span{font-size:9px;color:#8b98a8;line-height:1.45}
+.fp-admin-performance-list{margin-top:20px}
+.fp-admin-performance-list h3{font:750 12px Manrope;color:#34465f;margin:0 0 8px}
+.fp-admin-performance-row{display:grid;grid-template-columns:100px minmax(50px,1fr) 48px 76px;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eff2f6}
+.fp-admin-performance-row>span{font-size:10px;font-weight:800;color:#64768d}
+.fp-admin-performance-row>div{height:7px;border-radius:20px;background:#edf1f6;overflow:hidden}
+.fp-admin-performance-row>div i{display:block;height:100%;border-radius:20px;background:#4e88c1}
+.fp-admin-performance-row>b{font-size:10px;color:#315d88;text-align:right}
+.fp-admin-performance-row>small{font-size:9px;color:#8b98a8;text-align:right}
+@media(max-width:650px){
+ .fp-teacher-discovery-promo{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:15px}
+ .fp-teacher-discovery-promo>button{grid-column:1/-1;justify-content:center;width:100%}
+ .fp-admin-analytics{padding:13px}
+ .fp-admin-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fp-admin-panel-head{align-items:flex-start;flex-direction:column}
+ .fp-admin-performance-row{grid-template-columns:75px minmax(35px,1fr) 42px}
+ .fp-admin-performance-row>small{display:none}
+}
