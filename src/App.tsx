@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, Pencil, PlayCircle, Award, Copy } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { cancelScholarStepNotifications, requestAndScheduleScholarStepNotifications } from "./lib/notifications";
@@ -48,9 +48,9 @@ function OfflineCalculator(){
  const [display,setDisplay]=useState("0"),[stored,setStored]=useState<string|null>(null),[operator,setOperator]=useState<string|null>(null),[fresh,setFresh]=useState(false);
  const [open,setOpen]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null);
  const drag=useRef<{pointerId:number;offsetX:number;offsetY:number}|null>(null);
- const moveCalculator=(event:React.PointerEvent<HTMLDivElement>)=>{if(!drag.current||drag.current.pointerId!==event.pointerId)return;const width=300,height=430;setPosition({x:Math.max(8,Math.min(window.innerWidth-width-8,event.clientX-drag.current.offsetX)),y:Math.max(8,Math.min(window.innerHeight-height-8,event.clientY-drag.current.offsetY))});};
- const stopCalculatorDrag=(event:React.PointerEvent<HTMLDivElement>)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null;};
- const beginCalculatorDrag=(event:React.PointerEvent<HTMLDivElement>)=>{if((event.target as HTMLElement).closest("button"))return;const rect=event.currentTarget.parentElement?.getBoundingClientRect();if(!rect)return;drag.current={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};event.currentTarget.setPointerCapture(event.pointerId);};
+ const moveCalculator=(event:ReactPointerEvent<HTMLDivElement>)=>{if(!drag.current||drag.current.pointerId!==event.pointerId)return;const width=300,height=430;setPosition({x:Math.max(8,Math.min(window.innerWidth-width-8,event.clientX-drag.current.offsetX)),y:Math.max(8,Math.min(window.innerHeight-height-8,event.clientY-drag.current.offsetY))});};
+ const stopCalculatorDrag=(event:ReactPointerEvent<HTMLDivElement>)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null;};
+ const beginCalculatorDrag=(event:ReactPointerEvent<HTMLDivElement>)=>{if((event.target as HTMLElement).closest("button"))return;const rect=event.currentTarget.parentElement?.getBoundingClientRect();if(!rect)return;drag.current={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};event.currentTarget.setPointerCapture(event.pointerId);};
  const append=(key:string)=>{if(key==="AC"){setDisplay("0");setStored(null);setOperator(null);setFresh(false);return}
   if(key==="⌫"){setDisplay(v=>v.length<=1||v==="Error"?"0":v.slice(0,-1));return}
   if(key==="."){setDisplay(v=>fresh?"0.":v.includes(".")?"":v+".");setFresh(false);return}
