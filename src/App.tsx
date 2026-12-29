@@ -56,7 +56,7 @@ function getUtmeScoreOutOf400(questions:Question[],answers:Record<string,number>
  if(bySubject.size!==4)return null;
  const rows=[...bySubject.values()];
  if(rows.some(row=>row.total===0))return null;
- return Math.round(rows.reduce((sum,row)=>sum+(row.correct/row.total)*100,0)*100)/100;
+ return Math.round(rows.reduce((sum,row)=>sum+(row.correct/row.total)*100,0));
 }
 
 
@@ -205,6 +205,9 @@ export default function App(){
  const visibleTopics=useMemo(()=>topics.filter(t=>(!subjectId||t.subject_id===subjectId)&&(t.title+" "+t.description+" "+subjectName(t.subject_id)).toLowerCase().includes(search.toLowerCase())),[topics,subjectId,search,subjects]);
  const nav=[["dashboard","Home",Home],["exam","CBT",ClipboardList],["notifications","Alerts",BellRing],["personal","Profile",UserRound]] as const;
  function go(p:Page){if(p!==page){window.history.pushState({scholarstepPage:p},"",window.location.pathname+window.location.search)}if(page==="quiz"&&p!=="quiz"&&result){setResult(null);setReviewMode(false);setQuestions([]);setAnswers({});setReviews({});setFlagged({});setIndex(0);setStarted(false);setIsFullExam(false);void clearActiveExam()}setPage(p);setMobile(false);setError("");setNotice("");setActiveNote(null);window.scrollTo(0,0);if(p==="community"){void loadSupportRequests();void loadCommunity()}}}
+ useEffect(()=>{
+  if(page!=="quiz"&&result){setResult(null);setReviewMode(false);setQuestions([]);setAnswers({});setReviews({});setFlagged({});setIndex(0);setStarted(false);setIsFullExam(false);void clearActiveExam()}
+ },[page,result]);
  useEffect(()=>{
   // Keep Android WebView/browser back navigation inside ScholarStep instead of closing the app.
   if(!window.history.state?.scholarstepPage)window.history.replaceState({scholarstepPage:page},"",window.location.pathname+window.location.search);
