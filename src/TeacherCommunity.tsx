@@ -42,12 +42,12 @@ export default function TeacherCommunity({userId,role}:Props) {
    const ids=rows.map(row=>row.user_id);
    const avatarById:Record<string,string>={};
    if(ids.length){
-    const {data:profiles}=await supabase.from("profiles").select("id,avatar_path").in("id",ids);
+    const {data:profiles}=await supabase.rpc("get_approved_teacher_avatar_paths",{p_teacher_ids:ids});
     await Promise.all((profiles||[]).map(async(p:any)=>{
      const path=String(p.avatar_path||"");
      if(!path)return;
      const {data:signed}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);
-     if(signed?.signedUrl)avatarById[p.id]=signed.signedUrl;
+     if(signed?.signedUrl)avatarById[p.user_id]=signed.signedUrl;
     }));
    }
    setTeachers(rows.map(row=>({...row,avatar_url:avatarById[row.user_id]||""})));
