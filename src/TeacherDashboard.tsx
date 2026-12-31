@@ -103,8 +103,8 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
       </div>
     </header>
     <main className="teacher-portal-content">
-      <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
       <TeacherMaintenance/>
+      <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
     </main>
   </div>;
 }
