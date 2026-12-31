@@ -752,3 +752,16 @@
  .sc-teacher-workspace>.sc-section-heading h2{font-size:19px}
  .sc-teacher-workspace>.sc-section-heading p{font-size:12px}
 }
+
+/* ScholarStep cumulative challenge leaderboard */
+.fp-points-leaderboard { margin: 18px 0 24px; }
+.fp-points-leaderboard .fp-admin-panel-head h2 { display:flex; align-items:center; gap:8px; margin:6px 0; }
+.fp-points-leaderboard .fp-admin-panel-head p, .fp-points-leaderboard .fp-muted { color:var(--fp-muted, #64748b); font-size:.9rem; line-height:1.5; }
+.fp-points-table-wrap { width:100%; overflow-x:auto; }
+.fp-points-table { width:100%; border-collapse:collapse; text-align:left; min-width:360px; }
+.fp-points-table th,.fp-points-table td { padding:12px 10px; border-bottom:1px solid var(--fp-border, #e2e8f0); font-size:.9rem; }
+.fp-points-table th { color:var(--fp-muted, #64748b); font-size:.78rem; text-transform:uppercase; letter-spacing:.03em; }
+.fp-points-table td:first-child { width:56px; }
+.fp-points-table td strong { font-weight:700; }
+.fp-points-subline { display:block; margin-top:3px; color:var(--fp-muted, #64748b); font-size:.75rem; font-weight:400; }
+.fp-rank-medal { display:inline-flex; align-items:center; justify-content:center; color:var(--fp-primary, #2563eb); }
