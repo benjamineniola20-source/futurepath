@@ -356,7 +356,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    if(chosen.length<targetCount){setError(`${providerIssue?providerIssue+" — ":""}Only ${chosen.length} of ${targetCount} requested questions are available for ${subjectName(sid)}. Please choose a smaller question count or try again later.`);return}
    const now=Date.now();setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode(mode);setExamStartedAt(now);
    const durationSeconds=mode==="mock"?(requestedExamType==="WAEC"?45:requestedExamType==="NECO"?35:40)*60:Math.max(1,Math.min(180,requestedMinutes))*60;setSecondsLeft(durationSeconds);setExamDeadline(now+durationSeconds*1000);setIsFullExam(false);setStarted(true);setPage("quiz");
-   await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode,subjectId:sid,startedAt:now,deadline:now+(mode==="mock"?40*60:Math.max(1,Math.min(180,requestedMinutes))*60)*1000});
+   await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode,subjectId:sid,startedAt:now,deadline:now+durationSeconds*1000});
   }catch(e){setError(e instanceof Error?e.message:"Could not open offline questions.")}
   finally{setBusy(false)}
  }
