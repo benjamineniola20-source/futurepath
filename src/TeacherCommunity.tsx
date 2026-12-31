@@ -20,6 +20,10 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
  const [title,setTitle]=useState("");
  const [message,setMessage]=useState("");
  const [liveUrl,setLiveUrl]=useState("");
+ const [expiryChoice,setExpiryChoice]=useState("30");
+ const [customExpiryDate,setCustomExpiryDate]=useState("");
+ const [editingExpiryId,setEditingExpiryId]=useState("");
+ const [editingExpiryDate,setEditingExpiryDate]=useState("");
  const [category,setCategory]=useState("Class update");
  const [area,setArea]=useState("All areas");
  const [search,setSearch]=useState("");
@@ -112,11 +116,23 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   e.preventDefault();if(!supabase||title.trim().length<3||message.trim().length<3)return;
   setBusy(true);setError("");setNotice("");
   let safeLiveUrl:string|null=null;if(liveUrl.trim()){try{const parsed=new URL(liveUrl.trim());if(parsed.protocol!=="https:"&&parsed.protocol!=="http:")throw new Error("invalid");safeLiveUrl=parsed.toString();}catch{setError("Enter a valid live-class URL beginning with https://.");setBusy(false);return;}}
-  const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,live_url:safeLiveUrl,expires_at:new Date(Date.now()+30*86400000).toISOString()});
-  if(e2)setError(e2.message);else{setTitle("");setMessage("");setLiveUrl("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
+  const now=Date.now();const expiry=expiryChoice==="custom"?new Date(customExpiryDate+"T23:59:59").getTime():now+Number(expiryChoice)*86400000;
+  if(!Number.isFinite(expiry)||expiry<=now||expiry>now+90*86400000){setError("Choose an expiry within the next 90 days.");setBusy(false);return;}
+  const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,live_url:safeLiveUrl,expires_at:new Date(expiry).toISOString()});
+  if(e2)setError(e2.message);else{setTitle("");setMessage("");setLiveUrl("");setExpiryChoice("30");setCustomExpiryDate("");setNotice("Announcement sent with its selected expiry date.");await load();}
   setBusy(false);
  }
  const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
+ async function updateAnnouncementExpiry(id:string){
+  if(!supabase||!editingExpiryDate)return;const expiry=new Date(editingExpiryDate+"T23:59:59");
+  if(Number.isNaN(expiry.getTime())||expiry.getTime()<=Date.now()||expiry.getTime()>Date.now()+90*86400000){setError("Choose an expiry date within the next 90 days.");return;}
+  setBusy(true);setError("");const {error:e}=await supabase.from("teacher_announcements").update({expires_at:expiry.toISOString()}).eq("id",id).eq("teacher_id",userId);
+  if(e)setError(e.message);else{setNotice("Announcement expiry updated.");setEditingExpiryId("");setEditingExpiryDate("");await load();}setBusy(false);
+ }
+ async function deleteAnnouncement(id:string){
+  if(!supabase||busy)return;setBusy(true);setError("");const {error:e}=await supabase.from("teacher_announcements").delete().eq("id",id).eq("teacher_id",userId);
+  if(e)setError(e.message);else{setNotice("Announcement deleted.");await load();}setBusy(false);
+ }
  async function openTeacherProfile(t:Teacher){
   setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAvatar("");
   if(!supabase){setProfileLoading(false);return;}
@@ -143,8 +159,10 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
    <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="e.g. Today's class rescheduled"/></label>
    <label>Message<textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={3000} rows={3} required placeholder="Explain what students need to know…"/></label>
    <label>Live class or video link (optional)<input type="url" value={liveUrl} onChange={e=>setLiveUrl(e.target.value)} placeholder="Paste YouTube, Telegram, Zoom, Meet or another HTTPS link"/><small>Students will see the link in this announcement. Supported video players can open inside ScholarStep; services that block embedding will offer a link to join/watch.</small></label>
-   <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
-   <small>Sent to students following you and students enrolled in your courses. It expires from the active feed after 30 days; academic records are retained.</small>
+   <label>Announcement expiry<select value={expiryChoice} onChange={e=>setExpiryChoice(e.target.value)}><option value="1">1 day</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option><option value="30">30 days (recommended)</option><option value="60">60 days</option><option value="90">90 days</option><option value="custom">Choose a date</option></select><small>Announcements expire automatically. You can choose a custom date up to 90 days ahead. There is no permanent/no-expiry option.</small></label>
+   {expiryChoice==="custom"&&<label>Expiry date<input type="date" value={customExpiryDate} min={new Date().toLocaleDateString("en-CA")} max={new Date(Date.now()+90*86400000).toLocaleDateString("en-CA")} onChange={e=>setCustomExpiryDate(e.target.value)} required/><small>The announcement remains visible through the selected date.</small></label>}
+   <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3||(expiryChoice==="custom"&&!customExpiryDate)}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
+   <small>Sent to students following you and students enrolled in your courses. It automatically expires on the date you selected.</small>
   </form>:announcementsOnly?null:<div className="sc-teacher-directory">
    <label className="sc-teacher-search">Search teachers<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Teacher name, ID or subject…"/></label>
    <label className="sc-teacher-area-filter">Teaching area<select value={area} onChange={e=>setArea(e.target.value)}><option>All areas</option>{teacherAreas.map(v=><option key={v}>{v}</option>)}</select></label>
@@ -152,7 +170,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
    {!visibleTeachers.length&&<p className="sc-community-empty">{teachers.length?"No teachers match that search. Try another name or subject.":"Approved teacher profiles will appear here."}</p>}
   </div>}
   <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
-   {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p>{a.live_url&&<div className="sc-announcement-live"><div className="sc-announcement-live-label"><Megaphone size={15}/> {a.category==="Live class / livestream"?"Live class link":"Video / class link"}</div>{getAnnouncementEmbed(a.live_url)&&<iframe src={getAnnouncementEmbed(a.live_url)!} title={a.title+" live class"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"/>}<a href={a.live_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/> Open live class / video</a></div>}<small>Expires {new Date(a.expires_at).toLocaleDateString()}</small></article>)}
+   {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p>{a.live_url&&<div className="sc-announcement-live"><div className="sc-announcement-live-label"><Megaphone size={15}/> {a.category==="Live class / livestream"?"Live class link":"Video / class link"}</div>{getAnnouncementEmbed(a.live_url)&&<iframe src={getAnnouncementEmbed(a.live_url)!} title={a.title+" live class"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"/>}<a href={a.live_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/> Open live class / video</a></div>}<small>Expires {new Date(a.expires_at).toLocaleDateString()}</small>{isTeacher&&<div className="sc-announcement-manage"><button type="button" className="sc-secondary" onClick={()=>{setEditingExpiryId(a.id);setEditingExpiryDate(new Date(a.expires_at).toLocaleDateString("en-CA"));}}>Change expiry</button><button type="button" className="sc-secondary" disabled={busy} onClick={()=>void deleteAnnouncement(a.id)}>Delete announcement</button>{editingExpiryId===a.id&&<div><input type="date" value={editingExpiryDate} min={new Date().toLocaleDateString("en-CA")} max={new Date(Date.now()+90*86400000).toLocaleDateString("en-CA")} onChange={e=>setEditingExpiryDate(e.target.value)}/><button type="button" className="sc-primary" disabled={busy||!editingExpiryDate} onClick={()=>void updateAnnouncementExpiry(a.id)}>Save expiry</button><button type="button" className="sc-secondary" onClick={()=>setEditingExpiryId("")}>Cancel</button></div>}</div>}</article>)}
    {!visibleAnnouncements.length&&<p className="sc-community-empty">{isTeacher?"You have not sent any announcements yet.":"Follow a teacher or enrol in their course to receive updates here."}</p>}
   </div>
   {selectedTeacher&&<div className="sc-teacher-profile-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setSelectedTeacher(null);}}>
