@@ -81,6 +81,7 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
       results_at: localDateTime(new Date(Date.now()+86400000+3600000)), duration_minutes: "30"
     });
     setQuestions([blankQuestion()]);
+    setError(""); setNotice("");
     if (item && supabase) {
       const { data, error: questionError } = await supabase.from("classroom_assessment_questions").select("prompt,options,correct_option,explanation,points,sort_order").eq("assessment_id",item.id).order("sort_order");
       if (questionError) setError(questionError.message);
@@ -90,7 +91,6 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
       })));
     }
     setShowForm(true);
-    setError(""); setNotice("");
   };
 
   async function saveAssessment(event: FormEvent) {
