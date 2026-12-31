@@ -1792,3 +1792,26 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .sc-filter-disclosure[open]>summary>span:last-child{transform:rotate(45deg)}
 .sc-filter-disclosure .sc-audience-filters{border:0;border-radius:0;padding:13px;margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:620px){.sc-filter-disclosure .sc-audience-filters{grid-template-columns:1fr}}
+
+
+/* Student profile: compact registered-course breakdown. */
+.fp-profile-courses{margin:20px 0 14px;padding:17px;border:1px solid #e5ebf2;border-radius:18px;background:#fff}
+.fp-profile-courses-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.fp-profile-courses-heading h2,.fp-profile-activity h2{margin:0;color:#253b57;font:800 16px Manrope,sans-serif}
+.fp-profile-courses-heading p,.fp-profile-activity p{margin:4px 0 0;color:#8794a5;font-size:11px;line-height:1.5}
+.fp-profile-courses-heading>button,.fp-profile-courses-more,.fp-profile-activity>button{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:#2563eb;font-size:11px;font-weight:800;white-space:nowrap}
+.fp-profile-course-list{display:grid}
+.fp-profile-course-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid #edf1f5;background:transparent;text-align:left}
+.fp-profile-course-icon{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border-radius:12px;background:#eff6ff;color:#2563eb}
+.fp-profile-course-copy{display:grid;gap:4px;flex:1;min-width:0}
+.fp-profile-course-copy b{overflow:hidden;color:#263b56;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.fp-profile-course-copy small{overflow:hidden;color:#8794a5;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.fp-profile-course-row>svg{flex-shrink:0;color:#91a0b1}
+.fp-profile-courses-more{margin-top:9px;padding:8px 0}
+.fp-profile-activity{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:15px 17px;border:1px solid #e5ebf2;border-radius:16px;background:#fff}
+.fp-profile-quick-stats>div{min-width:0}
+@media(max-width:520px){.fp-profile-courses{padding:14px}.fp-profile-courses-heading h2,.fp-profile-activity h2{font-size:14px}.fp-profile-activity{align-items:flex-start;flex-direction:column}.fp-profile-activity>button{padding:3px 0}}
+.fp-dark .fp-profile-courses,.fp-dark .fp-profile-activity{background:#17263a;border-color:#304158}
+.fp-dark .fp-profile-courses-heading h2,.fp-dark .fp-profile-activity h2,.fp-dark .fp-profile-course-copy b{color:#e4edf7}
+.fp-dark .fp-profile-course-row{border-color:#304158}
+.fp-dark .fp-profile-course-icon{background:#20364d;color:#9bc7ff}
