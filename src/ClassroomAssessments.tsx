@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookOpenCheck, CalendarClock, CheckCircle2, ClipboardList, Clock3, Plus, RefreshCw, Trophy } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
@@ -31,6 +31,9 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
   const [myResults, setMyResults] = useState<Record<string,Submission>>({});
   const [teacherResults, setTeacherResults] = useState<Record<string,Submission[]>>({});
   const [resultView, setResultView] = useState<Assessment | null>(null);
+  const [activeExpiresAt,setActiveExpiresAt]=useState<string|null>(null);
+  const [secondsLeft,setSecondsLeft]=useState(0);
+  const autoSubmitRef=useRef(false);
 
   const load = useCallback(async () => {
     if (!supabase || !userId) return;
@@ -125,30 +128,48 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
 
   async function start(item: Assessment) {
     if (!supabase) return;
-    setBusy(true); setError(""); setResult(null); setAnswers({});
+    setBusy(true); setError(""); setResult(null); setAnswers({}); autoSubmitRef.current=false;
+    const { data: session, error: sessionError } = await supabase.rpc("start_classroom_assessment", { p_assessment_id: item.id });
+    if (sessionError) { setError(sessionError.message); setBusy(false); return; }
+    const sessionRow=Array.isArray(session)?session[0]:session;
+    setActiveExpiresAt(sessionRow?.expires_at||null);
     const { data, error: e } = await supabase.rpc("get_classroom_assessment_questions", { p_assessment_id: item.id });
     if (e) { setError(e.message); setBusy(false); return; }
     if (!data?.length) { setError("This assessment has no available questions, or it is not currently open."); setBusy(false); return; }
     setActive(item); setActiveQuestions(data as SafeQuestion[]); setBusy(false);
   }
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!supabase || !active) return;
-    if (!confirm("Submit this assessment now? You can only submit once.")) return;
+  async function submitNow() {
+    if (!supabase || !active || busy) return;
     setBusy(true); setError("");
     const { data, error: e } = await supabase.rpc("submit_classroom_assessment", { p_assessment_id: active.id, p_answers: answers });
     if (e) setError(e.message);
-    else { const r = Array.isArray(data) ? data[0] : data; setResult(r); setActiveQuestions([]); await load(); }
+    else { const r = Array.isArray(data) ? data[0] : data; setResult(r); setActiveQuestions([]); setActiveExpiresAt(null); await load(); }
     setBusy(false);
   }
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!confirm("Submit this assessment now? You can only submit once.")) return;
+    await submitNow();
+  }
+  useEffect(() => {
+    if (!activeExpiresAt || !activeQuestions.length) return;
+    const tick = () => {
+      const remaining = Math.max(0,Math.ceil((new Date(activeExpiresAt).getTime()-Date.now())/1000));
+      setSecondsLeft(remaining);
+      if (remaining===0 && !autoSubmitRef.current) { autoSubmitRef.current=true; void submitNow(); }
+    };
+    tick();
+    const timer=window.setInterval(tick,1000);
+    return ()=>window.clearInterval(timer);
+  },[activeExpiresAt,activeQuestions.length]);
 
   const now = Date.now();
   const visible = useMemo(() => items, [items]);
 
-  if (active && activeQuestions.length) return <section className="sc-classroom-assessments"><button className="sc-secondary" type="button" onClick={()=>{setActive(null);setActiveQuestions([])}}>← Back to assessments</button><header><small>CLASSROOM ASSESSMENT</small><h2>{active.title}</h2><p>{active.subject} · {active.class_group || "All students"}</p><p>{active.instructions}</p><span><Clock3 size={15}/> {active.duration_minutes} minutes allowed</span></header><form onSubmit={submit}><div className="sc-classroom-question-list">{activeQuestions.map((q,index)=><article className="sc-classroom-question" key={q.question_id}><h3>{index+1}. {q.prompt}</h3><small>{q.points} point(s)</small>{q.options.map((option,optionIndex)=><label key={optionIndex} className={answers[q.question_id]===optionIndex?"selected":""}><input type="radio" name={q.question_id} checked={answers[q.question_id]===optionIndex} onChange={()=>setAnswers(v=>({...v,[q.question_id]:optionIndex}))}/><span>{String.fromCharCode(65+optionIndex)}. {option}</span></label>)}</article>)}</div><button className="sc-primary" disabled={busy||!isOnline}>{busy?"Submitting…":"Submit assessment"}</button></form></section>;
+  if (active && activeQuestions.length) return <section className="sc-classroom-assessments"><button className="sc-secondary" type="button" onClick={()=>{setActive(null);setActiveQuestions([])}}>← Back to assessments</button><header><small>CLASSROOM ASSESSMENT</small><h2>{active.title}</h2><p>{active.subject} · {active.class_group || "All students"}</p><p>{active.instructions}</p><span><Clock3 size={15}/> {Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,"0")} remaining</span></header><form onSubmit={submit}><div className="sc-classroom-question-list">{activeQuestions.map((q,index)=><article className="sc-classroom-question" key={q.question_id}><h3>{index+1}. {q.prompt}</h3><small>{q.points} point(s)</small>{q.options.map((option,optionIndex)=><label key={optionIndex} className={answers[q.question_id]===optionIndex?"selected":""}><input type="radio" name={q.question_id} checked={answers[q.question_id]===optionIndex} onChange={()=>setAnswers(v=>({...v,[q.question_id]:optionIndex}))}/><span>{String.fromCharCode(65+optionIndex)}. {option}</span></label>)}</article>)}</div><button className="sc-primary" disabled={busy||!isOnline}>{busy?"Submitting…":"Submit assessment"}</button></form></section>;
 
-  if (result) return <section className="sc-classroom-assessments"><article className="sc-classroom-result"><CheckCircle2 size={30}/><small>SUBMISSION RECEIVED</small><h2>{result.score} / {result.max_score}</h2><p>Your assessment has been submitted. Your result will be available at the teacher's scheduled release time.</p><button className="sc-primary" type="button" onClick={()=>{setResult(null);setActive(null);void load()}}>Back to assessments</button></article></section>;
+  if (result) return <section className="sc-classroom-assessments"><article className="sc-classroom-result"><CheckCircle2 size={30}/><small>SUBMISSION RECEIVED</small><h2>{result.score} / {result.max_score}</h2><p>Your assessment has been submitted successfully. Your score and answer review will become available at the teacher's scheduled result-release time.</p><button className="sc-primary" type="button" onClick={()=>{setResult(null);setActive(null);void load()}}>Back to assessments</button></article></section>;
 
   if (resultView) {
     const own = myResults[resultView.id];
