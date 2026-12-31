@@ -5,7 +5,6 @@ import CourseExtras from "./CourseExtras";
 import CourseFeedback from "./CourseFeedback";
 import TeacherCommunity from "./TeacherCommunity";
 import TeacherContactCard from "./TeacherContactCard";
-import WhatsAppChannelLink from "./WhatsAppChannelLink";
 
 type Course = {
   id: string; teacher_id: string; title: string; slug: string; short_description: string;
@@ -35,7 +34,7 @@ type TeacherProfile = {
 };
 type TutorRatingRow = { teacher_id:string; rating:number };
 
-type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean; initialTab?: "explore" | "my-learning" | "teachers" | "teach" | "review" };
+type Props = { profile: { full_name: string; role: string } | null; isOnline: boolean; initialTab?: "explore" | "artifacts" | "my-learning" | "teachers" | "teach" | "review" };
 
 export default function LearningCentre({ profile, isOnline, initialTab = "explore" }: Props) {
   const [userId, setUserId] = useState("");
@@ -56,7 +55,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [selectedCourse, setSelectedCourse] = useState<Course | null>(null);
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
-  const [tab, setTab] = useState<"explore" | "my-learning" | "teachers" | "teach" | "review">(initialTab);
+  const [tab, setTab] = useState<"explore" | "artifacts" | "my-learning" | "teachers" | "teach" | "review">(initialTab);
   const [teacherNav, setTeacherNav] = useState("home");
   const [teacherProfileSection,setTeacherProfileSection]=useState<"overview"|"professional"|"sharing">("overview");
   const [googleAvatar,setGoogleAvatar]=useState("");
@@ -904,7 +903,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   return <section className="sc-learning">
     {/* WhatsApp community link remains available elsewhere in the app. */}
-    {profile?.role !== "teacher" && {/* Catalogue sections start immediately without a promotional banner. */}
+    {/* Catalogue sections start immediately without a promotional banner. */}
     <div className="sc-tabs">
       {profile?.role === "teacher" ? <button className={tab === "teach" ? "active" : ""} onClick={() => setTab("teach")}><GraduationCap size={16}/> My teaching</button> : <><button className={tab === "explore" ? "active" : ""} onClick={() => setTab("explore")}><BookOpen size={16}/> Courses</button>
       <button className={tab === "artifacts" ? "active" : ""} onClick={() => setTab("artifacts")}><FileText size={16}/> Artifacts</button><button className={tab === "teachers" ? "active" : ""} onClick={() => setTab("teachers")}><Users size={16}/> Teachers</button><button className={tab === "my-learning" ? "active" : ""} onClick={() => setTab("my-learning")}><CheckCircle2 size={16}/> My learning</button></> }
