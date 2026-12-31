@@ -806,3 +806,6 @@
  .sc-classroom-assessments-heading{flex-direction:column}
  .sc-classroom-assessments-heading>.sc-primary{width:100%}
 }
+
+/* Five compact teacher navigation destinations after adding class tests. */
+.sc-teacher-workspace .sc-teacher-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
