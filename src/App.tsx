@@ -827,7 +827,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   }catch(err){setError(err instanceof Error?err.message:"Could not save the study note.")}finally{setBusy(false)}
  }
  const publishedBankQuestions=bankQuestions;
- const subjectBankCount=(sid:string,examType?:"UTME"|"POST_UTME"|"PRACTICE")=>publishedBankQuestions.filter(q=>q.subject_id===sid&&(!examType||q.exam_type===examType)).length;
+ const subjectBankCount=(sid:string,examType?:"UTME"|"POST_UTME"|"WAEC"|"NECO"|"PRACTICE")=>publishedBankQuestions.filter(q=>q.subject_id===sid&&(!examType||q.exam_type===examType)).length;
  const availableBankTypes={UTME:publishedBankQuestions.filter(q=>q.exam_type==="UTME").length,POST_UTME:publishedBankQuestions.filter(q=>q.exam_type==="POST_UTME").length,PRACTICE:publishedBankQuestions.filter(q=>q.exam_type==="PRACTICE").length};
  const unreadNotificationCount=announcements.filter(a=>!readNotificationIds.includes("announcement:"+a.id)).length+specialChallenges.filter(c=>c.published&&!readNotificationIds.includes("challenge:"+c.id)).length;
  const current=questions[index];
