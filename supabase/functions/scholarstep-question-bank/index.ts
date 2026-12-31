@@ -108,7 +108,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: requestedExamType === "WAEC" ? "WAEC requests support up to 50 questions." : "This examination supports up to 15 questions per subject request." }, 400);
     }
     if (year !== null && (requestedExamType === "POST_UTME" || count > 15 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
-      return json({ error: "Year-specific provider requests currently support up to 10 questions." }, 400);
+      return json({ error: "Year-specific provider requests currently support up to 15 questions." }, 400);
     }
 
     const { data: subject, error: subjectError } = ["full-mock", "full-utme"].includes(mode)
