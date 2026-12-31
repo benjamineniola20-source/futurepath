@@ -12,14 +12,14 @@ begin
  end if;
  return query
  select tp.user_id,
-        pg_catalog.coalesce(p.full_name,tp.display_name,'Teacher')::text,
+        coalesce(p.full_name,tp.display_name,'Teacher')::text,
         usage.file_count,
         usage.storage_bytes
  from public.teacher_profiles tp
  left join public.profiles p on p.id=tp.user_id
  cross join lateral (
    select pg_catalog.count(*)::bigint as file_count,
-          pg_catalog.coalesce(pg_catalog.sum(
+          coalesce(pg_catalog.sum(
             case when o.metadata->>'size' ~ '^[0-9]+$'
                  then (o.metadata->>'size')::bigint else 0 end
           ),0)::bigint as storage_bytes
