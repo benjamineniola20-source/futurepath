@@ -117,7 +117,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   setBusy(true);setError("");setNotice("");
   let safeLiveUrl:string|null=null;if(liveUrl.trim()){try{const parsed=new URL(liveUrl.trim());if(parsed.protocol!=="https:"&&parsed.protocol!=="http:")throw new Error("invalid");safeLiveUrl=parsed.toString();}catch{setError("Enter a valid live-class URL beginning with https://.");setBusy(false);return;}}
   const now=Date.now();const expiry=expiryChoice==="custom"?new Date(customExpiryDate+"T23:59:59").getTime():now+Number(expiryChoice)*86400000;
-  if(!Number.isFinite(expiry)||expiry<=now||expiry>now+90*86400000){setError("Choose an expiry within the next 90 days.");setBusy(false);return;}
+  if(!Number.isFinite(expiry)||expiry<=now||expiry>now+91*86400000){setError("Choose an expiry within the next 90 days.");setBusy(false);return;}
   const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,live_url:safeLiveUrl,expires_at:new Date(expiry).toISOString()});
   if(e2)setError(e2.message);else{setTitle("");setMessage("");setLiveUrl("");setExpiryChoice("30");setCustomExpiryDate("");setNotice("Announcement sent with its selected expiry date.");await load();}
   setBusy(false);
@@ -125,7 +125,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
  const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
  async function updateAnnouncementExpiry(id:string){
   if(!supabase||!editingExpiryDate)return;const expiry=new Date(editingExpiryDate+"T23:59:59");
-  if(Number.isNaN(expiry.getTime())||expiry.getTime()<=Date.now()||expiry.getTime()>Date.now()+90*86400000){setError("Choose an expiry date within the next 90 days.");return;}
+  if(Number.isNaN(expiry.getTime())||expiry.getTime()<=Date.now()||expiry.getTime()>Date.now()+91*86400000){setError("Choose an expiry date within the next 90 days.");return;}
   setBusy(true);setError("");const {error:e}=await supabase.from("teacher_announcements").update({expires_at:expiry.toISOString()}).eq("id",id).eq("teacher_id",userId);
   if(e)setError(e.message);else{setNotice("Announcement expiry updated.");setEditingExpiryId("");setEditingExpiryDate("");await load();}setBusy(false);
  }
