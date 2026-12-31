@@ -14,6 +14,8 @@ type PointsSummary = {
   general_points: number;
   competition_points: number;
   weekly_competition_points: number;
+  weekly_challenge_title?: string | null;
+  weekly_challenge_ends_at?: string | null;
   lifetime_points: number;
   activity: PointsActivity[];
 };
@@ -23,6 +25,8 @@ const emptySummary: PointsSummary = {
   general_points: 0,
   competition_points: 0,
   weekly_competition_points: 0,
+  weekly_challenge_title: null,
+  weekly_challenge_ends_at: null,
   lifetime_points: 0,
   activity: []
 };
@@ -49,6 +53,8 @@ export default function StudentPointsSummary({ userId }: { userId: string }) {
         general_points: Number(data.general_points || 0),
         competition_points: Number(data.competition_points || 0),
         weekly_competition_points: Number(data.weekly_competition_points || 0),
+        weekly_challenge_title: data.weekly_challenge_title || null,
+        weekly_challenge_ends_at: data.weekly_challenge_ends_at || null,
         lifetime_points: Number(data.lifetime_points || 0),
         activity: Array.isArray(data.activity) ? data.activity : []
       });
@@ -95,7 +101,7 @@ export default function StudentPointsSummary({ userId }: { userId: string }) {
           <small>Competition points</small>
           <strong>{summary.competition_points.toLocaleString()}</strong>
           <p>Weekly Challenges and Grand Finals</p>
-          <em>{summary.weekly_competition_points.toLocaleString()} earned this week</em>
+          <em>{summary.weekly_challenge_title ? `${summary.weekly_competition_points.toLocaleString()} points · ${summary.weekly_challenge_title}` : "No Weekly Challenge has started yet"}</em>
         </article>
       </div>
 
