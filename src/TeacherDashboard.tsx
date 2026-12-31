@@ -95,7 +95,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
           <span>{avatarUrl?<img src={avatarUrl} alt="Teacher profile"/>:teacherDisplayName.slice(0,1).toUpperCase()}</span>
           <Camera size={13}/><input type="file" accept="image/jpeg,image/png,image/webp" disabled={avatarBusy} onChange={uploadTeacherPhoto}/>
         </label>
-        <span>{teacherDisplayName}<small className="teacher-public-id">ScholarStep Teacher ID: <b>{teacherId||"Preparing ID…"}</b></small>{photoMessage&&<small className="teacher-photo-message">{photoMessage}</small>}</span>
+        <span>{teacherDisplayName}<small className="teacher-public-id">ScholarStep Teacher ID: <b>{teacherId||"Preparing ID…"}</b>{teacherId&&<button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(teacherId);setPhotoMessage("Teacher ID copied.");}catch{setPhotoMessage("Select and copy your Teacher ID.");}}}>Copy ID</button>}</small>{photoMessage&&<small className="teacher-photo-message">{photoMessage}</small>}</span>
         
         <button onClick={onSignOut}><LogOut size={15}/> Sign out</button>
       </div>
