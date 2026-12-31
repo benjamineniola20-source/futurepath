@@ -20,7 +20,7 @@ export default function ChallengeLeaderboards(){
  const load=useCallback(async()=>{
   if(!supabase)return;setBusy(true);setError("");
   try{
-   const {data:challengeData,error:challengeError}=await supabase.from("special_challenges").select("id,title,description,starts_at,ends_at,challenge_type").eq("published",true).eq("challenge_type","weekly").order("starts_at",{ascending:false}).limit(40);
+   const {data:challengeData,error:challengeError}=await supabase.from("special_challenges").select("id,title,description,starts_at,ends_at,challenge_type").or("published.eq.true,ends_at.lte."+new Date().toISOString()).eq("challenge_type","weekly").order("starts_at",{ascending:false}).limit(40);
    if(challengeError)throw challengeError;
    const challenges=(challengeData||[]) as Challenge[],now=Date.now();
    const active=challenges.find(c=>challengeStatus(c,now)==="active");
