@@ -1908,3 +1908,22 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
  .fp-weekly-archive-item summary{align-items:flex-start;flex-direction:column}
  .fp-weekly-archive-item summary>strong{text-align:left}
 }
+
+
+/* ScholarStep admin resource picker: clear native file control on desktop and Android. */
+.fp-admin-form .fp-resource-file-field{display:grid;gap:7px;padding:12px;border:1px solid #e1e8f0;border-radius:12px;background:#f8fafc;color:#344b64}
+.fp-admin-form input.fp-resource-file-input{display:block;width:100%;min-width:0;padding:9px;border:1px dashed #b9c9d9;border-radius:9px;background:#fff;color:#53677d;font:12px 'DM Sans',sans-serif}
+.fp-admin-form input.fp-resource-file-input::file-selector-button{margin-right:12px;padding:9px 13px;border:0;border-radius:8px;background:#e8f1fb;color:#245f91;font:700 11px 'DM Sans',sans-serif;cursor:pointer}
+.fp-resource-file-help{color:#8391a2;font-size:10px;line-height:1.45}
+.fp-resource-file-selected{display:flex;align-items:center;gap:10px;min-width:0;padding:11px 12px;border:1px solid #d8e7f3;border-radius:10px;background:#f2f7fc}
+.fp-resource-file-selected>span{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:#e1edf9;color:#2c6697}
+.fp-resource-file-selected>div{display:grid;gap:3px;flex:1;min-width:0}
+.fp-resource-file-selected b{overflow-wrap:anywhere;color:#304a65;font-size:11px}
+.fp-resource-file-selected small{color:#77899c;font-size:10px}
+.fp-resource-file-selected>button{flex:0 0 auto;padding:7px 9px;border:1px solid #d8e2ec;border-radius:8px;background:#fff;color:#536a82;font-size:10px;font-weight:700}
+.fp-dark .fp-admin-form .fp-resource-file-field{background:#192b40;border-color:#344b62;color:#dce8f5}
+.fp-dark .fp-admin-form input.fp-resource-file-input{background:#142438;border-color:#425c76;color:#dce8f5}
+.fp-dark .fp-admin-form input.fp-resource-file-input::file-selector-button{background:#29435d;color:#dcecff}
+.fp-dark .fp-resource-file-selected{background:#20364d;border-color:#3a5670}
+.fp-dark .fp-resource-file-selected b{color:#e2edf8}
+.fp-dark .fp-resource-file-selected>button{background:#1a2c40;border-color:#3a5670;color:#dce8f5}
