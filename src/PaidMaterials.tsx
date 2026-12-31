@@ -93,7 +93,10 @@ export function ResourceAccessCard({ resource, userId, subjectLabel, isSaved, on
       student_id: userId,
       sender_name: senderName.trim(),
       transaction_reference: reference.trim(),
-      status: "pending"
+      status: "pending",
+      admin_note: "",
+      reviewed_by: null,
+      reviewed_at: null
     };
     const result = await supabase.from("resource_payment_requests").upsert(payload, { onConflict: "resource_id,student_id" });
     setBusy(false);
@@ -192,8 +195,9 @@ export function AdminPaymentManager() {
     const adminNote = status === "rejected" ? (window.prompt("Reason for rejecting this request (optional):", item.admin_note || "") ?? null) : "";
     if (adminNote === null) return;
     setBusy(true); setError(""); setNote("");
+    const reviewer = (await supabase.auth.getUser()).data.user?.id;
     const { error: reviewError } = await supabase.from("resource_payment_requests").update({
-      status, admin_note: adminNote, reviewed_at: new Date().toISOString()
+      status, admin_note: adminNote, reviewed_by: reviewer || null, reviewed_at: new Date().toISOString()
     }).eq("id", item.id);
     setBusy(false);
     if (reviewError) setError(reviewError.message);
