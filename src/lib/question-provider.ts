@@ -33,7 +33,7 @@ export async function fetchProviderPracticeQuestions(
   subjectId: string,
   count = 10,
   year: number | null = null,
-  examType: "UTME" | "POST_UTME" = "UTME",
+  examType: "UTME" | "POST_UTME" | "WAEC" | "NECO" = "UTME",
   institutionName?: string,
 ): Promise<ProviderQuestionResult> {
   return invokeQuestionBank({ subjectId, count, year, examType, institutionName });
