@@ -6,7 +6,9 @@ ALOC Station is the first technical integration candidate. It is not an official
 
 ## Endpoints used
 
-- Subject practice, 1–10 questions: `GET /api/v1/questions`, filtered by subject, `examType=jamb`, `country=NG`, optional year, random order, and historical content only.
+- UTME subject practice, 1–10 questions: `GET /api/v1/questions`, filtered by subject, `examType=jamb`, `country=NG`, optional year, random order, and historical content only.
+- WAEC subject practice, up to 15 questions: `GET /api/v1/questions` with `examType=waec`. A standard 50-question WAEC paper uses `POST /api/v1/assessments/generate` with `preset=waec_standard_50`.
+- NECO subject practice, up to 15 questions per request: `GET /api/v1/questions` with `examType=neco`. Published coverage varies by subject and year; do not present a 15-question request as a complete official NECO paper.
 - Subject mock, 11–40 questions: `POST /api/v1/assessments/generate` using `jamb_standard_40`.
 - Full UTME mock: one `jamb_english_60` set and three `jamb_standard_40` sets, matched to the student's selected subjects.
 
@@ -26,6 +28,13 @@ Provider documentation lists the raw-question request at 1 credit, generated 40-
 The provider's published free tier is for non-commercial technical evaluation and requires visible attribution. Paid plans grant commercial display rights while active. Monthly API terms permit temporary caching for active exam sittings and daily practice sets while the paid subscription is active; caches must be purged when the subscription ends. Permanent question-bank mirroring or permanent offline packs require a separate dataset snapshot licence.
 
 Therefore the current integration uses provider questions for an active sitting only. It does not silently create a permanent offline copy.
+
+## WAEC and NECO integration notes
+
+- The Edge Function accepts `WAEC` and `NECO`, maps them to ALOC `waec` and `neco`, and normalises returned answer keys into ScholarStep questions.
+- WAEC standard-paper requests use the documented 50-question `waec_standard_50` preset; smaller WAEC practice requests use the raw questions endpoint.
+- NECO currently uses raw subject-question retrieval only. Public documentation does not establish a NECO assessment preset, so ScholarStep must not claim a full official NECO paper until ALOC confirms one.
+- Subject names in ScholarStep must resolve to ALOC-supported subject slugs. Provider coverage is not guaranteed for every subject in ScholarStep's UTME catalogue.
 
 ## Required setup before live API tests
 
