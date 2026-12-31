@@ -519,7 +519,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    client.from("study_notes").select("id,subject_id,topic_id,title,summary,content,published,created_at").order("created_at",{ascending:false}).limit(300),
    client.from("special_challenges").select("*").order("starts_at",{ascending:false}).limit(100),
    client.from("announcements").select("id,title,message,category,published,created_at").order("created_at",{ascending:false}).limit(100),
-   client.from("study_resources").select("id,title,description,category,subject_id,storage_path,file_name,mime_type,file_size,published,created_at").order("created_at",{ascending:false}) .limit(300),
+   client.from("study_resources").select("id,title,description,category,subject_id,storage_path,file_name,mime_type,file_size,published,price_ngn,created_at").order("created_at",{ascending:false}) .limit(300),
    client.from("teacher_profiles").select("user_id,teacher_id,display_name,phone,teaching_area,qualification,qualification_institution,teaching_experience,sample_lesson_url,verification_document_path,expertise,bio,application_status,created_at").order("created_at",{ascending:false}).limit(200),
    client.from("courses").select("id,teacher_id,title,short_description,subject_name,category,price_ngn,status,created_at").order("created_at",{ascending:false}).limit(500),
    client.from("profiles").select("id",{count:"exact",head:true}).eq("role","student"),
