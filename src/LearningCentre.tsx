@@ -39,17 +39,17 @@ type Props = { profile: { full_name: string; role: string } | null; isOnline: bo
 function getScholarStepEmbed(raw:string):string|null{
   try{
     const url=new URL(raw.trim());if(url.protocol!=="https:"&&url.protocol!=="http:")return null;
-    const host=url.hostname.toLowerCase().replace(/^www\\./,"");
+    const host=url.hostname.toLowerCase().replace(/^www\./,"");
     if(host==="youtu.be"){const id=url.pathname.split("/").filter(Boolean)[0];return id?"https://www.youtube-nocookie.com/embed/"+id:null;}
-    if(["youtube.com","m.youtube.com","music.youtube.com"].includes(host)){const id=url.searchParams.get("v")||url.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/)?.[1];return id?"https://www.youtube-nocookie.com/embed/"+id:null;}
-    if(host==="vimeo.com"||host==="player.vimeo.com"){const id=url.pathname.split("/").filter(Boolean).pop();return id&&/^\\d+$/.test(id)?"https://player.vimeo.com/video/"+id:null;}
+    if(["youtube.com","m.youtube.com","music.youtube.com"].includes(host)){const id=url.searchParams.get("v")||url.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/)?.[1];return id?"https://www.youtube-nocookie.com/embed/"+id:null;}
+    if(host==="vimeo.com"||host==="player.vimeo.com"){const id=url.pathname.split("/").filter(Boolean).pop();return id&&/^\d+$/.test(id)?"https://player.vimeo.com/video/"+id:null;}
     if(host==="dai.ly"){const id=url.pathname.split("/").filter(Boolean)[0];return id?"https://www.dailymotion.com/embed/video/"+id:null;}
-    if(host.endsWith("dailymotion.com")){const id=url.pathname.match(/\\/video\\/([^_/?]+)/)?.[1];return id?"https://www.dailymotion.com/embed/video/"+id:null;}
+    if(host.endsWith("dailymotion.com")){const id=url.pathname.match(/\/video\/([^_/?]+)/)?.[1];return id?"https://www.dailymotion.com/embed/video/"+id:null;}
     if(host==="twitch.tv"||host==="www.twitch.tv"){const channel=url.pathname.split("/").filter(Boolean)[0];return channel?"https://player.twitch.tv/?channel="+encodeURIComponent(channel)+"&parent="+encodeURIComponent(window.location.hostname):null;}
     return url.toString();
   }catch{return null;}
 }
-function isDirectVideoUrl(raw:string):boolean{return /\\.(mp4|webm|ogv)(?:$|[?#])/i.test(raw);}
+function isDirectVideoUrl(raw:string):boolean{return /\.(mp4|webm|ogv)(?:$|[?#])/i.test(raw);}
 
 export default function LearningCentre({ profile, isOnline, initialTab = "explore" }: Props) {
   const [userId, setUserId] = useState("");
