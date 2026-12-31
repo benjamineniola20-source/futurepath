@@ -1,0 +1,30 @@
+
+.fp-resource-access-card{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:16px;border:1px solid var(--fp-border,#e5e7eb);border-radius:16px;background:var(--fp-card,#fff);margin:10px 0;flex-wrap:wrap}
+.fp-resource-access-main{min-width:0;flex:1}
+.fp-resource-access-main h3{margin:7px 0;font-size:1rem}
+.fp-resource-access-main p{margin:5px 0;color:var(--fp-muted,#667085)}
+.fp-resource-access-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fp-resource-price{font-size:1rem;white-space:nowrap}
+.fp-payment-status{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 11px;font-size:.8rem;font-weight:650;background:#f3f4f6;color:#475467}
+.fp-payment-status.approved{background:#e8f7ee;color:#167044}
+.fp-payment-status.pending{background:#fff6df;color:#8a5a00}
+.fp-payment-status.rejected{background:#fff0ee;color:#b42318}
+.fp-payment-inline-message{flex-basis:100%;margin:0;font-size:.85rem;color:var(--fp-muted,#667085)}
+.fp-payment-modal-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,18,28,.58);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.fp-payment-modal{position:relative;width:min(100%,520px);max-height:90vh;overflow:auto;background:var(--fp-card,#fff);color:var(--fp-text,#172033);border-radius:20px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.22)}
+.fp-payment-modal h2{margin:8px 30px 10px 0}
+.fp-payment-modal-close{position:absolute;right:14px;top:12px;border:0;background:transparent;font-size:26px;cursor:pointer}
+.fp-payment-bank-details{display:grid;gap:7px;padding:16px;margin:16px 0;border:1px solid var(--fp-border,#e5e7eb);border-radius:14px;background:var(--fp-soft,#f8fafc)}
+.fp-payment-bank-details span{color:var(--fp-muted,#667085)}
+.fp-payment-account-number{font-size:1.25rem;letter-spacing:.06em}
+.fp-payment-ack{display:flex!important;align-items:flex-start;gap:10px}
+.fp-payment-ack input{width:auto!important;margin-top:4px}
+.fp-payment-disclaimer{font-size:.82rem;color:var(--fp-muted,#667085)}
+.fp-payment-future-note{margin-top:18px;padding:14px;border-radius:13px;background:var(--fp-soft,#f8fafc)}
+.fp-payment-future-note p{margin:6px 0;font-size:.88rem;color:var(--fp-muted,#667085)}
+.fp-payment-future-note span{font-size:.8rem;font-weight:650}
+.fp-payment-request-row{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;padding:15px 0;border-bottom:1px solid var(--fp-border,#e5e7eb)}
+.fp-payment-request-row>div:first-child{display:grid;gap:5px;min-width:0}
+.fp-payment-request-row small{overflow-wrap:anywhere;color:var(--fp-muted,#667085)}
+.fp-payment-review-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:620px){.fp-payment-modal{padding:20px 16px}.fp-payment-request-row{display:grid}.fp-payment-review-actions{width:100%}.fp-payment-review-actions button{flex:1}.fp-resource-access-action{width:100%;justify-content:space-between}}
