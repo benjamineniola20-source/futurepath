@@ -6,15 +6,18 @@ type Teacher = { user_id:string; teacher_id:string; display_name:string; teachin
 type TeacherCourse={id:string;title:string;short_description:string;category:string;status:string;created_at:string};
 type TeacherReview={id:string;rating:number;review:string;created_at:string;course_id:string};
 type Follow = { teacher_id:string };
-type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; created_at:string; expires_at:string };
+type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; live_url?:string|null; created_at:string; expires_at:string };
 type Props = { userId:string; role:string; announcementsOnly?:boolean };
 
-export default function TeacherCommunity({userId,role,announcementsOnly=false}:Props) {
+function getAnnouncementEmbed(raw:string):string|null{
+ try{const url=new URL(raw);if(url.protocol!=="https:"&&url.protocol!=="http:")return null;const host=url.hostname.toLowerCase().replace(/^www\\./,"");if(host==="youtu.be"){const id=url.pathname.split("/").filter(Boolean)[0];return id?"https://www.youtube-nocookie.com/embed/"+id:null;}if(["youtube.com","m.youtube.com"].includes(host)){const id=url.searchParams.get("v")||url.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/)?.[1];return id?"https://www.youtube-nocookie.com/embed/"+id:null;}if(host==="vimeo.com"||host==="player.vimeo.com"){const id=url.pathname.split("/").filter(Boolean).pop();return id&&/^\\d+$/.test(id)?"https://player.vimeo.com/video/"+id:null;}if(host==="dai.ly"){const id=url.pathname.split("/").filter(Boolean)[0];return id?"https://www.dailymotion.com/embed/video/"+id:null;}if(host.endsWith("dailymotion.com")){const id=url.pathname.match(/\\/video\\/([^_/?]+)/)?.[1];return id?"https://www.dailymotion.com/embed/video/"+id:null;}return url.toString();}catch{return null;}
+}
+\nexport default function TeacherCommunity({userId,role,announcementsOnly=false}:Props) {
  const [teachers,setTeachers]=useState<Teacher[]>([]);
  const [followed,setFollowed]=useState<string[]>([]);
  const [announcements,setAnnouncements]=useState<Announcement[]>([]);
  const [title,setTitle]=useState("");
- const [message,setMessage]=useState("");
+ const [message,setMessage]=useState("");\n const [liveUrl,setLiveUrl]=useState("");
  const [category,setCategory]=useState("Class update");
  const [area,setArea]=useState("All areas");
  const [search,setSearch]=useState("");
@@ -34,7 +37,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   const [t,f,a,enrolments]=await Promise.all([
    supabase.from("teacher_profiles").select("user_id,teacher_id,display_name,teaching_area,expertise,bio,qualification,qualification_institution,teaching_experience,flyer_path,whatsapp_number,telegram_url,facebook_url,public_contact_enabled").eq("application_status","approved").order("display_name"),
    supabase.from("teacher_follows").select("teacher_id").eq("student_id",userId),
-   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100),
+   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,live_url,created_at,expires_at").gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(100),
    isTeacher?Promise.resolve({data:[],error:null}):supabase.from("course_enrollments").select("course_id").eq("student_id",userId)
   ]);
   const followIds=!f.error?((f.data||[]) as Follow[]).map(x=>x.teacher_id):[];
@@ -106,8 +109,8 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
  async function publish(e:React.FormEvent){
   e.preventDefault();if(!supabase||title.trim().length<3||message.trim().length<3)return;
   setBusy(true);setError("");setNotice("");
-  const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,expires_at:new Date(Date.now()+30*86400000).toISOString()});
-  if(e2)setError(e2.message);else{setTitle("");setMessage("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
+  let safeLiveUrl:string|null=null;if(liveUrl.trim()){try{const parsed=new URL(liveUrl.trim());if(parsed.protocol!=="https:"&&parsed.protocol!=="http:")throw new Error("invalid");safeLiveUrl=parsed.toString();}catch{setError("Enter a valid live-class URL beginning with https://.");setBusy(false);return;}}\n  const {error:e2}=await supabase.from("teacher_announcements").insert({teacher_id:userId,title:title.trim(),message:message.trim(),category,live_url:safeLiveUrl,expires_at:new Date(Date.now()+30*86400000).toISOString()});
+  if(e2)setError(e2.message);else{setTitle("");setMessage("");setLiveUrl("");setNotice("Announcement sent. It will remain visible for 30 days.");await load();}
   setBusy(false);
  }
  const teacherName=(id:string)=>teachers.find(t=>t.user_id===id)?.display_name||"Teacher";
@@ -133,9 +136,9 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":announcementsOnly?"CLASS & COURSE UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher||announcementsOnly?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":announcementsOnly?"Updates from teachers whose courses you are enrolled in, plus teachers you follow.":"Follow teachers to receive updates, and enrolled-course announcements appear here even if you do not follow the teacher."}</p></div>{!isTeacher&&!announcementsOnly&&<span><Users size={17}/>{followed.length} following</span>}</div>
   {notice&&<p className="sc-community-notice">{notice}</p>}{error&&<p className="sc-community-error">{error}</p>}
   {isTeacher?<form className="sc-community-form" onSubmit={publish}>
-   <label>Announcement type<select value={category} onChange={e=>setCategory(e.target.value)}><option>Class update</option><option>Schedule change</option><option>Class cancelled</option><option>Apology / explanation</option><option>New lesson</option><option>General</option></select></label>
+   <label>Announcement type<select value={category} onChange={e=>setCategory(e.target.value)}><option>Class update</option><option>Schedule change</option><option>Class cancelled</option><option>Apology / explanation</option><option>New lesson</option><option>Live class / livestream</option><option>General</option></select></label>
    <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={120} required placeholder="e.g. Today's class rescheduled"/></label>
-   <label>Message<textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={3000} rows={3} required placeholder="Explain what students need to know…"/></label>
+   <label>Message<textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={3000} rows={3} required placeholder="Explain what students need to know…"/></label>\n   <label>Live class or video link (optional)<input type="url" value={liveUrl} onChange={e=>setLiveUrl(e.target.value)} placeholder="Paste YouTube, Telegram, Zoom, Meet or another HTTPS link"/><small>Students will see the link in this announcement. Supported video players can open inside ScholarStep; services that block embedding will offer a link to join/watch.</small></label>
    <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
    <small>Sent to students following you and students enrolled in your courses. It expires from the active feed after 30 days; academic records are retained.</small>
   </form>:announcementsOnly?null:<div className="sc-teacher-directory">
@@ -145,7 +148,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
    {!visibleTeachers.length&&<p className="sc-community-empty">{teachers.length?"No teachers match that search. Try another name or subject.":"Approved teacher profiles will appear here."}</p>}
   </div>}
   <div className="sc-community-announcements"><h3><Bell size={16}/> {isTeacher?"Your recent announcements":"Latest announcements from your teachers"}</h3>
-   {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p><small>Expires {new Date(a.expires_at).toLocaleDateString()}</small></article>)}
+   {visibleAnnouncements.map(a=><article key={a.id}><div><b>{a.title}</b><small>{isTeacher?"You":teacherName(a.teacher_id)} · {a.category} · {new Date(a.created_at).toLocaleDateString()}</small></div><p>{a.message}</p>{a.live_url&&<div className="sc-announcement-live"><div className="sc-announcement-live-label"><Megaphone size={15}/> {a.category==="Live class / livestream"?"Live class link":"Video / class link"}</div>{getAnnouncementEmbed(a.live_url)&&<iframe src={getAnnouncementEmbed(a.live_url)!} title={a.title+" live class"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"/>}<a href={a.live_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={15}/> Open live class / video</a></div>}<small>Expires {new Date(a.expires_at).toLocaleDateString()}</small></article>)}
    {!visibleAnnouncements.length&&<p className="sc-community-empty">{isTeacher?"You have not sent any announcements yet.":"Follow a teacher or enrol in their course to receive updates here."}</p>}
   </div>
   {selectedTeacher&&<div className="sc-teacher-profile-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setSelectedTeacher(null);}}>
