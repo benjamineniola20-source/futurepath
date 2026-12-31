@@ -10,7 +10,7 @@ type Assessment = {
 };
 type QuestionDraft = { prompt: string; options: string[]; correct_option: number; explanation: string; points: number };
 type SafeQuestion = { question_id: string; prompt: string; options: string[]; points: number; sort_order: number };
-type Submission = { id: string; assessment_id: string; student_id: string; score: number; max_score: number; submitted_at: string };
+type Submission = { id: string; assessment_id: string; student_id: string; score: number | null; max_score: number | null; submitted_at: string };
 const blankQuestion = (): QuestionDraft => ({ prompt: "", options: ["", "", "", ""], correct_option: 0, explanation: "", points: 1 });
 const localDateTime = (value: Date) => { const d = new Date(value.getTime() - value.getTimezoneOffset() * 60000); return d.toISOString().slice(0,16); };
 
@@ -41,9 +41,13 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
     const rows = (data || []) as Assessment[];
     setItems(rows);
     if (role === "student") {
-      const { data: submitted, error: submissionError } = await supabase.from("classroom_assessment_submissions").select("id,assessment_id,student_id,score,max_score,submitted_at").eq("student_id", userId);
+      const { data: submitted, error: submissionError } = await supabase.rpc("get_my_classroom_assessment_status");
       if (submissionError) setError(submissionError.message);
-      else setMyResults(Object.fromEntries((submitted || []).map((s:any) => [s.assessment_id, s])));
+      else setMyResults(Object.fromEntries((submitted || []).map((s:any) => [s.assessment_id, {
+        id: s.assessment_id, assessment_id: s.assessment_id, student_id: userId,
+        score: s.results_released ? s.score : null, max_score: s.results_released ? s.max_score : null,
+        submitted_at: s.submitted_at
+      }])));
     } else {
       const ids = rows.map(x => x.id);
       if (ids.length) {
@@ -60,7 +64,7 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
 
   useEffect(() => { void load(); }, [load]);
 
-  const openEditor = (item?: Assessment) => {
+  const openEditor = async (item?: Assessment) => {
     setEditing(item || null);
     setForm(item ? {
       title: item.title, subject: item.subject, class_group: item.class_group || "", instructions: item.instructions || "",
@@ -72,6 +76,14 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
       results_at: localDateTime(new Date(Date.now()+86400000+3600000)), duration_minutes: "30"
     });
     setQuestions([blankQuestion()]);
+    if (item && supabase) {
+      const { data, error: questionError } = await supabase.from("classroom_assessment_questions").select("prompt,options,correct_option,explanation,points,sort_order").eq("assessment_id",item.id).order("sort_order");
+      if (questionError) setError(questionError.message);
+      else if (data?.length) setQuestions(data.map((q:any)=>({
+        prompt:q.prompt, options:[...(q.options||[]),...Array(Math.max(0,4-(q.options||[]).length)).fill("")].slice(0,4),
+        correct_option:q.correct_option, explanation:q.explanation||"", points:q.points||1
+      })));
+    }
     setShowForm(true);
     setError(""); setNotice("");
   };
@@ -132,7 +144,7 @@ export default function ClassroomAssessments({ role, userId, isOnline }: { role:
   }
 
   const now = Date.now();
-  const visible = useMemo(() => items.filter(item => role === "teacher" || !item.class_group || item.class_group.toLowerCase() === "all" || item.class_group.toLowerCase() === "all students"), [items, role]);
+  const visible = useMemo(() => items, [items]);
 
   if (active && activeQuestions.length) return <section className="sc-classroom-assessments"><button className="sc-secondary" type="button" onClick={()=>{setActive(null);setActiveQuestions([])}}>← Back to assessments</button><header><small>CLASSROOM ASSESSMENT</small><h2>{active.title}</h2><p>{active.subject} · {active.class_group || "All students"}</p><p>{active.instructions}</p><span><Clock3 size={15}/> {active.duration_minutes} minutes allowed</span></header><form onSubmit={submit}><div className="sc-classroom-question-list">{activeQuestions.map((q,index)=><article className="sc-classroom-question" key={q.question_id}><h3>{index+1}. {q.prompt}</h3><small>{q.points} point(s)</small>{q.options.map((option,optionIndex)=><label key={optionIndex} className={answers[q.question_id]===optionIndex?"selected":""}><input type="radio" name={q.question_id} checked={answers[q.question_id]===optionIndex} onChange={()=>setAnswers(v=>({...v,[q.question_id]:optionIndex}))}/><span>{String.fromCharCode(65+optionIndex)}. {option}</span></label>)}</article>)}</div><button className="sc-primary" disabled={busy||!isOnline}>{busy?"Submitting…":"Submit assessment"}</button></form></section>;
 
