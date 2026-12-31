@@ -18,7 +18,7 @@
 ## Safe rollout defaults
 - Monthly maintenance starts disabled and the monthly fee starts at NGN 0.
 - The initial grace-period value is 7 days.
-- The grace-period value is displayed/configurable but automatic account suspension is not enabled.
-- Inactive subscriptions do not delete teacher accounts, course records, or existing files.
+- When maintenance is enabled with a non-zero fee, newly approved teachers and existing teachers receive the configured onboarding grace period when the fee is first activated.\n- After a paid period and its grace period expire, new teacher file uploads are paused until an admin confirms renewal.\n- This upload pause does not disable teacher sign-in or remove existing courses, materials, or published content.
+- Inactive subscriptions do not delete teacher accounts, course records, or existing files. Student access to already-published content remains unchanged.
 - Payment-reference submission is not proof of payment; an administrator must confirm receipt independently.
 - The monthly maintenance fee funds platform costs; the storage quota is the mechanism that directly limits file growth.
