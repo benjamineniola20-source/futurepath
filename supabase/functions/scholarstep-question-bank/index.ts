@@ -97,17 +97,17 @@ Deno.serve(async (req: Request) => {
     const year = body.year === null || body.year === undefined || body.year === ""
       ? null : Number(body.year);
     const requestedExamType = String(body.examType ?? "UTME").toUpperCase();
-    const providerExamType = requestedExamType === "POST_UTME" ? "post_utme" : "jamb";
+    const providerExamType = requestedExamType === "POST_UTME" ? "post_utme" : requestedExamType.toLowerCase();
     const institutionName = String(body.institutionName ?? "").trim();
-    if (!["UTME", "POST_UTME"].includes(requestedExamType)) return json({ error: "This question service supports UTME and Post-UTME requests." }, 400);
+    if (!["UTME", "POST_UTME", "WAEC", "NECO"].includes(requestedExamType)) return json({ error: "Choose UTME, Post-UTME, WAEC or NECO." }, 400);
     if (requestedExamType === "POST_UTME" && !institutionName) return json({ error: "Choose the university for your Post-UTME practice." }, 400);
 
     if (!["full-mock", "full-utme"].includes(mode) && !subjectId) return json({ error: "Choose a subject first." }, 400);
     if (["full-mock", "full-utme"].includes(mode) && (subjectIds.length !== 4 || new Set(subjectIds).size !== 4)) return json({ error: "A UTME paper needs four different subjects, including Use of English." }, 400);
-    if (!Number.isInteger(count) || count < 1 || count > 40) {
-      return json({ error: "Question count must be between 1 and 40." }, 400);
+    if (!Number.isInteger(count) || count < 1 || count > (requestedExamType === "WAEC" ? 50 : 15)) {
+      return json({ error: requestedExamType === "WAEC" ? "WAEC requests support up to 50 questions." : "This examination supports up to 15 questions per subject request." }, 400);
     }
-    if (year !== null && (requestedExamType === "POST_UTME" || count > 10 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
+    if (year !== null && (requestedExamType === "POST_UTME" || count > 15 || !Number.isInteger(year) || year < 1990 || year > 2030)) {
       return json({ error: "Year-specific provider requests currently support up to 10 questions." }, 400);
     }
 
@@ -138,7 +138,7 @@ Deno.serve(async (req: Request) => {
 
     const base = "https://dev.aloc.com.ng/api/v1";
     const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
-      const generated = providerExamType === "jamb" && (mode === "full-mock" || mode === "full-utme" || count > 10);
+      const generated = (providerExamType === "jamb" && (mode === "full-mock" || mode === "full-utme" || count > 10)) || (providerExamType === "waec" && count > 15);
       let endpoint: string;
       let init: RequestInit;
       if (generated) {
@@ -149,7 +149,7 @@ Deno.serve(async (req: Request) => {
           body: JSON.stringify({
             subject: item.slug,
             examType: providerExamType,
-            preset: preset || (count > 10 ? "jamb_standard_40" : "micro_test_10"),
+            preset: preset || (providerExamType === "waec" ? "waec_standard_50" : count > 10 ? "jamb_standard_40" : "micro_test_10"),
             shuffleOptions: true,
             seed: crypto.randomUUID(),
             contentSource: "historical",
@@ -160,7 +160,7 @@ Deno.serve(async (req: Request) => {
           subject: item.slug,
           examType: providerExamType,
           country: "NG",
-          limit: String(count),
+          limit: String(Math.min(count, 15)),
           ...(count <= 10 ? { random: "true" } : {}),
           contentSource: "historical",
         });
