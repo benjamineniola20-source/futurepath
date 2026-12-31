@@ -1,5 +1,5 @@
 import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
-import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, Pencil, PlayCircle, Award, Copy } from "lucide-react";
+import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, CreditCard, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, Pencil, PlayCircle, Award, Copy } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "./lib/supabase";
 import { cancelScholarStepNotifications, requestAndScheduleScholarStepNotifications } from "./lib/notifications";
