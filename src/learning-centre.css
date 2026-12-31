@@ -730,3 +730,25 @@
 .sc-announcement-live-label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:var(--fp-muted,#68788d)}
 .sc-announcement-live>a{display:inline-flex;align-items:center;gap:7px;width:max-content;max-width:100%;padding:9px 12px;border-radius:9px;background:#eaf2fa;color:#174d79;font-size:12px;font-weight:800;text-decoration:none}
 @media(max-width:600px){.sc-lesson-embedded-video iframe,.sc-lesson-embedded-video video,.sc-announcement-live iframe{min-height:190px}}
+
+
+/* Consistent teacher tab headings: no repeated oversized promotional cards. */
+.sc-teacher-workspace>.sc-section-heading{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;
+  margin:8px 0 16px;padding:4px 2px 12px;
+  border:0;border-bottom:1px solid var(--fp-border,#e2e8f0);
+  border-radius:0;background:transparent;box-shadow:none;
+}
+.sc-teacher-workspace>.sc-section-heading h2{
+  margin:0 0 5px;font-size:clamp(19px,3vw,23px);letter-spacing:-.35px;
+  color:var(--fp-text,#24364b);
+}
+.sc-teacher-workspace>.sc-section-heading p{
+  max-width:620px;margin:0;color:var(--fp-muted,#68788d);font-size:13px;line-height:1.5;
+}
+.teacher-portal-content{padding-top:12px}
+@media(max-width:640px){
+ .sc-teacher-workspace>.sc-section-heading{margin-top:4px;padding:3px 1px 11px}
+ .sc-teacher-workspace>.sc-section-heading h2{font-size:19px}
+ .sc-teacher-workspace>.sc-section-heading p{font-size:12px}
+}
