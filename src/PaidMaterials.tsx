@@ -50,13 +50,9 @@ export function ResourceAccessCard({ resource, userId, subjectLabel }: {
     let active = true;
     async function load() {
       if (!supabase || !userId) return;
-      const [payment, settingsResult] = await Promise.all([
-        supabase.from("resource_payment_requests").select("id,status,sender_name,transaction_reference,created_at").eq("resource_id", resource.id).eq("student_id", userId).maybeSingle(),
-        supabase.from("platform_payment_settings").select("bank_name,account_name,account_number,payment_mode,merchant_provider,merchant_public_key,merchant_enabled").eq("id", 1).maybeSingle()
-      ]);
+      const payment = await supabase.from("resource_payment_requests").select("id,status,sender_name,transaction_reference,created_at").eq("resource_id", resource.id).eq("student_id", userId).maybeSingle();
       if (!active) return;
       if (payment.data) setRequest(payment.data);
-      if (settingsResult.data) setSettings({ ...emptySettings, ...settingsResult.data });
     }
     void load();
     return () => { active = false; };
@@ -69,6 +65,23 @@ export function ResourceAccessCard({ resource, userId, subjectLabel }: {
     setBusy(false);
     if (error || !data?.signedUrl) { setMessage(error?.message || "This material is not available right now."); return; }
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function applyForAccess() {
+    if (!supabase) return;
+    setBusy(true); setMessage("");
+    const { data, error } = await supabase.from("platform_payment_settings").select("bank_name,account_name,account_number,payment_mode,merchant_provider,merchant_public_key,merchant_enabled").eq("id", 1).maybeSingle();
+    setBusy(false);
+    if (error) { setMessage(error.message); return; }
+    if (!data?.bank_name || !data?.account_name || !data?.account_number || data.payment_mode !== "bank_transfer") {
+      setMessage("Payment instructions have not been configured yet. Please check back later.");
+      return;
+    }
+    setSettings({ ...emptySettings, ...data });
+    setSenderName(request?.sender_name || "");
+    setReference(request?.transaction_reference || "");
+    setAcknowledged(false);
+    setModal(true);
   }
 
   async function submitRequest(event: FormEvent) {
@@ -105,7 +118,7 @@ export function ResourceAccessCard({ resource, userId, subjectLabel }: {
       ) : request?.status === "pending" ? (
         <span className="fp-payment-status pending"><Clock3 size={15}/> Awaiting verification</span>
       ) : (
-        <button className="fp-primary" onClick={() => { setSenderName(request?.sender_name || ""); setReference(request?.transaction_reference || ""); setModal(true); }}> {request?.status === "rejected" ? "Resubmit payment" : "Apply for access"} </button>
+        <button className="fp-primary" disabled={busy} onClick={() => void applyForAccess()}>{busy ? "Loading…" : request?.status === "rejected" ? "Resubmit payment" : "Apply for access"}</button>
       )}
     </div>
     {message && <p className="fp-payment-inline-message">{message}</p>}
