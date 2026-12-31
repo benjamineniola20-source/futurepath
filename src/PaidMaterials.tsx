@@ -152,7 +152,7 @@ export function AdminPaymentManager() {
       const rows = r.data || [];
       const ids = [...new Set(rows.map((x: any) => x.student_id))];
       const profiles = ids.length ? await supabase.from("profiles").select("id,full_name,scholarstep_id").in("id", ids) : { data: [], error: null };
-      const byId = new Map((profiles.data || []).map((p: any) => [p.id, p]));
+      const byId = new Map<string, any>((profiles.data || []).map((p: any) => [p.id, p] as [string, any]));
       setRequests(rows.map((x: any) => ({ ...x, student: byId.get(x.student_id) || null })));
     }
   }
@@ -198,7 +198,7 @@ export function AdminPaymentManager() {
       <div className="fp-payment-future-note"><b>Merchant payment integration</b><p>The settings are kept separate from the manual bank-transfer workflow. When a merchant account is ready, a secure provider connection can be added here. Provider secret keys will be stored on the server, never in the website or APK.</p><span>Current method: Manual bank transfer</span></div>
     </article>
     <article className="fp-admin-panel">
-      <div className="fp-admin-panel-head"><div><h2>Payment access requests</h2><p>Verify each transfer in the authorised bank account before approving access.</p></div><strong>{requests.filter(r => r.status === "pending").length} pending</strong></div>
+      <div className="fp-admin-panel-head"><div><h2>Payment access requests</h2><p>Verify each transfer in the authorised bank account before approving access.</p></div><div><strong>{requests.filter(r => r.status === "pending").length} pending</strong><button className="fp-secondary" type="button" onClick={() => void load()}>Refresh requests</button></div></div>
       {requests.map(item => <div className="fp-payment-request-row" key={item.id}>
         <div><b>{item.study_resources?.title || "Paid material"}</b><small>{item.student?.full_name || "Student"} {item.student?.scholarstep_id ? "· " + item.student.scholarstep_id : ""}</small><small>Amount: {money(Number(item.amount_ngn))}</small><small>Transfer name: {item.sender_name}</small><small>Reference: {item.transaction_reference}</small><small>Submitted: {new Date(item.created_at).toLocaleString()}</small><span className={"fp-payment-status " + item.status}>{item.status}</span>{item.admin_note && <small>Admin note: {item.admin_note}</small>}</div>
         {item.status === "pending" && <div className="fp-payment-review-actions"><button className="fp-primary" disabled={busy} onClick={() => void review(item, "approved")}><CheckCircle2 size={15}/> Approve</button><button className="fp-secondary" disabled={busy} onClick={() => void review(item, "rejected")}>Reject</button></div>}
