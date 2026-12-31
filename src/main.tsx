@@ -7,7 +7,7 @@ import "./styles.css";
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => {
-      console.warn("FuturePath offline shell could not be registered:", error);
+      console.warn("ScholarStep offline shell could not be registered:", error);
     });
   });
 }
