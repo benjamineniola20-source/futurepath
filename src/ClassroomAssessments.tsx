@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "re
 import { BookOpenCheck, CalendarClock, CheckCircle2, ClipboardList, Clock3, Plus, RefreshCw, Trophy } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
+// Classroom assessments are intentionally separate from weekly and Grand Final competition points.
 type Assessment = {
   id: string; teacher_id: string; title: string; subject: string; class_group: string;
   instructions: string; opens_at: string; due_at: string; results_at: string;
