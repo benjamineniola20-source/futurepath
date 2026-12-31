@@ -2,6 +2,8 @@ import { ChangeEvent, useEffect, useState } from "react";
 import { GraduationCap, LogOut, Camera } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import LearningCentre from "./LearningCentre";
+import TeacherMaintenance from "./TeacherMaintenance";
+import "./teacher-maintenance.css";
 import "./learning-centre.css";
 
 type Props = { onSignOut: () => void; displayName?: string };
@@ -102,6 +104,7 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
     </header>
     <main className="teacher-portal-content">
       <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
+      <TeacherMaintenance/>
     </main>
   </div>;
 }
