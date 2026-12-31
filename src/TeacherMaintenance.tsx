@@ -3,7 +3,8 @@ import { supabase } from "./lib/supabase";
 type Settings={monthly_fee_ngn:number;grace_period_days:number;enabled:boolean};
 type Payment={id:string;teacher_id:string;amount_ngn:number;sender_name:string;transaction_reference:string;status:string;created_at:string};
 type Subscription={teacher_id:string;status:string;current_period_start:string|null;current_period_end:string|null;grace_period_end:string|null};
-type Teacher={user_id:string;display_name:string};\ntype StorageUsage={teacher_id:string;teacher_name:string;file_count:number;storage_bytes:number};
+type Teacher={user_id:string;display_name:string};
+type StorageUsage={teacher_id:string;teacher_name:string;file_count:number;storage_bytes:number};
 export default function TeacherMaintenance({admin=false}:{admin?:boolean}){
  const [settings,setSettings]=useState<Settings>({monthly_fee_ngn:0,grace_period_days:7,enabled:false});
  const [bank,setBank]=useState({bank_name:"",account_name:"",account_number:""});
