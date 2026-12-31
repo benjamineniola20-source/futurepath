@@ -18,7 +18,8 @@ export default function TeacherMaintenance({admin=false}:{admin?:boolean}){
    supabase.from("platform_payment_settings").select("bank_name,account_name,account_number").eq("id",1).maybeSingle(),
    admin?supabase.from("teacher_maintenance_payments").select("*").order("created_at",{ascending:false}).limit(200):supabase.from("teacher_maintenance_payments").select("*").eq("teacher_id",user.id).order("created_at",{ascending:false}).limit(30),
    admin?supabase.from("teacher_maintenance_subscriptions").select("teacher_id,status,current_period_start,current_period_end,grace_period_end").order("updated_at",{ascending:false}).limit(300):supabase.from("teacher_maintenance_subscriptions").select("teacher_id,status,current_period_end,grace_period_end").eq("teacher_id",user.id).maybeSingle(),
-   admin?supabase.from("teacher_profiles").select("user_id,display_name").eq("application_status","approved").order("display_name"):Promise.resolve({data:[],error:null}),\n   admin?supabase.rpc("admin_teacher_storage_usage"):Promise.resolve({data:[],error:null})
+   admin?supabase.from("teacher_profiles").select("user_id,display_name").eq("application_status","approved").order("display_name"):Promise.resolve({data:[],error:null}),
+   admin?supabase.rpc("admin_teacher_storage_usage"):Promise.resolve({data:[],error:null})
   ]);
   const failure=s.error||b.error||p.error||subs.error||teacherRows.error||usageRows.error;if(failure){setError(failure.message);return;}
   if(s.data)setSettings({monthly_fee_ngn:Number(s.data.monthly_fee_ngn||0),grace_period_days:Number(s.data.grace_period_days??7),enabled:!!s.data.enabled});
