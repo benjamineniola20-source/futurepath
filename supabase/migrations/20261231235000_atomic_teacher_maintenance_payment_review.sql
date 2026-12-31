@@ -60,7 +60,7 @@ begin
  end if;
  update public.teacher_maintenance_payments
  set status=p_decision,
-     admin_note=pg_catalog.left(pg_catalog.coalesce(p_admin_note,''),1000),
+     admin_note=pg_catalog.left(coalesce(p_admin_note,''),1000),
      reviewed_by=(select auth.uid()),
      reviewed_at=v_now
  where id=p_payment_id;
