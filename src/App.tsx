@@ -181,7 +181,7 @@ export default function App(){
    const [announcementResult,resourceResult]=await Promise.all([supabase.from("announcements").select("id,title,message,category,image_path,published,created_at").eq("published",true).order("created_at",{ascending:false}).limit(10),supabase.from("study_resources").select("id,title,description,category,subject_id,storage_path,file_name,mime_type,file_size,published,price_ngn,created_at").eq("published",true).order("created_at",{ascending:false}).limit(100)]);
    if(!announcementResult.error)setAnnouncements((announcementResult.data||[]) as Announcement[]);if(!resourceResult.error)setResources((resourceResult.data||[]) as StudyResource[]);
    const currentUser=(await supabase.auth.getUser()).data.user;
-   if(currentUser){
+   if(currentUser){setCurrentUserId(currentUser.id);
     const {data:enrolRows,error:enrolError}=await supabase.from("course_enrollments").select("course_id,courses(id,title,short_description,subject_name,category,status)").eq("student_id",currentUser.id);
     if(!enrolError){
      const enrolled=(enrolRows||[]).map((row:any)=>Array.isArray(row.courses)?row.courses[0]:row.courses).filter((course:any)=>course&&course.id);
