@@ -33,7 +33,7 @@ const emptySettings: PaymentSettings = {
 
 const money = (amount: number) => "₦" + Number(amount || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 
-export function ResourceAccessCard({ resource, userId, subjectLabel }: {
+export function ResourceAccessCard({ resource, userId, subjectLabel, isSaved, onSave }: {
   resource: PaidResource; userId: string; subjectLabel: string; isSaved?: boolean; onSave?: () => void;
 }) {
   const [request, setRequest] = useState<any>(null);
