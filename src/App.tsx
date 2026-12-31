@@ -598,7 +598,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     const safeName=resourceFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=`${user.id}/${Date.now()}-${safeName}`;
     const {error:uploadError}=await supabase.storage.from("study-resources").upload(path,resourceFile,{upsert:false,contentType:resourceFile.type});
     if(uploadError)throw uploadError;
-    const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,storage_path:path,file_name:resourceFile.name,mime_type:resourceFile.type||"application/octet-stream",file_size:resourceFile.size,created_by:user.id,published:true});
+    const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),storage_path:path,file_name:resourceFile.name,mime_type:resourceFile.type||"application/octet-stream",file_size:resourceFile.size,created_by:user.id,published:true});
     if(dbError){await supabase.storage.from("study-resources").remove([path]);throw dbError}
     setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0});setResourceFile(null);setNotice("Study resource uploaded and published.");await refreshAdminData();await refresh();
    }catch(e){setError(e instanceof Error?e.message:"Could not upload the study resource.")}finally{setBusy(false)}
