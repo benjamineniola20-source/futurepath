@@ -1,17 +1,24 @@
 # Teacher monthly maintenance
 
-ScholarStep now has an admin-configurable monthly maintenance foundation.
+## Monthly fee workflow
+- Admin configures the monthly fee, enables or disables payment submissions, and sets the grace-period value.
+- Approved teachers see the fee and the bank-transfer destination configured by the platform admin.
+- Teachers submit the transfer sender name and transaction reference.
+- An admin independently verifies the transfer and approves or rejects the submission.
+- Payment review is handled by a database transaction: approving a payment and extending the subscription by one calendar month succeed or fail together.
+- Teachers can see their current subscription period and payment history.
 
-## Workflow
-- Admin configures the monthly fee, enables or disables requests, and sets a grace-period value.
-- Approved teachers can view the configured fee and bank transfer instructions.
-- Teachers submit the sender name and transfer reference.
-- An admin verifies the transaction independently and approves or rejects it.
-- Approval extends the subscription by one calendar month.
+## Storage cost controls
+- Admin can set a combined per-teacher storage allowance. The initial default is 100 MiB, adjustable from 10 MiB to 2 GiB.
+- The database checks the quota when approved teachers upload learning artifacts, course files, or teacher flyers.
+- Existing file-size caps on individual storage buckets remain in force.
+- The admin maintenance panel reports each approved teacher's stored file count and measured storage usage.
+- Deleting a teacher-owned file reduces that teacher's measured usage. No automatic deletion is performed.
 
-## Safety and current rollout state
-- The fee defaults to NGN 0 and maintenance is disabled by default.
-- Teacher content and account history are not deleted when a subscription is inactive.
-- The grace-period setting is stored for the next enforcement phase; automatic expiry restrictions are intentionally not enabled yet.
-- Payment-reference submission is not proof of payment.
-- Storage quotas and usage monitoring are a separate cost-control task; the maintenance fee does not itself reduce storage consumption.
+## Safe rollout defaults
+- Monthly maintenance starts disabled and the monthly fee starts at NGN 0.
+- The initial grace-period value is 7 days.
+- The grace-period value is displayed/configurable but automatic account suspension is not enabled.
+- Inactive subscriptions do not delete teacher accounts, course records, or existing files.
+- Payment-reference submission is not proof of payment; an administrator must confirm receipt independently.
+- The monthly maintenance fee funds platform costs; the storage quota is the mechanism that directly limits file growth.
