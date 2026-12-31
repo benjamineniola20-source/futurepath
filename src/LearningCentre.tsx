@@ -197,6 +197,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   useEffect(() => { void load(); }, [load]);
 
   async function openCourse(course: Course, targetLessonId?: string) {
+    if (course.expires_at && new Date(course.expires_at).getTime() <= Date.now() && course.teacher_id !== userId && profile?.role !== "admin") { setError("This course has expired and is no longer available."); return; }
     setSelectedCourse(course);
     setActiveLesson(null);
     if (!supabase) return;
