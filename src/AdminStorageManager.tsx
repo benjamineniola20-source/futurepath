@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type StorageEntry = { name:string; id:string|null; metadata?:Record<string,unknown>|null; created_at?:string; updated_at?:string };
@@ -30,7 +30,7 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  },[client,bucket,folder,refreshKey]);
  useEffect(()=>{void load()},[load]);
  function openFolder(name:string){setFolder(v=>v? v+"/"+name:name);setSearch("");}
- async function uploadFile(event:React.FormEvent){
+ async function uploadFile(event:FormEvent){
    event.preventDefault();if(!upload)return;
    const path=folder?folder+"/"+upload.name:upload.name;
    setBusy(true);setError("");setNotice("");
