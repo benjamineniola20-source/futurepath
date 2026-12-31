@@ -90,10 +90,6 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
       </div>
     </header>
     <main className="teacher-portal-content">
-      <div className="teacher-portal-welcome teacher-portal-welcome-compact teacher-portal-premium-welcome">
-        <div><small>TEACHER WORKSPACE</small><h1>Welcome, {teacherDisplayName.split(" ")[0]}.</h1><p>Manage your courses, lessons, files, live-class links and question submissions here.</p></div>
-        <div className="teacher-portal-welcome-actions"><span className={isOnline?"teacher-portal-online":"teacher-portal-offline"}>{isOnline?"Connected":"Offline · changes need internet"}</span><span className="teacher-portal-trust"><ShieldCheck size={14}/> Verified teacher workspace</span></div>
-      </div>
       <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
     </main>
   </div>;
