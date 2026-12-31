@@ -7,9 +7,9 @@ type TeacherCourse={id:string;title:string;short_description:string;category:str
 type TeacherReview={id:string;rating:number;review:string;created_at:string;course_id:string};
 type Follow = { teacher_id:string };
 type Announcement = { id:string; teacher_id:string; title:string; message:string; category:string; created_at:string; expires_at:string };
-type Props = { userId:string; role:string };
+type Props = { userId:string; role:string; announcementsOnly?:boolean };
 
-export default function TeacherCommunity({userId,role}:Props) {
+export default function TeacherCommunity({userId,role,announcementsOnly=false}:Props) {
  const [teachers,setTeachers]=useState<Teacher[]>([]);
  const [followed,setFollowed]=useState<string[]>([]);
  const [announcements,setAnnouncements]=useState<Announcement[]>([]);
@@ -130,7 +130,7 @@ export default function TeacherCommunity({userId,role}:Props) {
  const visibleTeachers=teachers.filter(t=>(area==="All areas"||t.teaching_area===area)&&(!search.trim()||[t.display_name,t.teacher_id,t.teaching_area,...(t.expertise||[]),t.bio||""].some(v=>(v||"").toLowerCase().includes(search.toLowerCase()))));
  const teacherAreas=Array.from(new Set(teachers.map(t=>t.teaching_area).filter(Boolean)));
  return <section className="sc-community-panel">
-  <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":"Follow teachers to receive their class announcements and updates."}</p></div>{!isTeacher&&<span><Users size={17}/>{followed.length} following</span>}</div>
+  <div className="sc-community-heading"><div><small>{isTeacher?"TEACHER UPDATES":announcementsOnly?"CLASS & COURSE UPDATES":"TEACHER COMMUNITY"}</small><h2>{isTeacher||announcementsOnly?"Announcements":"Find and follow teachers"}</h2><p>{isTeacher?"Keep students informed about classes, schedule changes and important updates.":announcementsOnly?"Updates from teachers whose courses you are enrolled in, plus teachers you follow.":"Follow teachers to receive updates, and enrolled-course announcements appear here even if you do not follow the teacher."}</p></div>{!isTeacher&&!announcementsOnly&&<span><Users size={17}/>{followed.length} following</span>}</div>
   {notice&&<p className="sc-community-notice">{notice}</p>}{error&&<p className="sc-community-error">{error}</p>}
   {isTeacher?<form className="sc-community-form" onSubmit={publish}>
    <label>Announcement type<select value={category} onChange={e=>setCategory(e.target.value)}><option>Class update</option><option>Schedule change</option><option>Class cancelled</option><option>Apology / explanation</option><option>New lesson</option><option>General</option></select></label>
@@ -138,7 +138,7 @@ export default function TeacherCommunity({userId,role}:Props) {
    <label>Message<textarea value={message} onChange={e=>setMessage(e.target.value)} maxLength={3000} rows={3} required placeholder="Explain what students need to know…"/></label>
    <button className="sc-primary" disabled={busy||title.trim().length<3||message.trim().length<3}><Megaphone size={16}/>{busy?"Sending…":"Send announcement"}</button>
    <small>Sent to students following you and students enrolled in your courses. It expires from the active feed after 30 days; academic records are retained.</small>
-  </form>:<div className="sc-teacher-directory">
+  </form>:announcementsOnly?null:<div className="sc-teacher-directory">
    <label className="sc-teacher-search">Search teachers<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Teacher name, ID or subject…"/></label>
    <label className="sc-teacher-area-filter">Teaching area<select value={area} onChange={e=>setArea(e.target.value)}><option>All areas</option>{teacherAreas.map(v=><option key={v}>{v}</option>)}</select></label>
    {visibleTeachers.map(t=><article key={t.user_id} className="sc-teacher-result"><button type="button" className="sc-teacher-result-main" onClick={()=>void openTeacherProfile(t)}>{t.avatar_url?<img className="sc-teacher-avatar sc-teacher-avatar-image" src={t.avatar_url} alt={t.display_name+" profile"} loading="lazy"/>:<span className="sc-teacher-avatar">{t.display_name.slice(0,1).toUpperCase()}</span>}<span className="sc-teacher-result-copy"><b>{t.display_name}</b><small>Teacher ID: {t.teacher_id}</small><small>{t.teaching_area} · {(t.expertise||[]).slice(0,3).join(", ")}</small>{t.bio&&<p>{t.bio}</p>}<em>View full profile <ExternalLink size={12}/></em></span></button><div className="sc-community-actions"><button className="sc-secondary" disabled={busy} onClick={()=>void toggleFollow(t.user_id)}>{followed.includes(t.user_id)?"Following":"Follow"}</button><button className="sc-secondary sc-icon-action" aria-label="Copy teacher follow link" onClick={()=>void shareFollowLink(t.teacher_id)}><Copy size={15}/></button></div></article>)}
