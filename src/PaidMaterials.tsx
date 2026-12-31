@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { CheckCircle2, Clock3, Download, LockKeyhole, ShieldCheck } from "lucide-react";
+import { Bookmark, CheckCircle2, Clock3, Download, ShieldCheck } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 export type PaidResource = {
@@ -34,7 +34,7 @@ const emptySettings: PaymentSettings = {
 const money = (amount: number) => "₦" + Number(amount || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
 
 export function ResourceAccessCard({ resource, userId, subjectLabel }: {
-  resource: PaidResource; userId: string; subjectLabel: string;
+  resource: PaidResource; userId: string; subjectLabel: string; isSaved?: boolean; onSave?: () => void;
 }) {
   const [request, setRequest] = useState<any>(null);
   const [settings, setSettings] = useState<PaymentSettings>(emptySettings);
@@ -98,6 +98,7 @@ export function ResourceAccessCard({ resource, userId, subjectLabel }: {
       <small>{(resource.file_size / 1024 / 1024).toFixed(1)} MB</small>
     </div>
     <div className="fp-resource-access-action">
+      {onSave && <button className="fp-secondary" onClick={onSave}><Bookmark size={15}/>{isSaved ? "Saved" : "Save"}</button>}
       {paid && <strong className="fp-resource-price">{money(Number(resource.price_ngn))}</strong>}
       {!paid || request?.status === "approved" ? (
         <button className="fp-primary" disabled={busy} onClick={() => void openFile()}><Download size={15}/>{busy ? "Preparing…" : "Open material"}</button>
