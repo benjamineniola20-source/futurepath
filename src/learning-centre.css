@@ -832,3 +832,14 @@
 .fp-admin-storage-actions button.danger{color:#b42318;border-color:#f1b5b0}
 .fp-admin-storage-note{font-size:12px;line-height:1.55;opacity:.72;margin-top:16px}
 @media(max-width:640px){.fp-admin-storage-toolbar{align-items:stretch;flex-direction:column}.fp-admin-storage-toolbar input{max-width:none;width:100%}.fp-admin-storage-row{grid-template-columns:minmax(0,1fr);gap:7px}.fp-admin-storage-row.header{display:none}.fp-admin-storage-actions{justify-content:flex-start}.fp-admin-storage-upload{align-items:stretch;flex-direction:column}.fp-admin-storage-upload label{min-width:0}}
+
+
+/* Compact, accessible pagination for long teacher course lists */
+.sc-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 4px;padding:12px 0;border-top:1px solid var(--fp-border,#e2e8f0)}
+.sc-pagination>span{font-size:12px;color:var(--fp-muted,#64748b)}
+.sc-pagination>div{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
+.sc-pagination button{min-width:36px;min-height:36px;padding:7px 10px;border:1px solid var(--fp-border,#dbe2ea);border-radius:9px;background:var(--fp-card,#fff);color:inherit;font-size:13px}
+.sc-pagination button.active{background:var(--fp-primary,#2563eb);border-color:var(--fp-primary,#2563eb);color:#fff;font-weight:700}
+.sc-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.sc-pagination button:focus-visible{outline:2px solid var(--fp-primary,#2563eb);outline-offset:2px}
+@media(max-width:560px){.sc-pagination{align-items:stretch;flex-direction:column}.sc-pagination>div{justify-content:flex-start}.sc-pagination button{min-height:40px}}
