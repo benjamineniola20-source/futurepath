@@ -31,19 +31,32 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  useEffect(()=>{void load()},[load]);
  function openFolder(name:string){setFolder(v=>v? v+"/"+name:name);setSearch("");}
  async function uploadFile(event:FormEvent){
-   event.preventDefault();if(!upload)return;
+   event.preventDefault();
+   if(!upload){setError("Choose a file before uploading.");return;}
    const form=event.currentTarget as HTMLFormElement;
-   const path=folder?folder+"/"+upload.name:upload.name;
+   const limits:Record<string,number>={"learning-artifacts":25,"profile-avatars":5,"scholarstep-course-files":20,"study-resources":50,"teacher-flyers":5,"teacher-verification-documents":10};
+   const maxMb=limits[bucket]||20;
+   if(upload.size===0||upload.size>maxMb*1024*1024){setError("Choose a non-empty file no larger than "+maxMb+" MB for this storage bucket.");return;}
    const extension=upload.name.toLowerCase().split(".").pop()||"";
-   const mimeByExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm"};
+   const mimeByExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg",epub:"application/epub+zip"};
    const contentType=mimeByExtension[extension]||upload.type||"application/octet-stream";
+   const safeName=upload.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").replace(/^\.+/,"");
+   const uniqueName=Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+safeName;
+   const path=folder?folder+"/"+uniqueName:uniqueName;
    setBusy(true);setError("");setNotice("");
    try{
+    const {data:sessionData,error:sessionError}=await client.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!sessionData.session?.user)throw new Error("Your admin session has expired. Sign in again and retry.");
     const {error:e}=await client.storage.from(bucket).upload(path,upload,{upsert:false,contentType,cacheControl:"3600"});
     if(e){
-     const message=e.message.toLowerCase().includes("mime")?"This bucket does not allow the selected file type ("+contentType+"). Choose a supported document or media file.":e.message;
-     setError(message);
-    }else{setNotice("File uploaded.");setUpload(null);setRefreshKey(v=>v+1);form.reset()}
+     const detail=e.message.toLowerCase();
+     if(detail.includes("row-level security")||detail.includes("permission"))throw new Error("Supabase denied this upload for the current account. Check that you are signed in with the administrator account and that this bucket allows admin uploads.");
+     if(detail.includes("mime")||detail.includes("content type"))throw new Error("This bucket does not allow "+contentType+". Choose a supported file type.");
+     if(detail.includes("size")||detail.includes("payload"))throw new Error("The file exceeds this bucket's upload size limit.");
+     throw new Error("Supabase upload failed: "+e.message);
+    }
+    setNotice("File uploaded successfully.");setUpload(null);setRefreshKey(v=>v+1);form.reset();
    }catch(e){setError(e instanceof Error?e.message:"Could not upload this file.")}
    finally{setBusy(false)}
  }
