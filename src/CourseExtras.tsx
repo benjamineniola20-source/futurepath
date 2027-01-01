@@ -98,8 +98,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const [offlineIds, setOfflineIds] = useState<string[]>([]);
   const [openedDeepLinkId, setOpenedDeepLinkId] = useState("");
   const [preview, setPreview] = useState<{url:string;title:string;mime:string}|null>(null);
-  const [file, setFile] = useState<File | null>(null);
-  const [materialForm, setMaterialForm] = useState({ title: "", description: "", type: "pdf", allow_offline: true });
+  const [materialForm, setMaterialForm] = useState({ title: "", description: "", type: "pdf", resource_url: "" });
   const [sessionForm, setSessionForm] = useState({ title: "", description: "", provider: "zoom", meeting_url: "", starts_at: "", ends_at: "" });
 
   async function load() {
@@ -151,31 +150,34 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
 
   async function addMaterial(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !file || !isTeacher || !isOnline) return;
-    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.ms-powerpoint", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm", "video/mp4", "video/webm", "video/ogg"];
-    if (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024) {
-      setError("Choose a PDF, PowerPoint, DOCX, TXT, image, audio or MP4/WebM/OGG video under 20 MB.");
+    if (!supabase || !isTeacher || !isOnline) return;
+    let resourceUrl: URL;
+    try { resourceUrl = new URL(materialForm.resource_url.trim()); }
+    catch { setError("Enter a valid document or resource link."); return; }
+    if (resourceUrl.protocol !== "https:" && resourceUrl.protocol !== "http:") {
+      setError("Use a web link beginning with https://.");
       return;
     }
     setBusy(true); setError(""); setNotice("");
-    const { data: row, error: rowError } = await supabase.from("course_materials").insert({
-      course_id: course.id, title: materialForm.title.trim() || file.name, description: materialForm.description.trim(),
-      material_type: materialForm.type, storage_path: "pending", file_name: file.name, mime_type: file.type,
-      file_size: file.size, allow_offline: materialForm.allow_offline, status: "draft"
-    }).select("id").single();
-    if (rowError || !row) { setError(rowError?.message || "Could not create the material."); setBusy(false); return; }
-    const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-100);
-    const path = `materials/${course.id}/${row.id}/${Date.now()}-${safeName}`;
-    const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploadError) {
-      await supabase.from("course_materials").delete().eq("id", row.id);
-      setError("Upload failed: " + uploadError.message); setBusy(false); return;
+    const { error: rowError } = await supabase.from("course_materials").insert({
+      course_id: course.id,
+      title: materialForm.title.trim(),
+      description: materialForm.description.trim(),
+      material_type: materialForm.type,
+      storage_path: resourceUrl.toString(),
+      file_name: "External resource link",
+      mime_type: "text/uri-list",
+      file_size: 0,
+      allow_offline: false,
+      status: "draft"
+    });
+    if (rowError) setError(rowError.message);
+    else {
+      setMaterialForm({ title: "", description: "", type: "pdf", resource_url: "" });
+      setNotice("Resource link saved as a draft. Publish it when it is ready for enrolled students.");
+      await load();
     }
-    const { error: updateError } = await supabase.from("course_materials").update({ storage_path: path }).eq("id", row.id);
-    if (updateError) { setError(updateError.message); setBusy(false); return; }
-    setMaterialForm({ title: "", description: "", type: "pdf", allow_offline: true }); setFile(null);
-    setNotice("Material uploaded as a draft. Publish it when it is ready for enrolled students.");
-    await load(); setBusy(false);
+    setBusy(false);
   }
 
   async function publishMaterial(item: Material) {
@@ -280,7 +282,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   const embed = videoUrl ? videoEmbed(videoUrl) : null;
   const directVideo = /\.(mp4|webm|ogg)(\?.*)?$/i.test(videoUrl);
   return <div className="sc-extras">
-    {isTeacher && <nav className="sc-course-content-shortcuts" aria-label="Course content tools"><b>Course content tools</b><button type="button" onClick={()=>document.getElementById("sc-course-materials")?.scrollIntoView({behavior:"smooth",block:"start"})}>Upload notes & files</button><button type="button" onClick={()=>document.getElementById("sc-course-live")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add live-class link</button></nav>}
+    {isTeacher && <nav className="sc-course-content-shortcuts" aria-label="Course content tools"><b>Course content tools</b><button type="button" onClick={()=>document.getElementById("sc-course-materials")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add resource links</button><button type="button" onClick={()=>document.getElementById("sc-course-live")?.scrollIntoView({behavior:"smooth",block:"start"})}>Add live-class link</button></nav>}
     {preview && <div className="sc-material-preview" role="dialog" aria-modal="true" aria-label={preview.title}>
       <div className="sc-material-preview-head"><b>{preview.title}</b><button onClick={()=>{URL.revokeObjectURL(preview.url);setPreview(null)}}>Close</button></div>
       {preview.mime.startsWith("image/") ? <img src={preview.url} alt={preview.title}/> : preview.mime.startsWith("audio/") ? <audio controls autoPlay src={preview.url}>Audio playback is not supported by this browser.</audio> : preview.mime.startsWith("video/") ? <video controls playsInline autoPlay className="sc-material-video" src={preview.url}>Video playback is not supported by this browser.</video> : <iframe src={preview.url} title={preview.title}/>}
@@ -294,22 +296,21 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
     </section>}
 
     <section id="sc-course-materials" className="sc-extra-panel">
-      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>PDFs, slides, documents, images and short audio explanations.</p></div></div>
+      <div className="sc-extra-heading"><div><h3><FileText size={19}/> Notes &amp; slides</h3><p>Share documents, slides and learning resources using Google Drive, OneDrive or another trusted link.</p></div></div>
       {isTeacher && <form className="sc-extra-form" onSubmit={addMaterial}>
         <h4><Plus size={17}/> Add course material</h4>
-        <label>Material title<input required value={materialForm.title} onChange={e=>setMaterialForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Week 1 Biology slides"/></label>
+        <label>Material title<input required value={materialForm.title} onChange={e=>setMaterialForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Week 1 Biology notes"/></label>
         <label>Description<textarea rows={2} value={materialForm.description} onChange={e=>setMaterialForm(v=>({...v,description:e.target.value}))}/></label>
         <div className="sc-extra-grid">
-          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="video">Short video</option><option value="other">Other</option></select></label>
-          <label>Choose file<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.mp4,.webm,.ogv" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
+          <label>Type<select value={materialForm.type} onChange={e=>setMaterialForm(v=>({...v,type:e.target.value}))}><option value="pdf">PDF notes</option><option value="slides">PowerPoint slides</option><option value="document">Document</option><option value="image">Image</option><option value="audio">Audio explanation</option><option value="video">Video</option><option value="other">Other</option></select></label>
+          <label>Document / resource link<input required type="url" value={materialForm.resource_url} onChange={e=>setMaterialForm(v=>({...v,resource_url:e.target.value}))} placeholder="Paste a Google Drive, OneDrive or HTTPS link"/></label>
         </div>
-        <label className="sc-extra-check"><input type="checkbox" checked={materialForm.allow_offline} onChange={e=>setMaterialForm(v=>({...v,allow_offline:e.target.checked}))}/> Allow students to save this file for offline study</label>
-        <small>{file ? file.name + " · " + (file.size/1024/1024).toFixed(1) + " MB" : "Maximum file size: 20 MB. Short MP4, WebM or OGG videos are supported; use a hosted video link for longer lessons."}</small>
-        <button className="sc-primary" disabled={busy || !isOnline || !file}>Upload material as draft</button>
+        <small>Set the sharing permission on the original file so enrolled students can open or download it. ScholarStep does not store a duplicate of the document.</small>
+        <button className="sc-primary" disabled={busy || !isOnline || !materialForm.resource_url.trim()}>Save resource link as draft</button>
       </form>}
       <div className="sc-material-list">
         {materials.filter(m=>m.status==="published" || isTeacher).map(item=><article className="sc-material-row" key={item.id}>
-          <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{item.file_name} · {(item.file_size/1024/1024).toFixed(1)} MB · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
+          <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{/^https?:\\/\\//i.test(item.storage_path)?"External resource link":item.file_name+" · "+(item.file_size/1024/1024).toFixed(1)+" MB"} · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
           <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void (offlineIds.includes(item.id)?removeOfflineCopy(item):saveOffline(item))} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>{offlineIds.includes(item.id)?"Remove offline copy":"Save offline"} {offlineIds.includes(item.id)?<FileText size={14}/>:<Download size={14}/>}</button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
         </article>)}
         {materials.filter(m=>m.status==="published" || isTeacher).length===0&&<p className="sc-extra-muted">No notes or slides have been added to this course yet.</p>}
