@@ -2013,3 +2013,19 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-math-tabs{display:flex;gap:6px;overflow-x:auto;padding:13px 0 10px;scrollbar-width:thin}.fp-math-tabs button{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:1px solid #e1eaf3;border-radius:10px;padding:9px 11px;background:#f7f9fc;color:#60758c;font-size:11px;font-weight:750}.fp-math-tabs button.active{background:#e8f2fc;color:#205f91;border-color:#b9d5ec}
 .fp-math-panel{border:1px solid #e7edf4;background:#fbfcfe;border-radius:13px;padding:14px;display:grid;gap:10px}.fp-math-panel h3{margin:0;color:#2c435d;font-size:15px}.fp-math-panel p,.fp-math-panel small{margin:0;color:#8190a1;font-size:11px;line-height:1.5}.fp-math-panel label{display:grid;gap:5px;color:#53677e;font-size:11px;font-weight:750}.fp-math-panel input,.fp-math-panel textarea,.fp-math-panel select{width:100%;box-sizing:border-box;border:1px solid #dce5ef;border-radius:9px;background:#fff;color:#273c53;padding:10px 11px;font:500 13px 'DM Sans',sans-serif;outline:none}.fp-math-panel input:focus,.fp-math-panel textarea:focus,.fp-math-panel select:focus{border-color:#7eafd6;box-shadow:0 0 0 3px #dceeff}.fp-math-panel textarea{resize:vertical;min-height:68px;font-family:ui-monospace,monospace}.fp-math-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fp-math-actions button,.fp-math-primary{border:1px solid #d7e5f1;border-radius:9px;background:#eaf3fb;color:#245f8e;padding:10px 8px;font-size:12px;font-weight:800}.fp-math-primary{background:#1c6d9f;color:white;border-color:#1c6d9f;justify-self:start;padding:11px 16px}.fp-math-panel pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;background:#102b50;color:#e4f0fb;padding:13px;border-radius:10px;font:600 12px/1.8 ui-monospace,monospace}
 @media(max-width:720px){.fp-math-lab{padding:12px;margin-top:12px}.fp-math-panel{padding:11px}.fp-math-tabs button{padding:8px 10px}.fp-math-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* CBT calculator is a compact movable overlay, separate from the study scientific calculator */
+.fp-cbt-floating-calculator{position:fixed;right:14px;bottom:82px;z-index:120;margin:0;transform-origin:bottom right}
+.fp-cbt-calculator-trigger{display:flex;align-items:center;gap:7px;min-height:40px;padding:9px 13px;border:1px solid #d6e3ef;border-radius:24px;background:#fff;color:#245f8d;box-shadow:0 5px 18px #102b5030;font-size:12px;font-weight:750}
+.fp-cbt-floating-panel{position:absolute;right:0;bottom:48px;width:min(270px,calc(100vw - 30px));max-height:62vh;overflow:auto;padding:9px;border:1px solid #d8e3ef;border-radius:14px;background:#fff;box-shadow:0 14px 42px #102b5040}
+.fp-cbt-floating-panel .fp-calculator-drag-handle{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-bottom:7px;padding:3px 6px;border-radius:8px;background:#eef4fa;color:#52677f;font-size:11px;font-weight:750;touch-action:none;cursor:grab;user-select:none}
+.fp-cbt-floating-panel .fp-calculator-drag-handle button{width:25px;height:25px;border:0;border-radius:7px;background:#dce7f1;color:#29435e;font-size:19px;line-height:1}
+.fp-cbt-floating-panel .fp-calculator-page>small{display:none}
+.fp-cbt-floating-panel .fp-calculator{max-width:none;width:100%;margin:0;padding:0;border:0;border-radius:0;box-shadow:none}
+.fp-cbt-floating-panel .fp-calculator-screen{min-height:62px;padding:8px 10px;border-radius:9px}
+.fp-cbt-floating-panel .fp-calculator-screen output{font-size:25px}
+.fp-cbt-floating-panel .fp-calculator-keys{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+.fp-cbt-floating-panel .fp-calculator-keys button{min-height:39px;border-radius:8px;font-size:15px}
+.fp-cbt-floating-panel .fp-calculator-keys button.zero{grid-column:span 1}
+.fp-cbt-floating-panel .fp-calculator-foot{font-size:9px;margin:6px 0 0}
