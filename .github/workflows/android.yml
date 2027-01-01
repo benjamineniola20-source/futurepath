@@ -53,7 +53,7 @@ jobs:
       - name: Generate Android icon from the website's official ScholarStep logo
         run: |
           mkdir -p assets
-          npx --yes sharp-cli -i public/icon.svg -o assets/icon.png resize 1024 1024
+          npx --yes sharp-cli -i public/icon.png -o assets/icon.png resize 1024 1024
           npx --yes @capacitor/assets@3.0.5 generate --android
 
       - name: Sync Capacitor project
