@@ -33,10 +33,18 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  async function uploadFile(event:FormEvent){
    event.preventDefault();if(!upload)return;
    const path=folder?folder+"/"+upload.name:upload.name;
+   const extension=upload.name.toLowerCase().split(".").pop()||"";
+   const mimeByExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm"};
+   const contentType=mimeByExtension[extension]||upload.type||"application/octet-stream";
    setBusy(true);setError("");setNotice("");
-   const {error:e}=await client.storage.from(bucket).upload(path,upload,{upsert:false,contentType:upload.type||"application/octet-stream"});
-   if(e)setError(e.message);else{setNotice("File uploaded.");setUpload(null);setRefreshKey(v=>v+1)}
-   setBusy(false);
+   try{
+    const {error:e}=await client.storage.from(bucket).upload(path,upload,{upsert:false,contentType,cacheControl:"3600"});
+    if(e){
+     const message=e.message.toLowerCase().includes("mime")?"This bucket does not allow the selected file type ("+contentType+"). Choose a supported document or media file.":e.message;
+     setError(message);
+    }else{setNotice("File uploaded.");setUpload(null);setRefreshKey(v=>v+1)}
+   }catch(e){setError(e instanceof Error?e.message:"Could not upload this file.")}
+   finally{setBusy(false)}
  }
  async function removeFile(item:StorageEntry){
    if(item.id===null)return;
