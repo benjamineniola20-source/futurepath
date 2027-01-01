@@ -1555,7 +1555,7 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .sc-teacher-result-copy{display:grid;gap:4px;min-width:0}
 .sc-teacher-result-copy em{display:flex;align-items:center;gap:4px;font-style:normal;color:#3867a1;font-size:12px;font-weight:650;margin-top:3px}
 .sc-teacher-profile-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(12,24,42,.56);display:flex;align-items:center;justify-content:center;padding:14px}
-.sc-teacher-profile-modal{position:relative;width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:20px;background:#fff;color:#1c2b40;box-shadow:0 24px 70px rgba(0,0,0,.25)}
+.sc-teacher-profile-modal{position:relative;width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:20px;background:#fff;color:#1c2b40;box-shadow:0 24px 70px rgba(0,0,0,.25)}.sc-teacher-portfolio-modal{width:min(900px,100%);max-height:94vh}.sc-teacher-portfolio-body{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px 22px}.sc-teacher-portfolio-body>h3,.sc-teacher-portfolio-body>.sc-teacher-profile-stats,.sc-teacher-portfolio-body>.sc-teacher-tags,.sc-teacher-portfolio-body>p,.sc-teacher-portfolio-body>.sc-teacher-profile-course,.sc-teacher-portfolio-body>.sc-teacher-profile-review,.sc-teacher-portfolio-body>.sc-teacher-profile-contacts,.sc-teacher-portfolio-body>button{grid-column:1/-1}.sc-teacher-portfolio-body>.sc-teacher-profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.sc-teacher-profile-kicker{display:block;margin-bottom:5px;color:#57799b;font-size:9px;letter-spacing:1.3px;font-weight:850}
 .sc-teacher-profile-close{position:absolute;z-index:2;right:12px;top:12px;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#24364d;display:grid;place-items:center}
 .sc-teacher-profile-hero{background:linear-gradient(135deg,#e8eef7,#f7f9fc);padding:20px}
 .sc-teacher-flyer{width:100%;max-height:190px;object-fit:contain;border-radius:12px;background:#fff;margin-bottom:16px}
@@ -1575,7 +1575,7 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .sc-teacher-profile-course small,.sc-teacher-profile-review small{color:#68788d}
 .sc-teacher-profile-review>span{display:flex;gap:2px;color:#e5a32d}
 .sc-profile-follow{position:sticky;bottom:0;width:100%;justify-content:center}
-@media(max-width:600px){.sc-teacher-profile-backdrop{padding:0;align-items:flex-end}.sc-teacher-profile-modal{width:100%;max-height:94vh;border-radius:20px 20px 0 0}.sc-teacher-result{align-items:flex-start}.sc-teacher-result .sc-community-actions{flex-shrink:0}.sc-teacher-result-main{gap:8px}.sc-teacher-avatar{width:40px;height:40px;flex-basis:40px}}
+@media(max-width:760px){.sc-teacher-portfolio-body{grid-template-columns:1fr}.sc-teacher-portfolio-body>.sc-teacher-profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.sc-teacher-profile-backdrop{padding:0;align-items:flex-end}.sc-teacher-profile-modal{width:100%;max-height:94vh;border-radius:20px 20px 0 0}.sc-teacher-portfolio-body{padding:16px}.sc-teacher-result{align-items:flex-start}.sc-teacher-result .sc-community-actions{flex-shrink:0}.sc-teacher-result-main{gap:8px}.sc-teacher-avatar{width:40px;height:40px;flex-basis:40px}}
 
 /* Student teacher-discovery promotion */
 .fp-teacher-discovery-promo{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin:22px 0;padding:20px;border:1px solid #d8e6f4;border-radius:17px;background:linear-gradient(110deg,#eef6ff,#fff)}
