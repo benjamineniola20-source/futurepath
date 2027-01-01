@@ -907,9 +907,6 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
         <button type="button" className="fp-exam-mode-card" onClick={()=>{setWeeklyMockMode(false);setQuizExamType("UTME");setSubjectId("");setSelectedExamSubjects([]);setPracticeMode("single");setError("");setPage("quiz");window.scrollTo(0,0);}}>
           <span className="fp-exam-mode-icon"><ClipboardList size={23}/></span><b>CBT Mode</b><small>Practise by subject and answer questions at your own pace.</small><strong>Open CBT practice <ChevronRight size={15}/></strong>
         </button>
-        <button type="button" className="fp-exam-mode-card" onClick={()=>{setWeeklyMockMode(false);setQuizExamType("UTME");setSubjectId("");setSelectedExamSubjects([]);setPracticeMode("multi");setError("");setPage("quiz");window.scrollTo(0,0);}}>
-          <span className="fp-exam-mode-icon"><Clock3 size={23}/></span><b>Exam Mode</b><small>Build a four-subject UTME mock with a timed examination setup.</small><strong>Set up exam <ChevronRight size={15}/></strong>
-        </button>
         <button type="button" className="fp-exam-mode-card" onClick={()=>{setExamCentreTab("grand-final");void loadSpecialChallenges();}}>
           <span className="fp-exam-mode-icon"><Trophy size={23}/></span><b>Grand Final</b><small>View scheduled final examinations for the selected exam programme.</small><strong>View Grand Final <ChevronRight size={15}/></strong>
         </button>
