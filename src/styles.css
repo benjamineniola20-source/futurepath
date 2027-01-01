@@ -1987,3 +1987,6 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-result-actions .fp-result-review{grid-column:1/-1}
 .fp-result-actions .fp-result-home{background:#edf5fc;border-color:#d8e7f5;color:#286b9f}
 @media(max-width:650px){.fp-result{padding:24px 16px;margin:16px auto}.fp-result-actions{grid-template-columns:1fr}.fp-result-actions .fp-result-review{grid-column:auto}.fp-result-actions button{width:100%;min-height:48px}.fp-result-grade{margin-bottom:16px}}
+
+/* Keep the mobile file input available to the browser while presenting the custom picker button. */
+.fp-admin-form input.fp-resource-file-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important;opacity:0!important}
