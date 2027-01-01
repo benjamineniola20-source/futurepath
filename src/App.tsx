@@ -627,6 +627,11 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     // launched a separate Android activity and could restart the page on return.
     resourceFileInputRef.current?.click();
   }
+  function getStudyResourceMimeType(file:File){
+    const extension=file.name.toLowerCase().split(".").pop()||"";
+    const byExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain"};
+    return byExtension[extension]||file.type||"application/octet-stream";
+  }
   function handleStudyResourceFileChange(event:ChangeEvent<HTMLInputElement>){
     const file=event.target.files?.[0];
     if(!file)return;
@@ -634,28 +639,51 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     if(!["pdf","doc","docx","txt"].includes(extension)){
       setResourceFile(null);setError("Choose a PDF, Word document or TXT file.");event.target.value="";return;
     }
+    if(file.size===0){setResourceFile(null);setError("The selected document is empty. Choose a file with content.");event.target.value="";return;}
     if(file.size>50*1024*1024){
       setResourceFile(null);setError("The study resource must be 50 MB or smaller.");event.target.value="";return;
     }
-    setResourceFile(file);setError("");setNotice("File selected and ready: "+file.name);
+    setResourceFile(file);setError("");setNotice("File selected and ready: "+file.name+" · "+(file.size/1024/1024).toFixed(2)+" MB");
+    event.target.value="";
   }
 
   async function uploadStudyResource(e:FormEvent){
-   e.preventDefault();if(!supabase||!resourceFile)return;
+   e.preventDefault();
+   if(!supabase){setError("The upload service is not configured. Please try again later.");return;}
+   if(!resourceFile){setError("Choose a document before uploading.");return;}
    const extension=resourceFile.name.toLowerCase().split(".").pop()||"";
-   if(!["pdf","doc","docx","txt"].includes(extension)){setError("For now, upload PDFs, Word documents or TXT files. Add video lessons with an external link instead.");return;}
-   if(resourceFile.size>50*1024*1024){setError("The study resource must be 50 MB or smaller.");return;}
-   setBusy(true);setError("");
+   if(!["pdf","doc","docx","txt"].includes(extension)){setError("Choose a PDF, Word document or TXT file.");return;}
+   if(resourceFile.size===0||resourceFile.size>50*1024*1024){setError("Choose a non-empty document that is 50 MB or smaller.");return;}
+   setBusy(true);setError("");setNotice("");
+   let uploadedPath:string|null=null;
    try{
-    const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("Please sign in again.");
-    const safeName=resourceFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");const path=`${user.id}/${Date.now()}-${safeName}`;
-    const {error:uploadError}=await supabase.storage.from("study-resources").upload(path,resourceFile,{upsert:false,contentType:resourceFile.type});
-    if(uploadError)throw uploadError;
-    const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),storage_path:path,file_name:resourceFile.name,mime_type:resourceFile.type||"application/octet-stream",file_size:resourceFile.size,created_by:user.id,published:true});
-    if(dbError){await supabase.storage.from("study-resources").remove([path]);throw dbError}
-    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0});setResourceFile(null);setNotice("Study resource uploaded and published.");await refreshAdminData();
-   }catch(e){setError(e instanceof Error?e.message:"Could not upload the study resource.")}finally{setBusy(false)}
+    const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+    if(sessionError)throw sessionError;
+    const user=sessionData.session?.user;
+    if(!user)throw new Error("Your admin session has expired. Sign in again and retry the upload.");
+    const mimeType=getStudyResourceMimeType(resourceFile);
+    const safeName=resourceFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").replace(/^\.+/,"");
+    const path=user.id+"/"+Date.now()+"-"+safeName;
+    const {error:uploadError}=await supabase.storage.from("study-resources").upload(path,resourceFile,{upsert:false,contentType:mimeType,cacheControl:"3600"});
+    if(uploadError){
+      const detail=uploadError.message.toLowerCase();
+      if(detail.includes("mime"))throw new Error("The storage service rejected this document type ("+mimeType+"). Choose a PDF, DOC, DOCX or TXT file.");
+      if(detail.includes("row-level security")||detail.includes("permission"))throw new Error("This account is not authorised to publish study resources. Sign in with the ScholarStep administrator account.");
+      throw uploadError;
+    }
+    uploadedPath=path;
+    const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),storage_path:path,file_name:resourceFile.name,mime_type:mimeType,file_size:resourceFile.size,created_by:user.id,published:true});
+    if(dbError)throw dbError;
+    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0});setResourceFile(null);
+    if(resourceFileInputRef.current)resourceFileInputRef.current.value="";
+    setNotice("Study resource uploaded and published.");await refreshAdminData();
+   }catch(e){
+    if(uploadedPath){const {error:cleanupError}=await supabase.storage.from("study-resources").remove([uploadedPath]);if(cleanupError)console.error("Could not clean up failed study-resource upload:",cleanupError.message);}
+    const message=e instanceof Error?e.message:"Could not upload the study resource.";
+    setError(message.includes("new row violates row-level security")?"This account is not authorised to publish study resources. Sign in with the ScholarStep administrator account.":message);
+   }finally{setBusy(false);}
   }
+
   async function toggleResource(resource:StudyResource){
    if(!supabase)return;const {error:e}=await supabase.from("study_resources").update({published:!resource.published}).eq("id",resource.id);if(e)setError(e.message);else{setNotice(resource.published?"Resource unpublished.":"Resource published.");await refreshAdminData()}
   }
