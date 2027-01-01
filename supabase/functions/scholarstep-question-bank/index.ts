@@ -232,9 +232,6 @@ Deno.serve(async (req: Request) => {
         };
       }).filter((item): item is NonNullable<typeof item> => item !== null);
       console.log("ALOC question normalization", JSON.stringify({ subject: item.slug, rawCount: raw.length, acceptedCount: questions.length, rejected }));
-      if (questions.length < count) {
-        return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
-      }
       return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
     };
 
