@@ -65,7 +65,15 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
 
   async function readFile(event:ChangeEvent<HTMLInputElement>) {
     const file=event.target.files?.[0]; if(!file) return;
-    setFileName(file.name);setRows([]);setIssues([]);setDuplicates([]);setSelected([]);setMessage("");setError("");
+    setRows([]);setIssues([]);setDuplicates([]);setSelected([]);setMessage("");setError("");setFileName("");
+    if(!/\\.(csv|json)$/i.test(file.name)){
+      setError("This question importer accepts structured CSV or JSON files only. PDF and Word documents need a dedicated document parser; send a sample document so its layout can be supported safely.");
+      event.target.value="";return;
+    }
+    if(file.size===0||file.size>10*1024*1024){
+      setError("Choose a non-empty CSV or JSON file smaller than 10 MB.");event.target.value="";return;
+    }
+    setFileName(file.name);
     const nextFormat=file.name.toLowerCase().endsWith(".json")?"json":"csv";setFormat(nextFormat);
     try {
       const records=toRecords(await file.text(),nextFormat);
@@ -126,7 +134,7 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
   }
 
   return <section className="fp-admin-panel fp-question-import">
-    <div className="fp-admin-panel-head"><div><h2>Import question bank</h2><p>Upload a CSV or JSON file, check the preview, then save selected valid rows as unpublished drafts.</p></div><FileUp size={23}/></div>
+    <div className="fp-admin-panel-head"><div><h2>Import question bank</h2><p>Upload a structured CSV or JSON file, check the preview, then save selected valid rows as unpublished drafts. PDF and Word question documents are not yet supported by this importer.</p></div><FileUp size={23}/></div>
     <div className="fp-import-coverage">
       <div><b>Published question coverage</b><small>Live counts from the question library. Imported questions remain drafts until reviewed and published.</small></div>
       <div className="fp-import-coverage-totals"><span>UTME <b>{questionCoverage.reduce((n,s)=>n+s.utme,0)}</b></span><span>Post-UTME <b>{questionCoverage.reduce((n,s)=>n+s.postUtme,0)}</b></span><span>Practice <b>{questionCoverage.reduce((n,s)=>n+s.practice,0)}</b></span></div>
@@ -134,7 +142,7 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
       {questionCoverage.filter(s=>s.utme===0).length>0&&<details><summary>{questionCoverage.filter(s=>s.utme===0).length} subjects have no published UTME questions</summary><ul>{questionCoverage.filter(s=>s.utme===0).map(s=><li key={s.subject_id}>{s.name}</li>)}</ul></details>}
     </div>
     <div className="fp-import-guidance"><b>Supported columns</b><p><code>subject</code> or <code>subject_id</code>, optional <code>topic</code> or <code>topic_id</code>, <code>question_text</code>, <code>option_a</code>–<code>option_d</code>, <code>correct_option</code>, <code>explanation</code>, <code>exam_type</code>, <code>exam_year</code>, <code>source_label</code>.</p><small>Subject and topic may use their exact names or database IDs. Questions must be original or properly licensed.</small></div>
-    <label className="fp-import-file">Choose CSV or JSON file<input type="file" accept=".csv,.json,text/csv,application/json" onChange={readFile}/></label>
+    <label className="fp-import-file">Choose CSV or JSON file (max 10 MB)<input type="file" accept=".csv,.json,text/csv,application/json" onChange={readFile}/></label>
     {fileName&&<p className="fp-import-file-name">Selected: {fileName} · {format.toUpperCase()}</p>}
     {(rows.length>0||issues.length>0||duplicates.length>0)&&<div className="fp-import-summary"><span><b>{rows.length}</b> valid rows</span><span><b>{issues.length}</b> validation issues</span><span><b>{duplicates.length}</b> duplicate rows</span></div>}
     {issues.length>0&&<div className="fp-import-issues"><b><AlertTriangle size={15}/> Rows needing correction</b>{issues.slice(0,30).map((item,i)=><p key={i}>Row {item.row}: {item.message}</p>)}{issues.length>30&&<small>And {issues.length-30} more issues.</small>}</div>}
