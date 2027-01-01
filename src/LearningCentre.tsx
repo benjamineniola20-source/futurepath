@@ -104,7 +104,6 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [audienceFilter, setAudienceFilter] = useState({ education_level: "All", class_level: "All", subject_name: "", search: "", student_stream: "All" });
   const [studentStream,setStudentStream]=useState("");
   const [lessonForm, setLessonForm] = useState({ title: "", module_title: "Unit 1", summary: "", content: "", video_url: "", attachment_url: "", estimated_minutes: "10" });
-  const [lessonFile, setLessonFile] = useState<File | null>(null);
   const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
   const [documentViewer, setDocumentViewer] = useState<{url:string;name:string;type:string}|null>(null);
 
@@ -474,82 +473,30 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   function startLessonEdit(lesson: Lesson) {
     setEditingLessonId(lesson.id);
     setLessonForm({title:lesson.title,module_title:lesson.module_title||"Unit 1",summary:lesson.summary||"",content:lesson.content||"",video_url:lesson.video_url||"",attachment_url:lesson.attachment_url||"",estimated_minutes:String(lesson.estimated_minutes||0)});
-    setLessonFile(null);
     setNotice("Editing “"+lesson.title+"”. Save your changes below.");
     document.getElementById("teacher-lesson-editor")?.scrollIntoView({behavior:"smooth",block:"start"});
   }
 
   function cancelLessonEdit() {
     setEditingLessonId(null);
-    setLessonFile(null);
     setLessonForm({title:"",module_title:"Unit 1",summary:"",content:"",video_url:"",attachment_url:"",estimated_minutes:"10"});
   }
 
   async function addLesson(event: FormEvent) {
     event.preventDefault();
-    if (!supabase) { setError("ScholarStep storage is not configured. Please contact the administrator."); return; }
-    if (!isOnline) { setError("You appear to be offline. Reconnect and try again."); return; }
-    if (!selectedCourse || selectedCourse.teacher_id !== userId) { setError("Open one of your own courses before adding a lesson or attachment."); return; }
-    const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
-    const lessonMime=lessonFile?uploadMimeType(lessonFile):"";
-    if (lessonFile && (!allowedTypes.includes(lessonMime) || lessonFile.size===0 || lessonFile.size > 20 * 1024 * 1024)) {
-      setError("Choose a non-empty PDF, image, text, DOCX, PowerPoint or audio file under 20 MB.");
-      return;
-    }
-    let videoUrl: string | null = null;
-    if (lessonForm.attachment_url.trim()) { try { const u=new URL(lessonForm.attachment_url.trim()); if(!["https:","http:"].includes(u.protocol)) throw new Error(); } catch { setError("Enter a valid HTTPS document link (for example, a shared Google Drive link)."); return; } }
-    if (lessonForm.video_url.trim()) {
-      try {
-        const parsed = new URL(lessonForm.video_url.trim());
-        const host = parsed.hostname.toLowerCase().replace(/^www\./,"");
-        if (!["http:","https:"].includes(parsed.protocol)) throw new Error("unsupported");
-        videoUrl = parsed.toString();
-      } catch {
-        setError("Enter a valid video or streaming URL beginning with https:// (or leave it empty).");
-        return;
-      }
-    }
-    setBusy(true); setError(""); setNotice("");
-    const payload = {
-      title:lessonForm.title.trim(), module_title:lessonForm.module_title.trim()||"Unit 1", summary:lessonForm.summary.trim(), content:lessonForm.content.trim(),
-      video_url:videoUrl, attachment_url:lessonForm.attachment_url.trim() ? new URL(lessonForm.attachment_url.trim()).toString() : null, estimated_minutes:Math.max(0,Number(lessonForm.estimated_minutes)||0)
-    };
-    if (editingLessonId) {
-      const existingLesson = lessons.find(item=>item.id===editingLessonId);
-      if (!existingLesson) { setError("The lesson could not be found. Refresh and try again."); setBusy(false); return; }
-      let replacementPath: string | null = null;
-      if (lessonFile) {
-        const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
-        replacementPath=`courses/${selectedCourse.id}/${editingLessonId}/${Date.now()}-${safeName}`;
-        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(replacementPath,lessonFile,{contentType:uploadMimeType(lessonFile),upsert:false});
-        if(uploadError){setError("Lesson text was not changed because the replacement file failed to upload: "+uploadError.message);setBusy(false);return;}
-      }
-      const updatePayload = replacementPath ? {...payload,attachment_path:replacementPath} : payload;
-      const {error:updateError}=await supabase.from("course_lessons").update(updatePayload).eq("id",editingLessonId).eq("course_id",selectedCourse.id);
-      if(updateError){
-        if(replacementPath) await supabase.storage.from("scholarstep-course-files").remove([replacementPath]);
-        setError("Lesson changes could not be saved: "+updateError.message);
-        setBusy(false);return;
-      }
-      if(replacementPath && existingLesson.attachment_path) await supabase.storage.from("scholarstep-course-files").remove([existingLesson.attachment_path]);
-      setNotice(replacementPath ? "Lesson updated and its attachment replaced." : "Lesson updated. Its existing attachment was preserved.");
-    } else {
-      const {data:createdLesson,error:addError}=await supabase.from("course_lessons").insert({
-        course_id:selectedCourse.id,...payload,sort_order:lessons.length,status:"draft"
-      }).select("id").single();
-      if(addError||!createdLesson){setError(addError?.message||"The lesson could not be created.");setBusy(false);return;}
-      if(lessonFile){
-        const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
-        const path=`courses/${selectedCourse.id}/${createdLesson.id}/${Date.now()}-${safeName}`;
-        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(path,lessonFile,{contentType:uploadMimeType(lessonFile),upsert:false});
-        if(uploadError){setError("Lesson was created, but its attachment failed to upload: "+uploadError.message);setBusy(false);await openCourse(selectedCourse);return;}
-        const {error:attachError}=await supabase.from("course_lessons").update({attachment_path:path}).eq("id",createdLesson.id);
-        if(attachError){await supabase.storage.from("scholarstep-course-files").remove([path]);setError("The file uploaded but could not be linked: "+attachError.message);setBusy(false);await openCourse(selectedCourse);return;}
-      }
-      setNotice(lessonFile ? "Lesson and attachment saved as a draft." : "Lesson saved as a draft.");
-    }
-    cancelLessonEdit();
-    await openCourse(selectedCourse);
+    if(!supabase||!isOnline||!selectedCourse||selectedCourse.teacher_id!==userId){setError("Open one of your own courses while online before adding a lesson.");return;}
+    let attachmentUrl:string|null=null,videoUrl:string|null=null;
+    try{if(lessonForm.attachment_url.trim()){const u=new URL(lessonForm.attachment_url.trim());if(!["https:","http:"].includes(u.protocol))throw new Error();attachmentUrl=u.toString();}}
+    catch{setError("Enter a valid HTTPS document link.");return;}
+    try{if(lessonForm.video_url.trim()){const u=new URL(lessonForm.video_url.trim());if(!["https:","http:"].includes(u.protocol))throw new Error();videoUrl=u.toString();}}
+    catch{setError("Enter a valid video link beginning with https://.");return;}
+    setBusy(true);setError("");setNotice("");
+    const payload={title:lessonForm.title.trim(),module_title:lessonForm.module_title.trim()||"Unit 1",summary:lessonForm.summary.trim(),content:lessonForm.content.trim(),video_url:videoUrl,attachment_url:attachmentUrl,estimated_minutes:Math.max(0,Number(lessonForm.estimated_minutes)||0)};
+    const result=editingLessonId
+      ? await supabase.from("course_lessons").update(payload).eq("id",editingLessonId).eq("course_id",selectedCourse.id)
+      : await supabase.from("course_lessons").insert({...payload,course_id:selectedCourse.id,sort_order:lessons.length,status:"draft"});
+    if(result.error)setError("Lesson could not be saved: "+result.error.message);
+    else{setNotice(editingLessonId?"Lesson updated.":"Lesson saved as a draft. Add a document link when needed.");cancelLessonEdit();await openCourse(selectedCourse);}
     setBusy(false);
   }
 
