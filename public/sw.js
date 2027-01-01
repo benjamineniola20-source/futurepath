@@ -1,4 +1,4 @@
-const CACHE_NAME = "scholarstep-shell-v4";
+const CACHE_NAME = "scholarstep-shell-v5";
 const APP_BASE = new URL(self.registration.scope).pathname;
 const APP_ENTRY = APP_BASE.endsWith("/") ? APP_BASE : APP_BASE + "/";
 self.addEventListener("install", (event) => {
