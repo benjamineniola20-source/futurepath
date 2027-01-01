@@ -97,7 +97,10 @@ Deno.serve(async (req: Request) => {
     const year = body.year === null || body.year === undefined || body.year === ""
       ? null : Number(body.year);
     const requestedExamType = String(body.examType ?? "UTME").toUpperCase();
-    const providerExamType = requestedExamType === "POST_UTME" ? "post_utme" : requestedExamType.toLowerCase();
+    // ScholarStep labels the exam UTME; ALOC identifies the same examination as JAMB.
+    // Sending "utme" upstream produces a provider 404 because it is not a supported examType.
+    const providerExamType = requestedExamType === "UTME" ? "jamb"
+      : requestedExamType === "POST_UTME" ? "post_utme" : requestedExamType.toLowerCase();
     const institutionName = String(body.institutionName ?? "").trim();
     if (!["UTME", "POST_UTME", "WAEC", "NECO"].includes(requestedExamType)) return json({ error: "Choose UTME, Post-UTME, WAEC or NECO." }, 400);
     if (requestedExamType === "POST_UTME" && !institutionName) return json({ error: "Choose the university for your Post-UTME practice." }, 400);
@@ -137,7 +140,19 @@ Deno.serve(async (req: Request) => {
     }
 
     const base = "https://dev.aloc.com.ng/api/v1";
+    const providerSubjectSlug = (item: {id:string;name:string;slug:string}) => {
+      const normalized = item.slug.toLowerCase().replace(/[_\\s]+/g, "-");
+      const normalizedName = item.name.toLowerCase().replace(/[_\\s]+/g, "-");
+      // ALOC catalog uses "english-language" for English, while local catalog
+      // installations may call the same subject "Use of English".
+      if (["use-of-english", "use-of-english-language", "english", "english-language"].includes(normalized)
+        || ["use-of-english", "use-of-english-language", "english", "english-language"].includes(normalizedName)) {
+        return "english-language";
+      }
+      return item.slug;
+    };
     const fetchSet = async (item: {id:string;name:string;slug:string}, preset?: string) => {
+      const alocSubject = providerSubjectSlug(item);
       const generated = (providerExamType === "jamb" && (mode === "full-mock" || mode === "full-utme" || count > 10)) || (providerExamType === "waec" && count > 15);
       let endpoint: string;
       let init: RequestInit;
@@ -147,7 +162,7 @@ Deno.serve(async (req: Request) => {
           method: "POST",
           headers: { "X-API-Key": apiKey, "Content-Type": "application/json" },
           body: JSON.stringify({
-            subject: item.slug,
+            subject: alocSubject,
             examType: providerExamType,
             preset: preset || (providerExamType === "waec" ? "waec_standard_50" : count > 10 ? "jamb_standard_40" : "micro_test_10"),
             shuffleOptions: true,
@@ -157,7 +172,7 @@ Deno.serve(async (req: Request) => {
         };
       } else {
         const params = new URLSearchParams({
-          subject: item.slug,
+          subject: alocSubject,
           examType: providerExamType,
           country: "NG",
           limit: String(Math.min(count, 15)),
@@ -178,7 +193,7 @@ Deno.serve(async (req: Request) => {
         const diagnostic = {
           status: upstream.status,
           path: endpoint.slice(base.length),
-          subject: item.slug,
+          subject: alocSubject,
           examType: providerExamType,
           mode,
           preset: preset ?? null,
