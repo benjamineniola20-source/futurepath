@@ -655,36 +655,28 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
 
   async function uploadStudyResource(e:FormEvent){
    e.preventDefault();
-   if(!supabase){setError("The upload service is not configured. Please try again later.");return;}
-   if(!resourceForm.source_url.trim()){setError("Paste a document link before publishing.");return;}
-   let sourceUrl="";try{const parsed=new URL(resourceForm.source_url.trim());if(!["https:","http:"].includes(parsed.protocol))throw new Error();sourceUrl=parsed.toString();}catch{setError("Enter a valid document link beginning with https://.");return;}
-   
+   if(!supabase){setError("The resource service is not configured.");return;}
+   let sourceUrl="";
+   try{const parsed=new URL(resourceForm.source_url.trim());if(!["https:","http:"].includes(parsed.protocol))throw new Error();sourceUrl=parsed.toString();}
+   catch{setError("Enter a valid document link beginning with https://.");return;}
    setBusy(true);setError("");setNotice("");
    try{
     const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
     if(sessionError)throw sessionError;
     const user=sessionData.session?.user;
-    if(!user)throw new Error("Your admin session has expired. Sign in again and retry the upload.");
-    const mimeType=getStudyResourceMimeType(resourceFile);
-    const safeName=resourceFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").replace(/^\.+/,"");
-    const path=user.id+"/"+Date.now()+"-"+safeName;
-    const {error:uploadError}=await supabase.storage.from("study-resources").upload(path,resourceFile,{upsert:false,contentType:mimeType,cacheControl:"3600"});
-    if(uploadError){
-      const detail=uploadError.message.toLowerCase();
-      if(detail.includes("mime"))throw new Error("The storage service rejected this document type ("+mimeType+"). Choose a PDF, DOC, DOCX or TXT file.");
-      if(detail.includes("row-level security")||detail.includes("permission"))throw new Error("This account is not authorised to publish study resources. Sign in with the ScholarStep administrator account.");
-      throw uploadError;
-    }
-    uploadedPath=path;
-    const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),storage_path:path,file_name:resourceFile.name,mime_type:mimeType,file_size:resourceFile.size,created_by:user.id,published:true});
+    if(!user)throw new Error("Your administrator session has expired. Sign in again.");
+    const {error:dbError}=await supabase.from("study_resources").insert({
+      title:resourceForm.title.trim(),description:resourceForm.description.trim(),category:resourceForm.category,
+      subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),
+      storage_path:"external-link",source_url:sourceUrl,file_name:"External document link",mime_type:"text/uri-list",
+      file_size:0,created_by:user.id,published:true
+    });
     if(dbError)throw dbError;
-    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0,source_url:""});setResourceFile(null);
-    if(resourceFileInputRef.current)resourceFileInputRef.current.value="";
-    setNotice("Study resource link published.");await refreshAdminData();
-   }catch(e){
-    const message=e instanceof Error?e.message:"Could not upload the study resource.";
-    setError(message.includes("new row violates row-level security")?"This account is not authorised to publish study resources. Sign in with the ScholarStep administrator account.":message);
-   }finally{setBusy(false);}
+    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0,source_url:""});
+    setNotice("Study resource link published.");
+    await refreshAdminData();
+   }catch(e){setError(e instanceof Error?e.message:"Could not publish the resource link.");}
+   finally{setBusy(false);}
   }
 
   async function toggleResource(resource:StudyResource){
