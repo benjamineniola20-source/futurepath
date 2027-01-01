@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
    const value=match[1];
    if (!value || /^(https?:|data:|#)/i.test(value)) continue;
-   const url=new URL(value,self.location.origin);
+   const url=new URL(value,new URL(APP_ENTRY,self.location.origin));
    if(url.origin===self.location.origin && url.pathname.startsWith(APP_BASE)) assets.add(url.href);
   }
   await Promise.allSettled([...assets].map(async url=>{const res=await fetch(url,{cache:"reload"});if(res.ok)await cache.put(url,res);}));
