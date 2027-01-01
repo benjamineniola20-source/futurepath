@@ -1,7 +1,5 @@
-import { FormEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Bell, BookOpen, Brain, Calculator as CalculatorIcon, CheckCircle2, ChevronRight, Clock3, CreditCard, GraduationCap, LayoutDashboard, LogOut, Search, Send, ShieldCheck, Target, Trophy, X, Newspaper, MessageCircle, FileText, ClipboardList, Headphones, Download, Home, UserRound, Users, CalendarDays, Bookmark, BellRing, Settings, MoreHorizontal, Pencil, PlayCircle, Award, Copy } from "lucide-react";
-import { Capacitor } from "@capacitor/core";
-import { FilePicker } from "@capawesome/capacitor-file-picker";
 import { supabase } from "./lib/supabase";
 import { cancelScholarStepNotifications, requestAndScheduleScholarStepNotifications, sendScholarStepTestNotification } from "./lib/notifications";
 import LearningCentre from "./LearningCentre";
@@ -143,6 +141,7 @@ export default function App(){
  const [announcements,setAnnouncements]=useState<Announcement[]>([]),[announcementForm,setAnnouncementForm]=useState({title:"",message:"",category:"General",published:true}),[announcementImage,setAnnouncementImage]=useState<File|null>(null);const [editingAnnouncementId,setEditingAnnouncementId]=useState<string|null>(null);
  const [supportRequests,setSupportRequests]=useState<SupportRequest[]>([]),[supportForm,setSupportForm]=useState({subject:"",message:""});
  const [resources,setResources]=useState<StudyResource[]>([]),[resourceForm,setResourceForm]=useState({title:"",description:"",category:"PDF" as StudyResource["category"],subject_id:"",price_ngn:0}),[resourceFile,setResourceFile]=useState<File|null>(null),[resourceFilter,setResourceFilter]=useState("All"),[newsFilter,setNewsFilter]=useState("All");
+ const resourceFileInputRef=useRef<HTMLInputElement|null>(null);
  const [darkMode,setDarkMode]=useState(()=>typeof localStorage!=="undefined"&&localStorage.getItem("fp-dark-mode")==="true"),[notificationsEnabled,setNotificationsEnabled]=useState(()=>typeof localStorage==="undefined"||localStorage.getItem("fp-notifications-enabled")!=="false"),[readNotificationIds,setReadNotificationIds]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("fp-read-notifications")||"[]")}catch{return []}});
  const [accessTextSize,setAccessTextSize]=useState<"normal"|"large"|"largest">(()=>{const v=localStorage.getItem("fp-access-text-size");return v==="large"||v==="largest"?v:"normal"}),[highContrast,setHighContrast]=useState(()=>localStorage.getItem("fp-high-contrast")==="true"),[reduceMotion,setReduceMotion]=useState(()=>localStorage.getItem("fp-reduce-motion")==="true");
  const [savedResourceIds,setSavedResourceIds]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("fp-saved-resources")||"[]")}catch{return []}}),[profileDraft,setProfileDraft]=useState({full_name:"",phone:"",education_level:"UTME Preparation",class_level:"",learning_goals:"UTME preparation",subjects_of_interest:"",target_university:"",target_course:""}), [editingProfile,setEditingProfile]=useState(true),[calendarTasks,setCalendarTasks]=useState<{id:string;title:string;date:string;done:boolean}[]>(()=>{try{return JSON.parse(localStorage.getItem("fp-study-calendar")||"[]")}catch{return []}}),[calendarDraft,setCalendarDraft]=useState({title:"",date:new Date().toISOString().slice(0,10)});
@@ -636,48 +635,23 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    setBusy(false);
   }
 
-  async function pickStudyResourceFile(){
+  function pickStudyResourceFile(){
     setError("");setNotice("");
-    try{
-      const result=await FilePicker.pickFiles({
-        limit:1,
-        types:[
-          "application/pdf",
-          "application/msword",
-          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "text/plain",
-          "application/octet-stream"
-        ]
-      });
-      const picked=result.files?.[0];
-      if(!picked)return;
-      const extension=picked.name.toLowerCase().split(".").pop()||"";
-      if(!["pdf","doc","docx","txt"].includes(extension)){
-        setError("Choose a PDF, Word document or TXT file.");
-        return;
-      }
-      if(picked.size>50*1024*1024){
-        setError("The study resource must be 50 MB or smaller.");
-        return;
-      }
-      let blob:Blob;
-      if(picked.blob){
-        blob=picked.blob;
-      }else{
-        const source=picked.webPath||(picked.path?Capacitor.convertFileSrc(picked.path):"");
-        if(!source)throw new Error("Android did not return a readable file location. Please try selecting the file again.");
-        const response=await fetch(source);
-        if(!response.ok)throw new Error("ScholarStep could not read the selected document. Please try another file.");
-        blob=await response.blob();
-      }
-      const file=new File([blob],picked.name,{type:picked.mimeType||blob.type||"application/octet-stream",lastModified:picked.modifiedAt||Date.now()});
-      setResourceFile(file);
-      setNotice("File selected: "+file.name);
-    }catch(error){
-      const message=error instanceof Error?error.message:String(error||"");
-      if(/cancel|dismiss/i.test(message))return;
-      setError(message||"Could not open the document picker. Please try again.");
+    // Use the browser/WebView file input directly. The previous native picker
+    // launched a separate Android activity and could restart the page on return.
+    resourceFileInputRef.current?.click();
+  }
+  function handleStudyResourceFileChange(event:ChangeEvent<HTMLInputElement>){
+    const file=event.target.files?.[0];
+    if(!file)return;
+    const extension=file.name.toLowerCase().split(".").pop()||"";
+    if(!["pdf","doc","docx","txt"].includes(extension)){
+      setResourceFile(null);setError("Choose a PDF, Word document or TXT file.");event.target.value="";return;
     }
+    if(file.size>50*1024*1024){
+      setResourceFile(null);setError("The study resource must be 50 MB or smaller.");event.target.value="";return;
+    }
+    setResourceFile(file);setError("");setNotice("File selected and ready: "+file.name);
   }
 
   async function uploadStudyResource(e:FormEvent){
@@ -693,16 +667,16 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     if(uploadError)throw uploadError;
     const {error:dbError}=await supabase.from("study_resources").insert({...resourceForm,subject_id:resourceForm.subject_id||null,price_ngn:Math.max(0,Number(resourceForm.price_ngn)||0),storage_path:path,file_name:resourceFile.name,mime_type:resourceFile.type||"application/octet-stream",file_size:resourceFile.size,created_by:user.id,published:true});
     if(dbError){await supabase.storage.from("study-resources").remove([path]);throw dbError}
-    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0});setResourceFile(null);setNotice("Study resource uploaded and published.");await refreshAdminData();await refresh();
+    setResourceForm({title:"",description:"",category:"PDF",subject_id:"",price_ngn:0});setResourceFile(null);setNotice("Study resource uploaded and published.");await refreshAdminData();
    }catch(e){setError(e instanceof Error?e.message:"Could not upload the study resource.")}finally{setBusy(false)}
   }
   async function toggleResource(resource:StudyResource){
-   if(!supabase)return;const {error:e}=await supabase.from("study_resources").update({published:!resource.published}).eq("id",resource.id);if(e)setError(e.message);else{setNotice(resource.published?"Resource unpublished.":"Resource published.");await refreshAdminData();await refresh()}
+   if(!supabase)return;const {error:e}=await supabase.from("study_resources").update({published:!resource.published}).eq("id",resource.id);if(e)setError(e.message);else{setNotice(resource.published?"Resource unpublished.":"Resource published.");await refreshAdminData()}
   }
   async function deleteResource(resource:StudyResource){
    if(!supabase||!window.confirm("Delete this resource and its uploaded file?"))return;
    const {error:storageError}=await supabase.storage.from("study-resources").remove([resource.storage_path]);if(storageError){setError(storageError.message);return}
-   const {error:e}=await supabase.from("study_resources").delete().eq("id",resource.id);if(e)setError(e.message);else{setNotice("Resource deleted.");await refreshAdminData();await refresh()}
+   const {error:e}=await supabase.from("study_resources").delete().eq("id",resource.id);if(e)setError(e.message);else{setNotice("Resource deleted.");await refreshAdminData()}
   }
   
   async function loadSupportRequests(){
@@ -788,6 +762,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
 
 
  useEffect(()=>{if(page==="admin"&&profile?.role==="admin"){refreshAdminData().catch(e=>setError(e.message||"Could not load admin data."));loadSupportRequests()}},[page,profile?.role]);
+ useEffect(()=>{if(page==="admin"&&profile?.role==="admin"&&(adminTab==="questions"||adminTab==="import")){refreshAdminData().catch(e=>setError(e.message||"Could not load the question library."));}},[page,profile?.role,adminTab]);
  async function loadSpecialChallenges(){
   if(!supabase)return;
   const [c,a]=await Promise.all([supabase.from("special_challenges").select("*").eq("published",true).order("starts_at",{ascending:true}),supabase.from("special_challenge_attempts").select("challenge_id").eq("user_id",(await supabase.auth.getUser()).data.user?.id||"")]);
@@ -1002,7 +977,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
 
        {adminTab==="teachers"&&<article className="fp-admin-panel"><div className="fp-admin-panel-head"><div><h2>Teacher applications</h2><p>Review applicants before they can create and publish courses.</p></div><strong>{teacherApplications.filter(t=>t.application_status==="pending").length} pending</strong></div>{teacherApplications.map(t=><div className="fp-manage-row" key={t.user_id}><div><b>{t.display_name||"Teacher applicant"}</b><small>Teacher ID: {t.teacher_id||"Assigned when application is created"}</small><small>{t.teaching_area||"Teaching area not provided"} · {t.qualification||"Qualification not provided"} · {t.phone||"No phone"} · Applied {new Date(t.created_at).toLocaleDateString()}</small>{t.expertise?.length>0&&<small>Expertise: {t.expertise.join(", ")}</small>}{t.qualification_institution&&<small>Institution: {t.qualification_institution}</small>}{t.teaching_experience&&<small>Experience: {t.teaching_experience}</small>}{t.sample_lesson_url&&<small>Sample lesson: <a href={t.sample_lesson_url} target="_blank" rel="noreferrer">Open sample</a></small>}{t.verification_document_path&&<button className="fp-secondary" onClick={()=>void openTeacherEvidence(t)}>View private qualification evidence</button>}{t.bio&&<p>{t.bio}</p>}<small>Status: {t.application_status}</small></div><div>{t.application_status==="pending"?<><button disabled={busy} onClick={()=>void reviewTeacherApplication(t,"approved")}>Approve</button><button className="danger" disabled={busy} onClick={()=>void reviewTeacherApplication(t,"rejected")}>Reject</button></>:<small>Reviewed</small>}</div></div>)}{!teacherApplications.length&&<p className="fp-empty">No teacher applications have been submitted.</p>}</article>}
       {adminTab==="teacher-maintenance"&&<TeacherMaintenance admin/>}
-      {adminTab==="resources"&&<><article className="fp-admin-panel"><h2>Upload a study resource</h2><p>Upload PDFs, Word documents, text files, syllabuses, novels, brochures and seasonal activity documents. Set a price for paid materials or leave it at zero for free access. Paid files stay locked until an admin approves payment. Students can request access from the material card without entering a separate content password. Maximum file size: 50 MB.</p><form className="fp-admin-form" onSubmit={uploadStudyResource}><label>Resource title<input required minLength={3} maxLength={160} value={resourceForm.title} onChange={e=>setResourceForm(v=>({...v,title:e.target.value}))}/></label><label>Description<textarea value={resourceForm.description} onChange={e=>setResourceForm(v=>({...v,description:e.target.value}))}/></label><div className="fp-form-grid"><label>Category<select value={resourceForm.category} onChange={e=>setResourceForm(v=>({...v,category:e.target.value as StudyResource["category"]}))}>{["PDF","Syllabus","Novel","Brochure","Admissions guide","Seasonal activity","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject (optional)<select value={resourceForm.subject_id} onChange={e=>setResourceForm(v=>({...v,subject_id:e.target.value}))}><option value="">All subjects</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Price (₦)<input type="number" min="0" step="1" value={resourceForm.price_ngn} onChange={e=>setResourceForm(v=>({...v,price_ngn:Math.max(0,Number(e.target.value)||0)}))}/><small>Enter 0 to make this resource free.</small></label></div><div className="fp-resource-file-field"><b>Choose a document</b><button type="button" className="fp-resource-picker-button" onClick={()=>void pickStudyResourceFile()} disabled={busy}><FileText size={17}/> Choose file</button><small className="fp-resource-file-help">PDF, Word or TXT · Maximum 50 MB. Android uses the native document picker so the selected file can return to ScholarStep without losing the form.</small></div>{resourceFile&&<div className="fp-resource-file-selected"><span><FileText size={17}/></span><div><b>{resourceFile.name}</b><small>{(resourceFile.size/1024/1024).toFixed(2)} MB · Ready to upload</small></div><button type="button" onClick={()=>{setResourceFile(null);const input=document.querySelector<HTMLInputElement>(".fp-resource-file-input");if(input)input.value=""}}>Remove</button></div>}<button className="fp-primary" disabled={busy||!resourceFile}>{busy?"Uploading…":"Upload and publish resource"}</button></form></article><article className="fp-admin-panel"><h2>Uploaded resources</h2>{resources.map(r=><div className="fp-manage-row" key={r.id}><div><b>{r.title}</b><small>{r.category} · {r.file_name} · {Number(r.price_ngn)>0?"₦"+Number(r.price_ngn).toLocaleString("en-NG"):"Free"} · {r.published?"Published":"Draft"}</small></div><div><button onClick={()=>toggleResource(r)}>{r.published?"Unpublish":"Publish"}</button><button className="danger" onClick={()=>deleteResource(r)}>Delete</button></div></div>)}{!resources.length&&<p className="fp-empty">No uploaded resources yet.</p>}</article></>}
+      {adminTab==="resources"&&<><article className="fp-admin-panel"><h2>Upload a study resource</h2><p>Upload PDFs, Word documents, text files, syllabuses, novels, brochures and seasonal activity documents. Set a price for paid materials or leave it at zero for free access. Paid files stay locked until an admin approves payment. Students can request access from the material card without entering a separate content password. Maximum file size: 50 MB.</p><form className="fp-admin-form" onSubmit={uploadStudyResource}><label>Resource title<input required minLength={3} maxLength={160} value={resourceForm.title} onChange={e=>setResourceForm(v=>({...v,title:e.target.value}))}/></label><label>Description<textarea value={resourceForm.description} onChange={e=>setResourceForm(v=>({...v,description:e.target.value}))}/></label><div className="fp-form-grid"><label>Category<select value={resourceForm.category} onChange={e=>setResourceForm(v=>({...v,category:e.target.value as StudyResource["category"]}))}>{["PDF","Syllabus","Novel","Brochure","Admissions guide","Seasonal activity","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Subject (optional)<select value={resourceForm.subject_id} onChange={e=>setResourceForm(v=>({...v,subject_id:e.target.value}))}><option value="">All subjects</option>{subjects.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></label><label>Price (₦)<input type="number" min="0" step="1" value={resourceForm.price_ngn} onChange={e=>setResourceForm(v=>({...v,price_ngn:Math.max(0,Number(e.target.value)||0)}))}/><small>Enter 0 to make this resource free.</small></label></div><div className="fp-resource-file-field"><b>Choose a document</b><input ref={resourceFileInputRef} className="fp-resource-file-input" type="file" accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onChange={handleStudyResourceFileChange}/><button type="button" className="fp-resource-picker-button" onClick={pickStudyResourceFile} disabled={busy}><FileText size={17}/> Choose file</button><small className="fp-resource-file-help">PDF, Word or TXT · Maximum 50 MB. The standard Android/browser file chooser is used to keep the upload form active.</small></div>{resourceFile&&<div className="fp-resource-file-selected"><span><FileText size={17}/></span><div><b>{resourceFile.name}</b><small>{(resourceFile.size/1024/1024).toFixed(2)} MB · Ready to upload</small></div><button type="button" onClick={()=>{setResourceFile(null);const input=document.querySelector<HTMLInputElement>(".fp-resource-file-input");if(input)input.value=""}}>Remove</button></div>}<button className="fp-primary" disabled={busy||!resourceFile}>{busy?"Uploading…":"Upload and publish resource"}</button></form></article><article className="fp-admin-panel"><h2>Uploaded resources</h2>{resources.map(r=><div className="fp-manage-row" key={r.id}><div><b>{r.title}</b><small>{r.category} · {r.file_name} · {Number(r.price_ngn)>0?"₦"+Number(r.price_ngn).toLocaleString("en-NG"):"Free"} · {r.published?"Published":"Draft"}</small></div><div><button onClick={()=>toggleResource(r)}>{r.published?"Unpublish":"Publish"}</button><button className="danger" onClick={()=>deleteResource(r)}>Delete</button></div></div>)}{!resources.length&&<p className="fp-empty">No uploaded resources yet.</p>}</article></>}
       {adminTab==="payments"&&<AdminPaymentManager/>}
       {adminTab==="support"&&<article className="fp-admin-panel"><h2>Student support requests</h2><p>Respond to students and update each request status.</p>{supportRequests.map(r=><form className="fp-support-ticket fp-admin-form" key={r.id} onSubmit={e=>{e.preventDefault();const form=e.currentTarget;const reply=(form.elements.namedItem("reply") as HTMLTextAreaElement).value;const status=(form.elements.namedItem("status") as HTMLSelectElement).value;void updateSupportRequest(r.id,status,reply)}}><b>{r.subject}</b><small>{new Date(r.created_at).toLocaleString()}</small><p>{r.message}</p><label>Status<select name="status" defaultValue={r.status}><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label><label>Reply<textarea name="reply" rows={3} defaultValue={r.admin_reply} placeholder="Write a helpful response to the student."/></label><button className="fp-primary">Save response</button></form>)}{!supportRequests.length&&<p className="fp-empty">There are no student support requests yet.</p>}</article>}
       {adminTab==="communications"&&<><article className="fp-admin-panel"><div className="fp-admin-panel-head"><div><h2>WhatsApp Channel</h2><p>Manage the official ScholarStep Channel link shown in the student and teacher Learning Centre.</p></div></div><form className="fp-admin-form" onSubmit={e=>{e.preventDefault();void saveWhatsappSetting()}}><label>WhatsApp Channel link<input type="url" value={whatsappChannelUrl} onChange={e=>setWhatsappChannelUrl(e.target.value)} placeholder="https://whatsapp.com/channel/…"/></label><button className="fp-primary" disabled={busy}>{busy?"Saving…":"Save WhatsApp Channel link"}</button><small>Leave the field empty and save to hide the link.</small></form></article><article className="fp-admin-panel"><div className="fp-admin-panel-head"><div><h2>Communication Centre</h2><p>Prepare email newsletters and phone contact lists for approved campaigns. Respect users' communication preferences and applicable privacy rules.</p></div><strong>{adminContacts.length} accounts</strong></div><div className="fp-admin-toolbar"><button className="fp-secondary" disabled={busy} onClick={()=>void loadAdminContacts()}>Refresh contacts</button><select aria-label="Filter contacts by account type" value={contactFilter} onChange={e=>setContactFilter(e.target.value)}><option value="all">All account types</option><option value="student">Students</option><option value="teacher">Teachers</option><option value="admin">Administrators</option></select></div><div className="fp-admin-toolbar"><button className="fp-secondary" disabled={!contactsLoaded||!adminContacts.length} onClick={()=>copyContactList("email")}><Copy size={15}/> Copy email addresses</button><button className="fp-secondary" disabled={!contactsLoaded||!adminContacts.length} onClick={()=>copyContactList("phone")}><Copy size={15}/> Copy phone numbers</button><button className="fp-primary" disabled={!contactsLoaded||!adminContacts.length} onClick={downloadContactCsv}><Download size={15}/> Download CSV</button></div><div className="fp-admin-table-wrap"><table className="fp-admin-table"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Phone</th></tr></thead><tbody>{adminContacts.filter(x=>contactFilter==="all"||x.role===contactFilter).map(x=><tr key={x.user_id}><td>{x.full_name||"Unnamed account"}</td><td>{x.role}</td><td>{x.email||"—"}</td><td>{x.phone||"—"}</td></tr>)}</tbody></table></div>{!adminContacts.length&&<p className="fp-empty">{contactsLoaded?"No contacts were returned.":"Load the contact list to begin."}</p>}</article></>}
