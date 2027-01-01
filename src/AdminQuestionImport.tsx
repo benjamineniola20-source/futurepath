@@ -66,7 +66,8 @@ export default function AdminQuestionImport({subjects,topics,existingQuestionTex
   async function readFile(event:ChangeEvent<HTMLInputElement>) {
     const file=event.target.files?.[0]; if(!file) return;
     setRows([]);setIssues([]);setDuplicates([]);setSelected([]);setMessage("");setError("");setFileName("");
-    if(!/\\.(csv|json)$/i.test(file.name)){
+    const lowerName=file.name.toLowerCase();
+    if(!lowerName.endsWith(".csv")&&!lowerName.endsWith(".json")){
       setError("This question importer accepts structured CSV or JSON files only. PDF and Word documents need a dedicated document parser; send a sample document so its layout can be supported safely.");
       event.target.value="";return;
     }
