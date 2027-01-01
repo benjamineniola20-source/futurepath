@@ -389,7 +389,12 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   async function publishArtifact(event:FormEvent) {
     event.preventDefault();
-    if(!supabase||!teacher||teacher.application_status!=="approved"||!isOnline||!artifactFile)return;
+    if(!supabase){setError("ScholarStep storage is not configured. Please contact the administrator.");return;}
+    if(!isOnline){setError("You appear to be offline. Reconnect and try uploading again.");return;}
+    if(!teacher){setError("Your teacher profile is still loading. Refresh the page and try again.");return;}
+    if(teacher.application_status!=="approved"){setError("Only approved teacher accounts can publish learning materials.");return;}
+    if(!artifactTitle.trim()){setError("Enter a title for this material before uploading.");return;}
+    if(!artifactFile){setError("Choose a file before selecting Publish artifact.");return;}
     if(artifactFile.size===0||artifactFile.size>25*1024*1024){setError("Choose a non-empty file smaller than 25 MB.");return;}
     setBusy(true);setError("");setNotice("");
     const mimeType=uploadMimeType(artifactFile);
@@ -397,7 +402,13 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     const path=`${userId}/${crypto.randomUUID()}-${safeName}`;
     try{
       const {error:uploadError}=await supabase.storage.from("learning-artifacts").upload(path,artifactFile,{contentType:mimeType,upsert:false,cacheControl:"3600"});
-      if(uploadError)throw uploadError;
+      if(uploadError){
+        const detail=uploadError.message.toLowerCase();
+        if(detail.includes("row-level security")||detail.includes("permission"))throw new Error("Supabase rejected this upload. Confirm that your teacher account is approved and that the file is within your storage allowance.");
+        if(detail.includes("mime")||detail.includes("content type"))throw new Error("This file type is not allowed in ScholarStep storage. Try a PDF, Word document, image or supported audio file.");
+        if(detail.includes("size")||detail.includes("payload"))throw new Error("This file is larger than the storage limit. Choose a smaller file (maximum 25 MB).");
+        throw new Error("File upload failed: "+uploadError.message);
+      }
       const {error:insertError}=await supabase.from("learning_artifacts").insert({creator_id:userId,title:artifactTitle.trim(),description:artifactDescription.trim(),category:artifactCategory,file_path:path,file_name:artifactFile.name,mime_type:mimeType,file_size:artifactFile.size,status:"published"});
       if(insertError){await supabase.storage.from("learning-artifacts").remove([path]);throw insertError;}
       setArtifactTitle("");setArtifactDescription("");setArtifactFile(null);setNotice("Artifact published and is now visible in the Learning Centre.");await load();
@@ -465,7 +476,9 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
 
   async function addLesson(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
+    if (!supabase) { setError("ScholarStep storage is not configured. Please contact the administrator."); return; }
+    if (!isOnline) { setError("You appear to be offline. Reconnect and try again."); return; }
+    if (!selectedCourse || selectedCourse.teacher_id !== userId) { setError("Open one of your own courses before adding a lesson or attachment."); return; }
     const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
     const lessonMime=lessonFile?uploadMimeType(lessonFile):"";
     if (lessonFile && (!allowedTypes.includes(lessonMime) || lessonFile.size===0 || lessonFile.size > 20 * 1024 * 1024)) {
