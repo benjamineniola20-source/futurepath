@@ -16,7 +16,7 @@ async function invokeQuestionBank(body: Record<string, unknown>): Promise<Provid
     // Keep provider names, HTTP status codes and upstream diagnostics out of the student UI.
     throw new Error("Online questions are temporarily unavailable for this selection. Try another subject or use saved practice questions.");
   }
-  if (data?.error) throw new Error("We couldn't find enough questions for that selection. Try another subject or try again later.");
+  if (data?.error) throw new Error(typeof data.message === "string" ? data.message : "We couldn't find enough questions for that selection. Try another subject or try again later.");
   if (!Array.isArray(data?.questions)) throw new Error("The question provider returned an unexpected response.");
   return data as ProviderQuestionResult;
 }
