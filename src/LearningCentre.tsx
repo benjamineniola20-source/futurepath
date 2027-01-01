@@ -973,7 +973,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         cleanUrl.searchParams.delete("materialId");
         window.history.replaceState({}, "", cleanUrl.toString());
       }}>← Back to courses</button>
-      <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>{selectedCourse.teacher_id!==userId&&<TeacherContactCard teacherId={selectedCourse.teacher_id}/>}
+      <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>{selectedCourse.teacher_id!==userId&&<div className="sc-course-teacher-actions"><button type="button" className="sc-secondary" onClick={()=>{const url=new URL(window.location.href);url.searchParams.set("viewTeacher",selectedCourse.teacher_id);window.history.replaceState({}, "",url.toString());setTab("teachers");}}>View teacher profile</button></div>}{selectedCourse.teacher_id!==userId&&<TeacherContactCard teacherId={selectedCourse.teacher_id}/>}}
       {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={grantStudentCourseAccess}>
         <h3>Give a student access</h3>
         <p>Enter the student's permanent ScholarStep ID after confirming their arrangement with you. Access is tied to their account, not a shared PIN or forwarded link.</p>
@@ -992,8 +992,8 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={profile?.role === "teacher" && selectedCourse.teacher_id === userId} activeLesson={activeLesson} />
       <CourseFeedback courseId={selectedCourse.id} lessonId={activeLesson?.id} teacherId={selectedCourse.teacher_id} userId={userId} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} />
 
-      <details className="sc-assignment-area">
-        <summary>Assignments · tasks, submissions and feedback</summary>
+      {(selectedCourse.teacher_id===userId || assignments.some(item=>item.status==="published")) && <details className="sc-assignment-area">
+        <summary>{selectedCourse.teacher_id===userId?"Manage course assignments":"Unit assignments"}</summary>
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createAssignment}>
           <h3><Plus size={18}/> Create an assignment</h3>
           <label>Unit<select value={assignmentForm.module_title} onChange={e=>setAssignmentForm(v=>({...v,module_title:e.target.value}))}>{[...new Set(lessons.map(l=>l.module_title||"Unit 1"))].map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></label><label>Assignment title<input required value={assignmentForm.title} onChange={e => setAssignmentForm(v => ({...v,title:e.target.value}))}/></label>
@@ -1037,7 +1037,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
               </div>}
             </article>;
           })}</section>)}
-      </details>
+      </details>}
 
       <details className="sc-quiz-area">
         <summary>4. Add questions or a quick test</summary>
