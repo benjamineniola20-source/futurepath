@@ -137,6 +137,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [quizDeadline,setQuizDeadline]=useState(0);
   const [quizSecondsLeft,setQuizSecondsLeft]=useState(0);
   const quizAutoSubmitRef = useRef(false);
+  const lastProgressSaveRef = useRef<Record<string,number>>({});
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -229,6 +230,11 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         const target = lessonRows.find(lesson => lesson.id === targetLessonId);
         if (target) setActiveLesson(target);
         else setError("That lesson is not available to this account. Check that you are signed in and enrolled in the course, or that the lesson is marked as a preview.");
+      } else if (profile?.role === "student" && enrolledIds.includes(course.id)) {
+        const progressRows = (progressResult.data || []) as LessonProgress[];
+        const available = lessonRows.filter(lesson => lesson.status === "published");
+        const nextLesson = available.find(lesson => !progressRows.some(item => item.lesson_id === lesson.id && item.completed_at)) || available[0];
+        if (nextLesson) setActiveLesson(nextLesson);
       }
     }
     if (progressResult.error) setError(progressResult.error.message);
@@ -818,6 +824,28 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setBusy(false);
   }
 
+  async function saveLessonPosition(lesson:Lesson, seconds:number) {
+    if (!supabase || !isOnline || !enrolledIds.includes(lesson.course_id) || seconds < 3) return;
+    const now = Date.now();
+    if (now - (lastProgressSaveRef.current[lesson.id] || 0) < 15000) return;
+    lastProgressSaveRef.current[lesson.id] = now;
+    const existing = lessonProgress.find(item => item.lesson_id === lesson.id);
+    const {error:progressError}=await supabase.from("lesson_progress").upsert({
+      lesson_id:lesson.id,
+      student_id:userId,
+      last_position_seconds:Math.floor(seconds),
+      completed_at:existing?.completed_at || null,
+      updated_at:new Date().toISOString()
+    },{onConflict:"lesson_id,student_id"});
+    if (!progressError) {
+      setLessonProgress(old=>[...old.filter(item=>item.lesson_id!==lesson.id),{
+        lesson_id:lesson.id,
+        completed_at:existing?.completed_at || null,
+        last_position_seconds:Math.floor(seconds)
+      }]);
+    }
+  }
+
   async function markLessonComplete(lesson:Lesson) {
     if (!supabase || !isOnline || !enrolledIds.includes(lesson.course_id)) return;
     setBusy(true); setError(""); setNotice("");
@@ -936,7 +964,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         <div className="sc-progress-track"><span style={{width:(visibleLessons.length ? (visibleLessons.filter(item=>lessonProgress.some(p=>p.lesson_id===item.id && p.completed_at)).length/visibleLessons.length)*100 : 0)+"%"}}/></div>
       </div>}
       <div className="sc-lesson-list"><h3>Course units</h3><p>Open a unit to see its lessons and learning materials.</p>{visibleLessons.length === 0 ? <p>No published lessons are available yet.</p> : [...new Set(visibleLessons.map(item=>item.module_title||"Unit 1"))].map((unit,unitIndex)=><section className="sc-course-unit" key={unit}><h4>Unit {unitIndex+1}: {unit.replace(/^Unit\s*\d+\s*[-—:]?\s*/i,"")}</h4>{visibleLessons.filter(item=>(item.module_title||"Unit 1")===unit).map((lesson,index)=><div className="sc-lesson-item" key={lesson.id}><button className="sc-lesson-row" onClick={()=>setActiveLesson(lesson)}><span className="sc-lesson-number">{index+1}</span><span><b>{lesson.title}</b><small>{lesson.summary||"Open lesson"} · {lesson.estimated_minutes} min · {lesson.status}</small></span>{(lesson.attachment_path||lesson.attachment_url)?<FileText size={17}/>:lesson.video_url?<Video size={17}/>:<BookOpen size={17}/>}</button>{selectedCourse.teacher_id===userId&&<div className="sc-lesson-teacher-actions"><button className="sc-secondary" disabled={busy||!isOnline} onClick={()=>startLessonEdit(lesson)}>Edit lesson</button>{lesson.status==="draft"&&<button className="sc-secondary sc-publish-lesson" disabled={busy||!isOnline} onClick={()=>void publishLesson(lesson)}>Publish lesson</button>}</div>}</div>)}<div className="sc-unit-assignments"><b>Assignments for this unit</b>{assignments.filter(a=>(a.module_title||"Unit 1")===unit&&(a.status==="published"||selectedCourse.teacher_id===userId)).map(a=><p key={a.id}>{a.title} · {a.points} marks</p>)}{!assignments.some(a=>(a.module_title||"Unit 1")===unit&&(a.status==="published"||selectedCourse.teacher_id===userId))&&<small>No assignments for this unit yet.</small>}</div></section>)}</div>
-      {activeLesson && <article className="sc-lesson-content"><div className="sc-lesson-navigation"><div><small>PART {Math.max(1,activeLessonIndex+1)} OF {visibleLessons.length}</small><h3>{activeLesson.title}</h3></div><div><button type="button" className="sc-secondary" disabled={!previousLesson} onClick={()=>previousLesson&&setActiveLesson(previousLesson)}>Previous</button><button type="button" className="sc-primary" disabled={!nextLesson} onClick={()=>nextLesson&&setActiveLesson(nextLesson)}>Next lesson</button></div></div>{activeLesson.video_url && <div className="sc-lesson-embedded-video">{isDirectVideoUrl(activeLesson.video_url)?<video controls playsInline preload="metadata" src={activeLesson.video_url}>Your device does not support this video.</video>:getScholarStepEmbed(activeLesson.video_url)?<iframe src={getScholarStepEmbed(activeLesson.video_url)!} title={activeLesson.title+" video"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"/>:null}<a className="sc-lesson-video-link" href={activeLesson.video_url} target="_blank" rel="noopener noreferrer"><Video size={17}/> If the player does not load, open the original video or live stream</a></div>}{(activeLesson.attachment_path||activeLesson.attachment_url) && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open learning material</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)}>Copy document link</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
+      {activeLesson && <article className="sc-lesson-content"><div className="sc-lesson-navigation"><div><small>PART {Math.max(1,activeLessonIndex+1)} OF {visibleLessons.length}</small><h3>{activeLesson.title}</h3></div><div><button type="button" className="sc-secondary" disabled={!previousLesson} onClick={()=>previousLesson&&setActiveLesson(previousLesson)}>Previous</button><button type="button" className="sc-primary" disabled={!nextLesson} onClick={()=>nextLesson&&setActiveLesson(nextLesson)}>Next lesson</button></div></div>{activeLesson.video_url && <div className="sc-lesson-embedded-video">{isDirectVideoUrl(activeLesson.video_url)?<video controls playsInline preload="metadata" src={activeLesson.video_url} onLoadedMetadata={event=>{const saved=lessonProgress.find(item=>item.lesson_id===activeLesson.id)?.last_position_seconds||0;if(saved>0&&saved<event.currentTarget.duration)event.currentTarget.currentTime=saved;}} onTimeUpdate={event=>void saveLessonPosition(activeLesson,event.currentTarget.currentTime)} onPause={event=>void saveLessonPosition(activeLesson,event.currentTarget.currentTime)}>Your device does not support this video.</video>:getScholarStepEmbed(activeLesson.video_url)?<iframe src={getScholarStepEmbed(activeLesson.video_url)!} title={activeLesson.title+" video"} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"/>:null}<a className="sc-lesson-video-link" href={activeLesson.video_url} target="_blank" rel="noopener noreferrer"><Video size={17}/> If the player does not load, open the original video or live stream</a></div>}{(activeLesson.attachment_path||activeLesson.attachment_url) && <p><button className="sc-file-open" onClick={() => void openAttachment(activeLesson)}><FileText size={16}/> Open learning material</button>{selectedCourse.teacher_id===userId && <button className="sc-file-open" onClick={()=>void copyLessonAttachment(activeLesson)}>Copy document link</button>}</p>}<div>{activeLesson.content}</div>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").length>0 && <div className="sc-lesson-quick-tests"><h4>Quick test for this lesson</h4>{courseQuizzes.filter(q=>q.lesson_id===activeLesson.id && q.status==="published").map(q=>{const lessonDone=lessonProgress.some(p=>p.lesson_id===activeLesson.id && p.completed_at);const used=quizAttempts.filter(a=>a.quiz_id===q.id && a.student_id===userId).length;return <div key={q.id}><span>{q.title}</span>{!lessonDone&&<small>Mark this lesson complete to unlock its quick test.</small>}<button className="sc-primary" disabled={busy || !isOnline || !lessonDone || used>=q.attempts_allowed} onClick={()=>void startCourseQuiz(q)}>{used>=q.attempts_allowed?"No attempts remaining":"Take quick test"}</button></div>})}</div>}{enrolledIds.includes(selectedCourse.id) && <button className="sc-primary sc-complete-lesson" disabled={busy || !isOnline || !!lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at)} onClick={()=>void markLessonComplete(activeLesson)}>{lessonProgress.find(p=>p.lesson_id===activeLesson.id && p.completed_at) ? "Lesson completed ✓" : "Mark lesson as complete"}</button>}</article>}
 
       <CourseExtras course={selectedCourse} userId={userId} isOnline={isOnline} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={profile?.role === "teacher" && selectedCourse.teacher_id === userId} activeLesson={activeLesson} />
       <CourseFeedback courseId={selectedCourse.id} lessonId={activeLesson?.id} userId={userId} enrolled={enrolledIds.includes(selectedCourse.id)} isTeacher={selectedCourse.teacher_id === userId || profile?.role === "admin"} />
