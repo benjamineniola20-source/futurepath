@@ -33,6 +33,8 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
  const [selectedTeacher,setSelectedTeacher]=useState<Teacher|null>(null);
  const [profileCourses,setProfileCourses]=useState<TeacherCourse[]>([]);
  const [profileReviews,setProfileReviews]=useState<TeacherReview[]>([]);
+ const [profileReviewCount,setProfileReviewCount]=useState(0);
+ const [profileFollowerCount,setProfileFollowerCount]=useState(0);
  const [profileAnnouncements,setProfileAnnouncements]=useState<Announcement[]>([]);
  const [profileAvatar,setProfileAvatar]=useState("");
  const [profileLoading,setProfileLoading]=useState(false);
@@ -135,16 +137,18 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   if(e)setError(e.message);else{setNotice("Announcement deleted.");await load();}setBusy(false);
  }
  async function openTeacherProfile(t:Teacher){
-  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAnnouncements([]);setProfileAvatar("");
+  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileReviewCount(0);setProfileFollowerCount(0);setProfileAnnouncements([]);setProfileAvatar("");
   if(!supabase){setProfileLoading(false);return;}
-  const [courses,reviews,profile,updates]=await Promise.all([
+  const [courses,reviews,profile,updates,followers]=await Promise.all([
    supabase.from("courses").select("id,title,short_description,category,status,created_at,thumbnail_path").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),
-   supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),
+   supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id",{count:"exact"}).eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),
    supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle(),
-   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,live_url,created_at,expires_at").eq("teacher_id",t.user_id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(10)
+   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,live_url,created_at,expires_at").eq("teacher_id",t.user_id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(10),
+   supabase.rpc("get_teacher_follower_count",{p_teacher_id:t.user_id})
   ]);
   if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);
-  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);
+  if(!reviews.error){setProfileReviews((reviews.data||[]) as TeacherReview[]);setProfileReviewCount(reviews.count||0);}
+  if(!followers.error)setProfileFollowerCount(Number(followers.data||0));
   if(!updates.error)setProfileAnnouncements((updates.data||[]) as Announcement[]);
   const path=String(profile.data?.avatar_path||"");
   if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}
@@ -178,16 +182,16 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
    {!visibleAnnouncements.length&&<p className="sc-community-empty">{isTeacher?"You have not sent any announcements yet.":"Follow a teacher or enrol in their course to receive updates here."}</p>}
   </div>
   {selectedTeacher&&<div className="sc-teacher-profile-backdrop" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setSelectedTeacher(null);}}>
-   <section className="sc-teacher-profile-modal" role="dialog" aria-modal="true" aria-label={selectedTeacher.display_name+" teacher profile"}>
+   <section className="sc-teacher-profile-modal sc-teacher-portfolio-modal" role="dialog" aria-modal="true" aria-label={selectedTeacher.display_name+" teacher profile"}>
     <button type="button" className="sc-teacher-profile-close" aria-label="Close teacher profile" onClick={()=>setSelectedTeacher(null)}><X size={19}/></button>
     <div className="sc-teacher-profile-hero">
      <div className="sc-teacher-profile-identity">
       {(profileAvatar||selectedTeacher.avatar_url)?<img src={profileAvatar||selectedTeacher.avatar_url} alt={selectedTeacher.display_name+" profile"}/>:<span>{selectedTeacher.display_name.slice(0,1).toUpperCase()}</span>}
-      <div><h2>{selectedTeacher.display_name}</h2><small>Teacher ID: {selectedTeacher.teacher_id}</small><small>{selectedTeacher.teaching_area}</small></div>
+      <div><span className="sc-teacher-profile-kicker">SCHOLARSTEP TEACHER PORTFOLIO</span><h2>{selectedTeacher.display_name}</h2><small>Teacher ID: {selectedTeacher.teacher_id}</small><small>{selectedTeacher.teaching_area}</small><small>{profileFollowerCount.toLocaleString()} followers · {profileCourses.length} published courses</small></div>
      </div>
     </div>
-    <div className="sc-teacher-profile-body">
-     <div className="sc-teacher-profile-stats"><span><b>{profileCourses.length}</b><small>Published courses</small></span><span><b>{profileReviews.length?profileAverage.toFixed(1):"—"}</b><small>{profileReviews.length?profileReviews.length+" reviews":"No reviews yet"}</small></span></div>
+    <div className="sc-teacher-profile-body sc-teacher-portfolio-body">
+     <div className="sc-teacher-profile-stats"><span><b>{profileFollowerCount.toLocaleString()}</b><small>Followers</small></span><span><b>{profileCourses.length}</b><small>Published courses</small></span><span><b>{profileReviews.length?profileAverage.toFixed(1):"—"}</b><small>{profileReviewCount?profileReviewCount+" student reviews":"No reviews yet"}</small></span></div>
      {selectedTeacher.expertise?.length>0&&<><h3>Subjects and expertise</h3><div className="sc-teacher-tags">{selectedTeacher.expertise.map(item=><span key={item}>{item}</span>)}</div></>}
      {selectedTeacher.qualification&&<><h3>Qualification</h3><p>{selectedTeacher.qualification}{selectedTeacher.qualification_institution?" · "+selectedTeacher.qualification_institution:""}</p></>}
      {selectedTeacher.teaching_experience&&<><h3>Teaching experience</h3><p>{selectedTeacher.teaching_experience}</p></>}
@@ -195,7 +199,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
      {profileAnnouncements.length>0&&<><h3><Bell size={16}/> Live classes &amp; updates</h3>{profileAnnouncements.map(update=><article className="sc-teacher-profile-course sc-teacher-profile-update" key={update.id}><div><b>{update.title}</b><small>{update.category} · {new Date(update.created_at).toLocaleDateString()}</small><p>{update.message}</p>{update.live_url&&<a href={update.live_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/> Join / open class link</a>}</div></article>)}</>}
      <h3><BookOpen size={16}/> Published courses</h3>
      {profileLoading?<p>Loading teacher profile…</p>:profileCourses.length?profileCourses.map(course=><article className="sc-teacher-profile-course" key={course.id}>{course.thumbnail_path&&<img src={course.thumbnail_path} alt={course.title+" cover"} loading="lazy"/>}<div><b>{course.title}</b><small>{course.category} · {course.short_description}</small><button type="button" className="sc-secondary" onClick={()=>{const url=new URL(window.location.href);url.searchParams.set("courseId",course.id);window.location.assign(url.toString());}}>View course</button></div></article>):<p>No published courses yet.</p>}
-     {profileReviews.length>0&&<><h3><Star size={16}/> Student feedback</h3>{profileReviews.slice(0,5).map(review=><article className="sc-teacher-profile-review" key={review.id}><span>{Array.from({length:5},(_,i)=><Star key={i} size={13} fill={i<review.rating?"currentColor":"none"}/>)}</span><p>{review.review||"Rating submitted."}</p><small>{new Date(review.created_at).toLocaleDateString()}</small></article>)}</>}
+     {profileReviewCount>0&&<><h3><Star size={16}/> Student feedback <small>({profileReviewCount})</small></h3>{profileReviews.map(review=><article className="sc-teacher-profile-review" key={review.id}><span>{Array.from({length:5},(_,i)=><Star key={i} size={13} fill={i<review.rating?"currentColor":"none"}/>)}</span><p>{review.review||"Rating submitted."}</p><small>{new Date(review.created_at).toLocaleDateString()}</small></article>)}</>}
      {selectedTeacher.public_contact_enabled&&<><h3><MessageCircle size={16}/> Contact teacher</h3><div className="sc-teacher-profile-contacts">
       {selectedTeacher.whatsapp_number&&<a href={"https://wa.me/"+selectedTeacher.whatsapp_number.replace(/[^0-9]/g,"")} target="_blank" rel="noreferrer">WhatsApp</a>}
       {selectedTeacher.telegram_url&&<a href={selectedTeacher.telegram_url} target="_blank" rel="noreferrer">Telegram</a>}
