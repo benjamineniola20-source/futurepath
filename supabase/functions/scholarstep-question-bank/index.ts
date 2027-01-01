@@ -232,6 +232,9 @@ Deno.serve(async (req: Request) => {
         };
       }).filter((item): item is NonNullable<typeof item> => item !== null);
       console.log("ALOC question normalization", JSON.stringify({ subject: item.slug, rawCount: raw.length, acceptedCount: questions.length, rejected }));
+      if (questions.length < count) {
+        return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
+      }
       return { questions, tier: payload.meta?.tier ?? null, used: payload.meta?.creditsUsed ?? 0, remaining: payload.meta?.creditsRemaining ?? null };
     };
 
@@ -259,7 +262,13 @@ Deno.serve(async (req: Request) => {
         creditsRemaining = sets.find((set) => set.remaining !== null)?.remaining ?? null;
       } else {
         const set = await fetchSet(subjectList[0]);
-        questions = set.questions.map((q) => ({ ...q, subject_id: subjectList[0].id })).slice(0, count);
+        if (set.questions.length < count) {
+          return json({
+            error: "ALOC returned " + set.questions.length + " complete questions out of " + count + " requested. No incomplete practice was started.",
+            message: "The question provider returned an incomplete set for this subject. Please try again shortly; your attempt has not started."
+          }, 502);
+        }
+        questions = set.questions.slice(0, count).map((q) => ({ ...q, subject_id: subjectList[0].id }));
         tiers = [set.tier]; creditsUsed = set.used; creditsRemaining = set.remaining;
       }
       // The upstream Post-UTME request already includes the chosen institution. Do not
@@ -279,15 +288,22 @@ Deno.serve(async (req: Request) => {
       console.error("ALOC question request failed", status || "unknown");
       const message = status === 400 ? "The question provider rejected the selected subject or request format. Please try another subject."
         : status === 401 ? "The question provider rejected its API key."
-        : status === 403 ? "The question provider plan does not allow this request."
+        : status === 403 ? "The question provider's current plan or API access does not allow this request."
         : status === 404 ? "The provider could not find a matching question set for this subject and exam. Try another subject."
         : status === 429 ? "The question provider is temporarily rate-limiting requests. Try again shortly."
         : "The question provider could not return questions right now.";
+      const studentMessage = status === 403
+        ? "The question provider has declined this request because its current plan or access key does not permit it. This is a provider-side issue, not your ScholarStep account. Please try again later or contact support."
+        : status === 404
+          ? "There is no available question set for this subject and exam yet. Please choose another subject."
+          : status === 429
+            ? "The question provider is busy. Please try again shortly."
+            : "Online questions are temporarily unavailable. Please try again later.";
       return json({ error: status === 404
         ? "We don't have a question set for that subject and exam yet. Please choose another subject."
         : status === 429
           ? "Online questions are busy right now. Please try again shortly."
-          : "Online questions are temporarily unavailable. Please try again later." }, status === 429 ? 429 : 502);
+          : "Online questions are temporarily unavailable. Please try again later.", message: studentMessage }, status === 429 ? 429 : 502);
     }
 
   } catch (error) {
