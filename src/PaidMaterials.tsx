@@ -9,6 +9,7 @@ export type PaidResource = {
   category: string;
   subject_id: string | null;
   storage_path: string;
+  source_url?: string | null;
   file_name: string;
   mime_type: string;
   file_size: number;
@@ -61,6 +62,7 @@ export function ResourceAccessCard({ resource, userId, subjectLabel, isSaved, on
   async function openFile() {
     if (!supabase || (paid && request?.status !== "approved")) return;
     setBusy(true); setMessage("");
+    if(resource.source_url){setBusy(false);window.open(resource.source_url,"_blank","noopener,noreferrer");return;}
     const { data, error } = await supabase.storage.from("study-resources").createSignedUrl(resource.storage_path, 180);
     setBusy(false);
     if (error || !data?.signedUrl) { setMessage(error?.message || "This material is not available right now."); return; }
