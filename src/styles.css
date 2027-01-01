@@ -1927,3 +1927,48 @@ button{transition:background-color .18s ease,border-color .18s ease,box-shadow .
 .fp-dark .fp-resource-file-selected{background:#20364d;border-color:#3a5670}
 .fp-dark .fp-resource-file-selected b{color:#e2edf8}
 .fp-dark .fp-resource-file-selected>button{background:#1a2c40;border-color:#3a5670;color:#dce8f5}
+
+
+/* Compact four-exam selector and clear mode cards for the CBT centre. */
+.fp-exam-type-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 18px}
+.fp-exam-type-tabs button{display:flex;min-width:0;min-height:116px;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 8px;border:1px solid #dfe7ef;border-radius:15px;background:#fff;color:#31465d;text-align:center;cursor:pointer;transition:border-color .16s,background .16s,transform .16s}
+.fp-exam-type-tabs button.active{border-color:#5c91bf;background:#edf5fc;box-shadow:0 0 0 2px #dcecf9}
+.fp-exam-type-tabs button:focus-visible,.fp-exam-mode-card:focus-visible{outline:3px solid #80b6e5;outline-offset:2px}
+.fp-exam-type-tabs button b{font-size:13px;letter-spacing:.2px}
+.fp-exam-type-tabs button small{font-size:10px;line-height:1.35;color:#78899b;max-width:150px}
+.fp-exam-brand-mark{display:grid;place-items:center;width:48px;height:38px;border-radius:10px;background:#f1f5f9;color:#1c4f79;font-size:15px;font-weight:900;letter-spacing:.5px}
+.fp-exam-brand-utme{background:#e9f2fb;color:#1a5686}
+.fp-exam-brand-waec{background:#edf6ed;color:#267344}
+.fp-exam-brand-neco{background:#f4effb;color:#67409b}
+.fp-exam-brand-post-utme{background:#f0f3f7;color:#435d78}
+.fp-exam-mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.fp-exam-mode-card{display:flex;min-width:0;min-height:190px;flex-direction:column;align-items:flex-start;gap:10px;padding:17px;border:1px solid #e2e9f0;border-radius:16px;background:#fff;color:#24384f;text-align:left;cursor:pointer}
+.fp-exam-mode-card:hover{border-color:#a8c6df;background:#fbfdff}
+.fp-exam-mode-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:#edf4fa;color:#28618f}
+.fp-exam-mode-card>b{font-size:15px}
+.fp-exam-mode-card>small{font-size:12px;line-height:1.5;color:#738398;flex:1}
+.fp-exam-mode-card>strong{display:flex;align-items:center;gap:5px;color:#245d8b;font-size:11px}
+.fp-exam-mode-note{padding:17px;border:1px solid #e2e9f0;border-radius:16px;background:#f8fafc}
+.fp-exam-mode-note p{font-size:12px;line-height:1.55;color:#6b7c90}
+.fp-exam-back-row{display:flex;align-items:center;gap:14px;margin:18px 0 8px}
+.fp-exam-back-row h2{margin:0;font-size:19px}
+.fp-resource-picker-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:11px 16px;border:1px solid #a9c2d8;border-radius:10px;background:#eaf3fb;color:#245b87;font-size:13px;font-weight:800;cursor:pointer}
+.fp-resource-picker-button:disabled{opacity:.55;cursor:not-allowed}
+.fp-dark .fp-exam-type-tabs button,.fp-dark .fp-exam-mode-card{background:#192b40;border-color:#344b62;color:#e4edf6}
+.fp-dark .fp-exam-type-tabs button.active{background:#203b55;border-color:#6d9fc8}
+.fp-dark .fp-exam-type-tabs button small,.fp-dark .fp-exam-mode-card>small{color:#a7b8ca}
+.fp-dark .fp-exam-mode-note{background:#192b40;border-color:#344b62;color:#e4edf6}
+.fp-dark .fp-resource-picker-button{background:#29435d;border-color:#425c76;color:#e2edf8}
+@media(max-width:700px){
+ .fp-exam-type-tabs{gap:6px;margin:15px 0}
+ .fp-exam-type-tabs button{min-height:102px;padding:9px 4px;border-radius:12px}
+ .fp-exam-type-tabs button b{font-size:12px}
+ .fp-exam-type-tabs button small{font-size:9px;line-height:1.25}
+ .fp-exam-brand-mark{width:42px;height:34px;font-size:13px}
+ .fp-exam-mode-grid{grid-template-columns:1fr;gap:9px}
+ .fp-exam-mode-card{min-height:0;padding:14px;display:grid;grid-template-columns:42px 1fr;column-gap:11px;align-items:center}
+ .fp-exam-mode-icon{grid-row:span 3}
+ .fp-exam-mode-card>small{grid-column:2}
+ .fp-exam-mode-card>strong{grid-column:2}
+ .fp-exam-back-row{align-items:flex-start;flex-direction:column}
+}
