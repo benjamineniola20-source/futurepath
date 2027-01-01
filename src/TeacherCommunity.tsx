@@ -147,6 +147,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}
   setProfileLoading(false);
  }
+ useEffect(()=>{if(!teachers.length)return;const params=new URLSearchParams(window.location.search);const target=params.get("viewTeacher");if(!target)return;const match=teachers.find(t=>t.user_id===target||t.teacher_id===target);if(match){void openTeacherProfile(match);params.delete("viewTeacher");const url=new URL(window.location.href);url.search=params.toString();window.history.replaceState({}, "",url.toString());}},[teachers]);
  const profileAverage=profileReviews.length?profileReviews.reduce((sum,r)=>sum+r.rating,0)/profileReviews.length:0;
  const visibleAnnouncements=isTeacher?announcements.filter(a=>a.teacher_id===userId):announcements;
  const visibleTeachers=teachers.filter(t=>(area==="All areas"||t.teaching_area===area)&&(!search.trim()||[t.display_name,t.teacher_id,t.teaching_area,...(t.expertise||[]),t.bio||""].some(v=>(v||"").toLowerCase().includes(search.toLowerCase()))));
