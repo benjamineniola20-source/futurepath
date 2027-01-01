@@ -562,7 +562,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   const [s,a,q,n,c,an,res,teachers,courses,studentTotal,teacherTotal,attemptTotal,questionTotal,courseTotal]=await Promise.all([
    client.from("profiles").select("id,full_name,role,created_at").order("created_at",{ascending:false}).limit(500),
    client.from("attempts").select("id,user_id,subject_id,score_percent,correct_answers,total_questions,started_at,submitted_at,mode").order("submitted_at",{ascending:false}).limit(500),
-   loadAllQuestions(),
+   (adminTab==="questions"||adminTab==="import"?loadAllQuestions():Promise.resolve(adminQuestions)),
    client.from("study_notes").select("id,subject_id,topic_id,title,summary,content,published,created_at").order("created_at",{ascending:false}).limit(300),
    client.from("special_challenges").select("*").order("starts_at",{ascending:false}).limit(100),
    client.from("announcements").select("id,title,message,category,published,created_at").order("created_at",{ascending:false}).limit(100),
