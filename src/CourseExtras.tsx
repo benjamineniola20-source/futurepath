@@ -191,6 +191,10 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
   async function openMaterial(item: Material) {
     setError("");
     try {
+      if (item.storage_path.startsWith("https://") || item.storage_path.startsWith("http://")) {
+        window.open(item.storage_path, "_blank", "noopener,noreferrer");
+        return;
+      }
       const cached = await getOffline(item.id);
       if (!isOnline && cached) {
         const url = URL.createObjectURL(cached.blob);
@@ -310,7 +314,7 @@ export default function CourseExtras({ course, userId, isOnline, enrolled, isTea
       </form>}
       <div className="sc-material-list">
         {materials.filter(m=>m.status==="published" || isTeacher).map(item=><article className="sc-material-row" key={item.id}>
-          <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{/^https?:\\/\\//i.test(item.storage_path)?"External resource link":item.file_name+" · "+(item.file_size/1024/1024).toFixed(1)+" MB"} · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
+          <div className="sc-material-icon"><FileText size={19}/></div><div className="sc-material-info"><b>{item.title}</b><small>{(item.storage_path.startsWith("https://") || item.storage_path.startsWith("http://")) ? "External resource link" : item.file_name+" · "+(item.file_size/1024/1024).toFixed(1)+" MB"} · {item.status}</small>{item.description&&<p>{item.description}</p>}</div>
           <div className="sc-material-actions"><button onClick={()=>void openMaterial(item)} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>Open</button>{item.allow_offline&&<button onClick={()=>void (offlineIds.includes(item.id)?removeOfflineCopy(item):saveOffline(item))} disabled={busy || (!isOnline && !offlineIds.includes(item.id))}>{offlineIds.includes(item.id)?"Remove offline copy":"Save offline"} {offlineIds.includes(item.id)?<FileText size={14}/>:<Download size={14}/>}</button>}{isTeacher&&item.status==="draft"&&<button onClick={()=>void publishMaterial(item)} disabled={busy || !isOnline}>Publish</button>}{isTeacher&&item.status==="published"&&<button onClick={()=>void shareMaterial(item)} disabled={busy || !isOnline}>Copy share link</button>}</div>
         </article>)}
         {materials.filter(m=>m.status==="published" || isTeacher).length===0&&<p className="sc-extra-muted">No notes or slides have been added to this course yet.</p>}
