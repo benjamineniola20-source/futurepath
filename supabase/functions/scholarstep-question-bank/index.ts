@@ -283,7 +283,11 @@ Deno.serve(async (req: Request) => {
         : status === 404 ? "The provider could not find a matching question set for this subject and exam. Try another subject."
         : status === 429 ? "The question provider is temporarily rate-limiting requests. Try again shortly."
         : "The question provider could not return questions right now.";
-      return json({ error: message, providerStatus: status || null }, status === 429 ? 429 : 502);
+      return json({ error: status === 404
+        ? "We don't have a question set for that subject and exam yet. Please choose another subject."
+        : status === 429
+          ? "Online questions are busy right now. Please try again shortly."
+          : "Online questions are temporarily unavailable. Please try again later." }, status === 429 ? 429 : 502);
     }
 
   } catch (error) {
