@@ -19,7 +19,6 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
- const [upload,setUpload]=useState<File|null>(null);
  const [refreshKey,setRefreshKey]=useState(0);
  const current=BUCKETS.find(b=>b.id===bucket)||BUCKETS[0];
  const load=useCallback(async()=>{
@@ -68,7 +67,6 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
    <div className="fp-admin-storage-toolbar"><div><b>{current.label}</b><small>{current.privacy} bucket · {folder?"/"+folder:"Root"}</small></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search current folder…"/></div>
    {folder&&<button type="button" className="fp-secondary" onClick={()=>setFolder(parent)}>← {parent?"Parent folder":"Bucket root"}</button>}
    {error&&<p className="fp-alert error">{error}</p>}{notice&&<p className="fp-alert success">{notice}</p>}
-   <form className="fp-admin-storage-upload" onSubmit={uploadFile}><label>Upload a file into {folder||"bucket root"}<input type="file" required onChange={e=>setUpload(e.target.files?.[0]||null)}/></label><button className="fp-primary" disabled={busy||!upload}>{busy?"Working…":"Upload file"}</button></form>
    <div className="fp-admin-storage-list"><div className="fp-admin-storage-row header"><b>Name</b><b>Type / size</b><b>Actions</b></div>
     {busy&&!entries.length&&<p className="fp-empty">Loading storage files…</p>}
     {visible.map(item=>{const isFolder=item.id===null;const size=Number(item.metadata?.size||0);return <div className="fp-admin-storage-row" key={item.name}><div><b>{isFolder?"📁 ":"📄 "}{item.name}</b><small>{item.updated_at?new Date(item.updated_at).toLocaleString():""}</small></div><span>{isFolder?"Folder":item.metadata?.mimetype?String(item.metadata.mimetype):"File"}{!isFolder&&size?" · "+(size/1024/1024).toFixed(2)+" MB":""}</span><div className="fp-admin-storage-actions">{isFolder?<button type="button" onClick={()=>openFolder(item.name)}>Open</button>:<><button type="button" disabled={busy} onClick={()=>void downloadFile(item)}>Open / download</button><button type="button" disabled={busy} onClick={()=>void renameFile(item)}>Rename</button><button type="button" className="danger" disabled={busy} onClick={()=>void removeFile(item)}>Delete</button></>}</div></div>})}
