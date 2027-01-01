@@ -256,7 +256,7 @@ export default function App(){
     const restoredIndex=Math.max(0,Math.min(restoredQuestions.length-1,Number.isInteger(exam.index)?exam.index:0));
     const validAnswers=Object.fromEntries(Object.entries(exam.answers||{}).filter(([id,value])=>restoredQuestions.some(question=>question.id===id)&&Number.isInteger(value)&&value>=0&&value<=3));
     setQuestions(restoredQuestions);setAnswers(validAnswers);setFlagged(exam.flagged||{});setIndex(restoredIndex);
-    setQuizMode(exam.mode==="mock"?"mock":"quiz");setSubjectId(exam.subjectId||restoredQuestions[0].subject_id);setExamStartedAt(exam.startedAt||Date.now());setExamDeadline(exam.deadline||0);setIsFullExam(Boolean(exam.isFullExam));
+    setQuizMode(exam.mode==="mock"?"mock":"quiz");setSubjectId(exam.subjectId||restoredQuestions[0].subject_id);setExamStartedAt(exam.startedAt||Date.now());setExamDeadline(Number.isFinite(exam.pausedRemainingSeconds)?Date.now()+Math.max(0,exam.pausedRemainingSeconds)*1000:(exam.deadline||0));setSecondsLeft(Number.isFinite(exam.pausedRemainingSeconds)?Math.max(0,exam.pausedRemainingSeconds):Math.max(0,Math.ceil(((exam.deadline||Date.now())-Date.now())/1000)));setIsFullExam(Boolean(exam.isFullExam));
     if(exam.isFullExam&&exam.deadline&&exam.startedAt)setFullExamDurationMinutes(Math.max(5,Math.min(240,Math.round((exam.deadline-exam.startedAt)/60000))));
     setStarted(true);setPage("quiz");
    }).catch(()=>{});
@@ -265,6 +265,22 @@ export default function App(){
   if(started&&questions.length){
    saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000,isFullExam}).catch(()=>{});
   }
+ },[started,questions,answers,flagged,index,quizMode,examStartedAt,examDeadline,quizDurationMinutes,isFullExam]);
+ useEffect(()=>{
+  if(!started||!questions.length)return;
+  const pauseExamForBackground=()=>{
+   const fallbackDuration=(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000;
+   const end=examDeadline||examStartedAt+fallbackDuration;
+   const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
+   const pausedDeadline=Date.now()+remaining*1000;
+   setExamDeadline(pausedDeadline);
+   setSecondsLeft(remaining);
+   void saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:pausedDeadline,isFullExam,pausedRemainingSeconds:remaining}).catch(()=>{});
+  };
+  const onVisibilityChange=()=>{if(document.visibilityState==="hidden")pauseExamForBackground();};
+  document.addEventListener("visibilitychange",onVisibilityChange);
+  window.addEventListener("pagehide",pauseExamForBackground);
+  return()=>{document.removeEventListener("visibilitychange",onVisibilityChange);window.removeEventListener("pagehide",pauseExamForBackground);};
  },[started,questions,answers,flagged,index,quizMode,examStartedAt,examDeadline,quizDurationMinutes,isFullExam]);
  useEffect(()=>{
   const syncWhenAvailable=()=>{if(navigator.onLine){setIsOnline(true);syncPendingOfflineAttempts().then(()=>refresh()).catch(()=>{})}};
