@@ -4,7 +4,6 @@ const CHANNEL_URL = "https://whatsapp.com/channel/0029VbEE2Ik6mYPU06mQnA1m";
 
 export default function FloatingWhatsApp() {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
-  const [hidden, setHidden] = useState(false);
   const drag = useRef({ active: false, moved: false, offsetX: 0, offsetY: 0 });
 
   function onPointerDown(event: ReactPointerEvent<HTMLAnchorElement>) {
@@ -39,8 +38,6 @@ export default function FloatingWhatsApp() {
     }
   }
 
-  if (hidden) return null;
-
   return (
     <div className="fp-whatsapp-wrap">
     <a
@@ -62,7 +59,6 @@ export default function FloatingWhatsApp() {
       </svg>
       <span className="fp-whatsapp-tooltip">Join our WhatsApp channel</span>
     </a>
-    <button type="button" className="fp-whatsapp-hide" aria-label="Hide WhatsApp shortcut" title="Hide WhatsApp shortcut" onClick={() => setHidden(true)}>×</button>
     </div>
   );
 }
