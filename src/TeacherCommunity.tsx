@@ -144,7 +144,8 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
    supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,live_url,created_at,expires_at").eq("teacher_id",t.user_id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(10)
   ]);
   if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);
-  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);\n  if(!updates.error)setProfileAnnouncements((updates.data||[]) as Announcement[]);
+  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);
+  if(!updates.error)setProfileAnnouncements((updates.data||[]) as Announcement[]);
   const path=String(profile.data?.avatar_path||"");
   if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}
   setProfileLoading(false);
