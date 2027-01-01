@@ -256,7 +256,7 @@ export default function App(){
     const restoredIndex=Math.max(0,Math.min(restoredQuestions.length-1,Number.isInteger(exam.index)?exam.index:0));
     const validAnswers=Object.fromEntries(Object.entries(exam.answers||{}).filter(([id,value])=>restoredQuestions.some(question=>question.id===id)&&Number.isInteger(value)&&value>=0&&value<=3));
     setQuestions(restoredQuestions);setAnswers(validAnswers);setFlagged(exam.flagged||{});setIndex(restoredIndex);
-    setQuizMode(exam.mode==="mock"?"mock":"quiz");setSubjectId(exam.subjectId||restoredQuestions[0].subject_id);setExamStartedAt(exam.startedAt||Date.now());setExamDeadline(exam.deadline||null);setIsFullExam(Boolean(exam.isFullExam));
+    setQuizMode(exam.mode==="mock"?"mock":"quiz");setSubjectId(exam.subjectId||restoredQuestions[0].subject_id);setExamStartedAt(exam.startedAt||Date.now());setExamDeadline(exam.deadline||0);setIsFullExam(Boolean(exam.isFullExam));
     if(exam.isFullExam&&exam.deadline&&exam.startedAt)setFullExamDurationMinutes(Math.max(5,Math.min(240,Math.round((exam.deadline-exam.startedAt)/60000))));
     setStarted(true);setPage("quiz");
    }).catch(()=>{});
