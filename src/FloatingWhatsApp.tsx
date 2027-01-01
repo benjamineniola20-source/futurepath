@@ -4,6 +4,7 @@ const CHANNEL_URL = "https://whatsapp.com/channel/0029VbEE2Ik6mYPU06mQnA1m";
 
 export default function FloatingWhatsApp() {
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const [hidden, setHidden] = useState(false);
   const drag = useRef({ active: false, moved: false, offsetX: 0, offsetY: 0 });
 
   function onPointerDown(event: ReactPointerEvent<HTMLAnchorElement>) {
