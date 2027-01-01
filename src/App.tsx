@@ -263,7 +263,7 @@ export default function App(){
  },[]);
  useEffect(()=>{
   if(started&&questions.length){
-   saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000,isFullExam}).catch(()=>{});
+   saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000,isFullExam,pausedRemainingSeconds:Math.max(0,Math.ceil(((examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000)-Date.now())/1000))}).catch(()=>{});
   }
  },[started,questions,answers,flagged,index,quizMode,examStartedAt,examDeadline,quizDurationMinutes,isFullExam]);
  useEffect(()=>{
