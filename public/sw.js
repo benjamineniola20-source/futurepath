@@ -8,7 +8,7 @@ self.addEventListener("install", (event) => {
   if (!response.ok) throw new Error("ScholarStep app shell could not be cached");
   await cache.put(APP_ENTRY, response.clone());
   const html = await response.text();
-  const assets = new Set([APP_BASE+"manifest.webmanifest",APP_BASE+"icon.svg"]);
+  const assets = new Set([APP_BASE+"manifest.webmanifest",APP_BASE+"icon.png"]);
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
    const value=match[1];
    if (!value || /^(https?:|data:|#)/i.test(value)) continue;
