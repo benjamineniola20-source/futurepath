@@ -1040,7 +1040,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       </details>}
 
       <details className="sc-quiz-area">
-        <summary>4. Add questions or a quick test</summary>
+        <summary>{selectedCourse.teacher_id===userId?"Manage course quizzes":"Course quizzes"}</summary>
         {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={createCourseQuiz}>
           <h3><Plus size={18}/> Add questions after teaching</h3><p>Create a short test for the whole course or attach it to a specific part. You can choose existing questions or write your own.</p>
           <label>Quiz title<input required value={quizForm.title} onChange={e=>setQuizForm(v=>({...v,title:e.target.value}))} placeholder="e.g. Cell Biology – Lesson 2"/></label>
