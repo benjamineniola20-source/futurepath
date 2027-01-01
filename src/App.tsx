@@ -116,7 +116,7 @@ export default function App(){
  const adminPageRestoreChecked=useRef(false);
  const [adminMoreOpen,setAdminMoreOpen]=useState(false);
  const [specialChallenges,setSpecialChallenges]=useState<any[]>([]),[challengeAttemptedIds,setChallengeAttemptedIds]=useState<string[]>([]);
- const [challengeForm,setChallengeForm]=useState({title:"",description:"",challenge_type:"weekly" as "weekly"|"grand_mock",certificate_enabled:false,certificate_min_score:"50",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[] as string[],published:true});
+ const [challengeForm,setChallengeForm]=useState({title:"",description:"",challenge_type:"grand_mock" as "weekly"|"grand_mock",certificate_enabled:false,certificate_min_score:"50",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[] as string[],published:true});
  const [activeChallenge,setActiveChallenge]=useState<any>(null),[challengeQuestions,setChallengeQuestions]=useState<any[]>([]),[challengeAnswers,setChallengeAnswers]=useState<Record<string,number>>({}),[challengeAttemptId,setChallengeAttemptId]=useState<string|null>(null),[challengeDeadline,setChallengeDeadline]=useState(0),[challengeSecondsLeft,setChallengeSecondsLeft]=useState(0),[challengeResult,setChallengeResult]=useState<any>(null),[challengeLeaderboard,setChallengeLeaderboard]=useState<any[]>([]),[challengeIndex,setChallengeIndex]=useState(0);
  const [adminStudents,setAdminStudents]=useState<AdminStudent[]>([]),[teacherApplications,setTeacherApplications]=useState<TeacherApplication[]>([]),[adminAttempts,setAdminAttempts]=useState<AdminAttempt[]>([]),[adminQuestions,setAdminQuestions]=useState<AdminQuestion[]>([]),[adminNotes,setAdminNotes]=useState<AdminNote[]>([]);
  const [adminCourses,setAdminCourses]=useState<AdminCourse[]>([]);
@@ -163,15 +163,28 @@ export default function App(){
    });
    void syncPendingOfflineAttempts().catch(syncError=>console.warn("Offline attempt sync will retry later:",syncError));
    const client=supabase;
+   const {data:authData}=await supabase.auth.getUser();
+   const authUser=authData.user;
    const [p,a]=await Promise.all([
-    supabase.from("profiles").select("full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course,scholarstep_id,avatar_path").eq("id",(await supabase.auth.getUser()).data.user?.id||"").maybeSingle(),
+    supabase.from("profiles").select("full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course,scholarstep_id,avatar_path").eq("id",authUser?.id||"").maybeSingle(),
     supabase.from("attempts").select("id,client_attempt_id,subject_id,score_percent,correct_answers,total_questions,started_at,mode").order("started_at",{ascending:false}).limit(100)
    ]);
-   if(p.data){let loadedProfile=p.data;const authUser=(await supabase.auth.getUser()).data.user;if(loadedProfile.role==="student"&&!loadedProfile.scholarstep_id&&authUser){const {data:repairedProfile,error:repairError}=await supabase.from("profiles").update({scholarstep_id:null}).eq("id",authUser.id).select("full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course,scholarstep_id,avatar_path").maybeSingle();if(repairedProfile)loadedProfile=repairedProfile;else if(repairError)console.warn("Could not refresh the automatic ScholarStep ID:",repairError.message)}setProfile(loadedProfile);if(loadedProfile.role==="student"&&loadedProfile.scholarstep_id)localStorage.setItem("scholarstep-offline-student-id",loadedProfile.scholarstep_id);const meta=authUser?.user_metadata||{};const googleIdentity=authUser?.identities?.find(identity=>identity.provider==="google")?.identity_data||{};const googlePhoto=String(meta.picture||meta.avatar_url||googleIdentity.picture||googleIdentity.avatar_url||"");if(loadedProfile.avatar_path){const signed=await supabase.storage.from("profile-avatars").createSignedUrl(loadedProfile.avatar_path,3600);setAvatarUrl(signed.data?.signedUrl||googlePhoto)}else setAvatarUrl(googlePhoto);setEditingProfile(false);setProfileDraft({full_name:loadedProfile.full_name||"",phone:loadedProfile.phone||"",education_level:loadedProfile.education_level||"UTME Preparation",class_level:loadedProfile.class_level||"",learning_goals:(loadedProfile.learning_goals||[]).join(", "),subjects_of_interest:(loadedProfile.subjects_of_interest||[]).join(", "),target_university:loadedProfile.target_university||"",target_course:loadedProfile.target_course||""})}
+   if(p.data){let loadedProfile=p.data;if(loadedProfile.role==="student"&&!loadedProfile.scholarstep_id&&authUser){const {data:repairedProfile,error:repairError}=await supabase.from("profiles").update({scholarstep_id:null}).eq("id",authUser.id).select("full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course,scholarstep_id,avatar_path").maybeSingle();if(repairedProfile)loadedProfile=repairedProfile;else if(repairError)console.warn("Could not refresh the automatic ScholarStep ID:",repairError.message)}setProfile(loadedProfile);if(loadedProfile.role==="student"&&loadedProfile.scholarstep_id)localStorage.setItem("scholarstep-offline-student-id",loadedProfile.scholarstep_id);const meta=authUser?.user_metadata||{};const googleIdentity=authUser?.identities?.find(identity=>identity.provider==="google")?.identity_data||{};const googlePhoto=String(meta.picture||meta.avatar_url||googleIdentity.picture||googleIdentity.avatar_url||"");setAvatarUrl(googlePhoto);if(loadedProfile.avatar_path){void supabase.storage.from("profile-avatars").createSignedUrl(loadedProfile.avatar_path,3600).then(({data})=>{if(data?.signedUrl)setAvatarUrl(data.signedUrl)}).catch(()=>{})}setEditingProfile(false);setProfileDraft({full_name:loadedProfile.full_name||"",phone:loadedProfile.phone||"",education_level:loadedProfile.education_level||"UTME Preparation",class_level:loadedProfile.class_level||"",learning_goals:(loadedProfile.learning_goals||[]).join(", "),subjects_of_interest:(loadedProfile.subjects_of_interest||[]).join(", "),target_university:loadedProfile.target_university||"",target_course:loadedProfile.target_course||""})}
+   const remote=a.data||[];
+   const remoteIds=new Set(remote.map(item=>item.client_attempt_id).filter(Boolean));
+   const unsynced=local.filter(item=>!remoteIds.has(item.client_attempt_id)).map(item=>({
+    id:item.client_attempt_id,client_attempt_id:item.client_attempt_id,subject_id:item.subject_id,
+    score_percent:item.score_percent,correct_answers:item.correct_answers,total_questions:item.total_questions,
+    started_at:item.started_at,mode:item.mode
+   }));
+   setAttempts([...unsynced,...remote]);
+   if(authUser)setCurrentUserId(authUser.id);
+   // Core identity and attempt data are ready; render now while secondary panels finish loading.
+   setLoading(false);
    const [announcementResult,resourceResult]=await Promise.all([supabase.from("announcements").select("id,title,message,category,target_university,image_path,published,created_at").eq("published",true).order("created_at",{ascending:false}).limit(10),supabase.from("study_resources").select("id,title,description,category,subject_id,storage_path,file_name,mime_type,file_size,published,price_ngn,created_at").eq("published",true).order("created_at",{ascending:false}).limit(100)]);
    if(!announcementResult.error){const posterRows=(announcementResult.data||[]) as Announcement[];const audienceRows=p.data?.role==="admin"?posterRows:posterRows.filter(a=>!a.target_university||a.target_university===p.data?.target_university);const withPosterUrls=await Promise.all(audienceRows.map(async a=>{if(!a.image_path)return a;const {data}=await client.storage.from("study-resources").createSignedUrl(a.image_path,3600);return {...a,image_url:data?.signedUrl||null}}));setAnnouncements(withPosterUrls)}if(!resourceResult.error)setResources((resourceResult.data||[]) as StudyResource[]);
-   const currentUser=(await supabase.auth.getUser()).data.user;
-   if(currentUser){setCurrentUserId(currentUser.id);
+   const currentUser=authUser;
+   if(currentUser){
     const {data:enrolRows,error:enrolError}=await supabase.from("course_enrollments").select("course_id,courses(id,title,short_description,subject_name,category,status)").eq("student_id",currentUser.id);
     if(!enrolError){
      const enrolled=(enrolRows||[]).map((row:any)=>Array.isArray(row.courses)?row.courses[0]:row.courses).filter((course:any)=>course&&course.id);
@@ -191,14 +204,6 @@ export default function App(){
      }else{setProfileCompletedLessons(0);setProfileLearningProgress(0);}
     }
    }
-   const remote=a.data||[];
-   const remoteIds=new Set(remote.map(item=>item.client_attempt_id).filter(Boolean));
-   const unsynced=local.filter(item=>!remoteIds.has(item.client_attempt_id)).map(item=>({
-    id:item.client_attempt_id,client_attempt_id:item.client_attempt_id,subject_id:item.subject_id,
-    score_percent:item.score_percent,correct_answers:item.correct_answers,total_questions:item.total_questions,
-    started_at:item.started_at,mode:item.mode
-   }));
-   setAttempts([...unsynced,...remote]);
   } catch (e) {
    setError(e instanceof Error?e.message:"Could not load saved ScholarStep data.");
   } finally {setLoading(false)}
@@ -800,7 +805,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    points_per_question:Number(challengeForm.points_per_question),challenge_type:challengeForm.challenge_type,certificate_enabled:challengeForm.certificate_enabled,certificate_min_score:Number(challengeForm.certificate_min_score),subject_ids:challengeForm.subject_ids,
    published:challengeForm.published,created_by:user.user?.id
   });
-  if(e1)setError(e1.message);else{setNotice("Special CBT challenge created.");setChallengeForm({title:"",description:"",challenge_type:"weekly",certificate_enabled:false,certificate_min_score:"50",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[],published:true});await refreshAdminData()}
+  if(e1)setError(e1.message);else{setNotice("Special CBT challenge created.");setChallengeForm({title:"",description:"",challenge_type:"grand_mock",certificate_enabled:false,certificate_min_score:"50",starts_at:"",ends_at:"",duration_minutes:"30",question_count:"20",points_per_question:"1",subject_ids:[],published:true});await refreshAdminData()}
   setBusy(false);
  }
  async function toggleSpecialChallenge(ch:any){
