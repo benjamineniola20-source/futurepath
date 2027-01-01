@@ -127,6 +127,7 @@ export default function App(){
  const encouragements=[{quote:"Small steps every day create remarkable progress.",tag:"Keep showing up"},{quote:"You do not have to know everything today. Learn one thing well.",tag:"One step at a time"},{quote:"A difficult question is a chance to become stronger.",tag:"Stay curious"},{quote:"Your score is feedback, not your identity. Use it to grow.",tag:"Progress over perfection"},{quote:"Every focused minute is an investment in your future.",tag:"Your effort matters"},{quote:"Mistakes are part of learning. Review them, then try again.",tag:"Learn and improve"},{quote:"You are allowed to learn at your own pace. Keep moving.",tag:"Your journey counts"}];
  const dailyEncouragement=encouragements[Math.floor(Date.now()/86400000)%encouragements.length]; const weeklyMockIsFriday=new Date().getDay()===5; const weeklyMockNextFriday=(()=>{const d=new Date();const delta=(5-d.getDay()+7)%7;if(delta)d.setDate(d.getDate()+delta);return d})(); const [selectedExamSubjects,setSelectedExamSubjects]=useState<string[]>([]),[examSubjectSearch,setExamSubjectSearch]=useState(""),[isFullExam,setIsFullExam]=useState(false),[examSubjectFilter,setExamSubjectFilter]=useState(""); const [practiceMode,setPracticeMode]=useState<"single"|"combined"|"multi">("single");
  const submittingRef=useRef(false);
+ const pausedExamRemainingRef=useRef<number|null>(null);
  const submitQuizRef=useRef<()=>Promise<void>>(async()=>{});
  const [adminTab,setAdminTab]=useState<"overview"|"students"|"teachers"|"courses"|"performance"|"questions"|"content"|"note"|"question"|"challenges"|"announcements"|"support"|"resources"|"subjects"|"topics"|"import"|"certificates"|"university-directory"|"communications"|"study-plans"|"storage"|"payments"|"teacher-maintenance">("overview");
  const adminPageRestoreChecked=useRef(false);
@@ -273,11 +274,22 @@ export default function App(){
    const end=examDeadline||examStartedAt+fallbackDuration;
    const remaining=Math.max(0,Math.ceil((end-Date.now())/1000));
    const pausedDeadline=Date.now()+remaining*1000;
+   pausedExamRemainingRef.current=remaining;
    setExamDeadline(pausedDeadline);
    setSecondsLeft(remaining);
    void saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:pausedDeadline,isFullExam,pausedRemainingSeconds:remaining}).catch(()=>{});
   };
-  const onVisibilityChange=()=>{if(document.visibilityState==="hidden")pauseExamForBackground();};
+  const onVisibilityChange=()=>{
+   if(document.visibilityState==="hidden")pauseExamForBackground();
+   else if(pausedExamRemainingRef.current!==null){
+    const remaining=pausedExamRemainingRef.current;
+    pausedExamRemainingRef.current=null;
+    const resumedDeadline=Date.now()+remaining*1000;
+    setExamDeadline(resumedDeadline);
+    setSecondsLeft(remaining);
+    void saveActiveExam({questions,answers,flagged,index,mode:quizMode,subjectId:questions[0].subject_id,startedAt:examStartedAt,deadline:resumedDeadline,isFullExam,pausedRemainingSeconds:remaining}).catch(()=>{});
+   }
+  };
   document.addEventListener("visibilitychange",onVisibilityChange);
   window.addEventListener("pagehide",pauseExamForBackground);
   return()=>{document.removeEventListener("visibilitychange",onVisibilityChange);window.removeEventListener("pagehide",pauseExamForBackground);};
