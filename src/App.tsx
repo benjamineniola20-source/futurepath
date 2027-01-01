@@ -248,7 +248,7 @@ export default function App(){
  },[page,adminTab,profile?.role]);
 
  useEffect(()=>{
-  getActiveExam<{questions:Question[];answers:Record<string,number>;index:number;mode:"quiz"|"mock";subjectId:string;startedAt:number;deadline:number;isFullExam?:boolean;flagged?:Record<string,boolean>}>()
+  getActiveExam<{questions:Question[];answers:Record<string,number>;index:number;mode:"quiz"|"mock";subjectId:string;startedAt:number;deadline:number;isFullExam?:boolean;flagged?:Record<string,boolean>;pausedRemainingSeconds?:number}>()
    .then(exam=>{
     if(!exam)return;
     const restoredQuestions=Array.isArray(exam.questions)?exam.questions.filter(isUsableQuestion):[];
