@@ -33,6 +33,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
  const [selectedTeacher,setSelectedTeacher]=useState<Teacher|null>(null);
  const [profileCourses,setProfileCourses]=useState<TeacherCourse[]>([]);
  const [profileReviews,setProfileReviews]=useState<TeacherReview[]>([]);
+ const [profileAnnouncements,setProfileAnnouncements]=useState<Announcement[]>([]);
  const [profileAvatar,setProfileAvatar]=useState("");
  const [profileLoading,setProfileLoading]=useState(false);
  const isTeacher=role==="teacher";
@@ -134,15 +135,15 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   if(e)setError(e.message);else{setNotice("Announcement deleted.");await load();}setBusy(false);
  }
  async function openTeacherProfile(t:Teacher){
-  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAvatar("");
+  setSelectedTeacher(t);setProfileLoading(true);setProfileCourses([]);setProfileReviews([]);setProfileAnnouncements([]);setProfileAvatar("");
   if(!supabase){setProfileLoading(false);return;}
-  const [courses,reviews,profile]=await Promise.all([
+  const [courses,reviews,profile,updates]=await Promise.all([
    supabase.from("courses").select("id,title,short_description,category,status,created_at,thumbnail_path").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),
    supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),
    supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle()
   ]);
   if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);
-  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);
+  if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);\n  if(!updates.error)setProfileAnnouncements((updates.data||[]) as Announcement[]);
   const path=String(profile.data?.avatar_path||"");
   if(path){const {data}=await supabase.storage.from("profile-avatars").createSignedUrl(path,3600);setProfileAvatar(data?.signedUrl||"");}
   setProfileLoading(false);
@@ -189,6 +190,7 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
      {selectedTeacher.qualification&&<><h3>Qualification</h3><p>{selectedTeacher.qualification}{selectedTeacher.qualification_institution?" · "+selectedTeacher.qualification_institution:""}</p></>}
      {selectedTeacher.teaching_experience&&<><h3>Teaching experience</h3><p>{selectedTeacher.teaching_experience}</p></>}
      {selectedTeacher.bio&&<><h3>About the teacher</h3><p>{selectedTeacher.bio}</p></>}
+     {profileAnnouncements.length>0&&<><h3><Bell size={16}/> Live classes &amp; updates</h3>{profileAnnouncements.map(update=><article className="sc-teacher-profile-course sc-teacher-profile-update" key={update.id}><div><b>{update.title}</b><small>{update.category} · {new Date(update.created_at).toLocaleDateString()}</small><p>{update.message}</p>{update.live_url&&<a href={update.live_url} target="_blank" rel="noopener noreferrer"><ExternalLink size={14}/> Join / open class link</a>}</div></article>)}</>}
      <h3><BookOpen size={16}/> Published courses</h3>
      {profileLoading?<p>Loading teacher profile…</p>:profileCourses.length?profileCourses.map(course=><article className="sc-teacher-profile-course" key={course.id}>{course.thumbnail_path&&<img src={course.thumbnail_path} alt={course.title+" cover"} loading="lazy"/>}<div><b>{course.title}</b><small>{course.category} · {course.short_description}</small><button type="button" className="sc-secondary" onClick={()=>{const url=new URL(window.location.href);url.searchParams.set("courseId",course.id);window.location.assign(url.toString());}}>View course</button></div></article>):<p>No published courses yet.</p>}
      {profileReviews.length>0&&<><h3><Star size={16}/> Student feedback</h3>{profileReviews.slice(0,5).map(review=><article className="sc-teacher-profile-review" key={review.id}><span>{Array.from({length:5},(_,i)=><Star key={i} size={13} fill={i<review.rating?"currentColor":"none"}/>)}</span><p>{review.review||"Rating submitted."}</p><small>{new Date(review.created_at).toLocaleDateString()}</small></article>)}</>}
