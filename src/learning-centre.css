@@ -843,3 +843,16 @@
 .sc-pagination button:disabled{opacity:.45;cursor:not-allowed}
 .sc-pagination button:focus-visible{outline:2px solid var(--fp-primary,#2563eb);outline-offset:2px}
 @media(max-width:560px){.sc-pagination{align-items:stretch;flex-direction:column}.sc-pagination>div{justify-content:flex-start}.sc-pagination button{min-height:40px}}
+
+
+/* Compact square course covers and responsive catalogue cards. */
+.sc-course-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.sc-course-card{min-width:0;overflow:hidden}
+.sc-course-card .sc-course-art{position:relative;aspect-ratio:1/1;min-height:0;display:grid;place-items:center;overflow:hidden;border-radius:12px 12px 0 0}
+.sc-course-card .sc-course-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sc-course-card .sc-course-art>span{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:4px 8px;border-radius:7px;background:rgba(15,23,42,.78);color:#fff;font-size:10px}
+.sc-course-body{min-width:0}
+.sc-enrolment-request{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #dce6ef}
+.sc-enrolment-request>span{font-size:12px;color:#53677d}
+.sc-enrolment-request>div{display:flex;gap:7px;flex-wrap:wrap}
+@media(max-width:520px){.sc-course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sc-enrolment-request{align-items:flex-start;flex-direction:column}}
