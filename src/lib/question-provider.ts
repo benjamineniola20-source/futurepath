@@ -13,7 +13,12 @@ async function invokeQuestionBank(body: Record<string, unknown>): Promise<Provid
   if (!supabase) throw new Error("The learning service is not configured.");
   const { data, error } = await supabase.functions.invoke("scholarstep-question-bank", { body });
   if (error) {
-    // Keep provider names, HTTP status codes and upstream diagnostics out of the student UI.
+    // Edge Function 4xx/5xx responses carry a safe, student-facing explanation in their JSON body.
+    const context = (error as { context?: unknown }).context;
+    if (context instanceof Response) {
+      const payload = await context.clone().json().catch(() => null) as { message?: unknown } | null;
+      if (typeof payload?.message === "string" && payload.message.trim()) throw new Error(payload.message);
+    }
     throw new Error("Online questions are temporarily unavailable for this selection. Try another subject or use saved practice questions.");
   }
   if (data?.error) throw new Error(typeof data.message === "string" ? data.message : "We couldn't find enough questions for that selection. Try another subject or try again later.");
