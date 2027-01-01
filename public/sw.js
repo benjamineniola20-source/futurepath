@@ -1,4 +1,4 @@
-const CACHE_NAME = "scholarstep-shell-v3";
+const CACHE_NAME = "scholarstep-shell-v4";
 const APP_BASE = new URL(self.registration.scope).pathname;
 const APP_ENTRY = APP_BASE.endsWith("/") ? APP_BASE : APP_BASE + "/";
 self.addEventListener("install", (event) => {
@@ -8,7 +8,7 @@ self.addEventListener("install", (event) => {
   if (!response.ok) throw new Error("ScholarStep app shell could not be cached");
   await cache.put(APP_ENTRY, response.clone());
   const html = await response.text();
-  const assets = new Set([APP_BASE+"manifest.webmanifest",APP_BASE+"icon.png"]);
+  const assets = new Set([APP_BASE+"manifest.webmanifest"]);
   for (const match of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
    const value=match[1];
    if (!value || /^(https?:|data:|#)/i.test(value)) continue;
