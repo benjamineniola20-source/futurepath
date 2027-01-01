@@ -15,12 +15,13 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
   const [photoMessage,setPhotoMessage]=useState("");
   const [teacherId,setTeacherId]=useState("");
   const [teacherDisplayName,setTeacherDisplayName]=useState(displayName);
+  const [showMaintenance,setShowMaintenance]=useState(false);
 
   useEffect(()=>{
     let active=true;
     (async()=>{
       if(!supabase)return;
-      const user=(await supabase.auth.getUser()).data.user;
+      const user=(await supabase.auth.getSession()).data.session?.user;
       if(!user)return;
       const [{data},teacherResult]=await Promise.all([supabase.from("profiles").select("avatar_path").eq("id",user.id).maybeSingle(),supabase.from("teacher_profiles").select("teacher_id,display_name").eq("user_id",user.id).maybeSingle()]);
       if(active){setTeacherId(String(teacherResult.data?.teacher_id||""));if(teacherResult.data?.display_name)setTeacherDisplayName(String(teacherResult.data.display_name));}
@@ -103,7 +104,10 @@ export default function TeacherDashboard({ onSignOut, displayName = "Teacher" }:
       </div>
     </header>
     <main className="teacher-portal-content">
-      <TeacherMaintenance/>
+      <div className="teacher-maintenance-toggle">
+        <button type="button" aria-expanded={showMaintenance} onClick={()=>setShowMaintenance(value=>!value)}>{showMaintenance?"Hide monthly maintenance":"Monthly maintenance & storage"}</button>
+      </div>
+      {showMaintenance&&<TeacherMaintenance/>}
       <LearningCentre profile={{full_name:teacherDisplayName,role:"teacher"}} isOnline={isOnline} initialTab="teach"/>
     </main>
   </div>;
