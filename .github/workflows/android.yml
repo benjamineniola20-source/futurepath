@@ -41,6 +41,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Prepare the official ScholarStep app icon
+        run: npx --yes sharp-cli -i public/icon.svg -o public/icon.png resize 1024 1024
+
       - name: Validate standard web production build
         run: npm run build
 
