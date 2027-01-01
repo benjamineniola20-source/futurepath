@@ -856,9 +856,9 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
  const unreadNotificationCount=announcements.filter(a=>!readNotificationIds.includes("announcement:"+a.id)).length+specialChallenges.filter(c=>c.published&&!readNotificationIds.includes("challenge:"+c.id)).length;
  const current=questions[index];
  if(window.location.pathname.replace(/\/$/,"").endsWith("/verify-certificate"))return <CertificateVerification/>;
- if(loading)return <div className="fp-splash"><div className="fp-splash-mark"><GraduationCap size={38}/></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></div>;
+ if(loading)return <div className="fp-splash"><div className="fp-splash-mark"><img src="/icon.svg" alt="ScholarStep" /></div><div className="fp-splash-name">Scholar<span>Step</span></div><p>Prepare with confidence</p><div className="fp-splash-track"><span/></div></div>;
  return <div className={["fp-shell",darkMode?"fp-dark":"",accessTextSize==="large"?"fp-access-large":"",accessTextSize==="largest"?"fp-access-largest":"",highContrast?"fp-access-high-contrast":"",reduceMotion?"fp-access-reduce-motion":"",reviewMode?"fp-review-active":""].filter(Boolean).join(" ")}>
-  {!reviewMode&&<aside className={mobile?"fp-sidebar open":"fp-sidebar"}><div className="fp-brand"><span className="fp-logo"><GraduationCap/></span>Scholar<span>Step</span></div><small className="fp-side-label">LEARNING SPACE</small>
+  {!reviewMode&&<aside className={mobile?"fp-sidebar open":"fp-sidebar"}><div className="fp-brand"><span className="fp-logo"><img src="/icon.svg" alt="" /></span>Scholar<span>Step</span></div><small className="fp-side-label">LEARNING SPACE</small>
    <nav>{nav.map(([id,label,Icon])=><button key={id} className={page===id?"fp-nav active":"fp-nav"} onClick={()=>go(id)}><Icon size={18}/>{label}</button>)}</nav>
    {profile?.role==="admin"&&<button className={page==="admin"?"fp-nav active":"fp-nav"} onClick={()=>{void refreshAdminData();go("admin")}}><ShieldCheck size={18}/>Admin dashboard</button>}
    <div className="fp-side-bottom"><div className="fp-side-tip"><Target/><b>Keep moving forward</b><p>Consistent practice builds confidence.</p></div></div>
