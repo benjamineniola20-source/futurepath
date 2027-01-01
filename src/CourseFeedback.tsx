@@ -7,7 +7,7 @@ type CommentRow={id:string;body:string;created_at:string;user_id:string};
 type RatingRow={id:string;rating:number;review:string;created_at:string;course_id:string;student_id:string};
 type ReactionRow={reaction:number};
 
-export default function CourseFeedback({courseId,lessonId,teacherId,userId,enrolled,isTeacher}:{courseId:string;lessonId?:string;teacherId:string;userId:string;enrolled:boolean;isTeacher:boolean}){
+export default function CourseFeedback({courseId,lessonId,userId,enrolled,isTeacher}:{courseId:string;lessonId?:string;userId:string;enrolled:boolean;isTeacher:boolean}){
  const [likeCount,setLikeCount]=useState(0),[liked,setLiked]=useState(false),[comments,setComments]=useState<CommentRow[]>([]),[comment,setComment]=useState("");
  const [ratings,setRatings]=useState<RatingRow[]>([]),[myRating,setMyRating]=useState<RatingRow|null>(null),[rating,setRating]=useState(5),[reviewText,setReviewText]=useState("");
  const [upCount,setUpCount]=useState(0),[downCount,setDownCount]=useState(0),[myReaction,setMyReaction]=useState<number|null>(null);
