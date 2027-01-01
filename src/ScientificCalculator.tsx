@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Calculator as CalculatorIcon, RotateCcw, History, Delete, ChevronDown } from "lucide-react";
 
 type Token = { kind:"number"|"op"|"name"|"left"|"right"; value:string };
@@ -20,7 +20,7 @@ function tokenize(input:string):Token[] {
  }
  // Implicit multiplication: 2pi, 3(4), (2)(3), 2sin(30).
  const expanded:Token[]=[];
- for(let j=0;j<out.length;j++){const a=out[j],b=out[j+1];expanded.push(a);if(b&&((a.kind==="number"||a.kind==="right"||(a.kind==="name"&&(a.value==="pi"||a.value==="e")))&&(b.kind==="left"||(b.kind==="name"&&(b.value==="pi"||b.value==="e"))||(b.kind==="number"))))expanded.push({kind:"op",value:"*"});}
+ for(let j=0;j<out.length;j++){const a=out[j],b=out[j+1];expanded.push(a);if(b&&((a.kind==="number"||a.kind==="right"||(a.kind==="name"&&(a.value==="pi"||a.value==="e")))&&(b.kind==="left"||(b.kind==="name")||(b.kind==="number"))))expanded.push({kind:"op",value:"*"});}
  return expanded;
 }
 function evaluate(expression:string,degree:boolean):number {
