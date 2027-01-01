@@ -413,7 +413,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
     if(chosen.length!==180||shortSets.length)throw new Error("The provider did not return a complete 180-question UTME paper: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; "));
     
    }else{
-    chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
+    chosen=required.flatMap(r=>snapshot.questions.filter(q=>isUsableQuestion(q)&&q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
    }
    if(chosen.length!==180)throw new Error("The selected question pack is incomplete. A full UTME paper must contain exactly 180 questions.");
    const durationSeconds=Math.max(5,Math.min(240,Number(requestedMinutes)||120))*60;const now=Date.now();setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(true);setExamSubjectFilter(english.id);setExamStartedAt(now);setExamDeadline(now+durationSeconds*1000);setSecondsLeft(durationSeconds);setStarted(true);setPage("quiz");
