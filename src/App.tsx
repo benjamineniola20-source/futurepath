@@ -692,7 +692,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   }
   async function deleteResource(resource:StudyResource){
    if(!supabase||!window.confirm("Delete this resource and its uploaded file?"))return;
-   const {error:storageError}=await supabase.storage.from("study-resources").remove([resource.storage_path]);if(storageError){setError(storageError.message);return}
+   if(!resource.source_url){const {error:storageError}=await supabase.storage.from("study-resources").remove([resource.storage_path]);if(storageError){setError(storageError.message);return}}
    const {error:e}=await supabase.from("study_resources").delete().eq("id",resource.id);if(e)setError(e.message);else{setNotice("Resource deleted.");await refreshAdminData()}
   }
   
