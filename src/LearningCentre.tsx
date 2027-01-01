@@ -292,9 +292,17 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   async function enrol(course: Course) {
     if (!supabase || !userId || !isOnline) return;
     setBusy(true); setError(""); setNotice("");
-    const { error: enrolError } = await supabase.from("course_enrollments").insert({ course_id: course.id, student_id: userId });
-    if (enrolError && enrolError.code !== "23505") setError(enrolError.message);
-    else { setEnrolledIds(old => old.includes(course.id) ? old : [...old, course.id]); setNotice("You are enrolled. Your course is now in My Learning."); }
+    const { data: existing, error: lookupError } = await supabase.from("course_enrolment_requests").select("id,status").eq("course_id",course.id).eq("student_id",userId).maybeSingle();
+    if (lookupError) { setError(lookupError.message); setBusy(false); return; }
+    if (existing?.status === "approved" || enrolledIds.includes(course.id)) {
+      setNotice("You are already enrolled. Continue from My Learning.");
+      setBusy(false); return;
+    }
+    const result = existing
+      ? await supabase.from("course_enrolment_requests").update({status:"pending",reviewed_at:null}).eq("id",existing.id)
+      : await supabase.from("course_enrolment_requests").insert({course_id:course.id,student_id:userId,status:"pending"});
+    if (result.error) setError(result.error.message);
+    else setNotice("Enrolment request sent to the teacher. They can approve access or contact you about any course fee. Your progress will be saved once access is approved.");
     setBusy(false);
   }
 
