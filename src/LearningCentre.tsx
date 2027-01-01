@@ -141,17 +141,20 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const load = useCallback(async () => {
     if (!supabase) return;
     setError("");
-    const { data: authData, error: authError } = await supabase.auth.getUser();
-    if (authError || !authData.user) { setError("Sign in to use the learning centre."); return; }
-    const id = authData.user.id;
+    const { data: authData, error: authError } = await supabase.auth.getSession();
+    const currentUser = authData.session?.user;
+    if (authError || !currentUser) { setError("Sign in to use the learning centre."); return; }
+    const id = currentUser.id;
     setUserId(id);
-    const [courseResult, enrolResult, teacherResult, studentProfileResult, tutorReviewResult, rosterResult] = await Promise.all([
+    const [courseResult, enrolResult, teacherResult, studentProfileResult, tutorReviewResult, rosterResult, artifactResult, followResult] = await Promise.all([
       supabase.from("courses").select("*").order("created_at", { ascending: false }),
       supabase.from("course_enrollments").select("course_id").eq("student_id", id),
       supabase.from("teacher_profiles").select("*").eq("user_id", id).maybeSingle(),
       supabase.from("profiles").select("student_stream,education_level,class_level").eq("id",id).maybeSingle(),
       supabase.from("course_tutor_reviews").select("teacher_id,rating").limit(2000),
-      supabase.from("course_enrollments").select("course_id,enrolled_at").limit(5000)
+      supabase.from("course_enrollments").select("course_id,enrolled_at").limit(5000),
+      supabase.from("learning_artifacts").select("*").order("created_at",{ascending:false}),
+      profile?.role === "teacher" ? supabase.from("teacher_follows").select("created_at").eq("teacher_id",id) : Promise.resolve({data:[],error:null})
     ]);
     if (!tutorReviewResult.error) {
       const grouped:Record<string,{total:number;count:number}> = {};
@@ -165,8 +168,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     else { const stream=String(studentProfileResult.data?.student_stream||""); const education=String(studentProfileResult.data?.education_level||""); const schoolClass=String(studentProfileResult.data?.class_level||""); setStudentStream(stream); setAudienceFilter(v=>({...v,student_stream:"All",education_level:"All",class_level:"All"})); }
     if (courseResult.error) setError(courseResult.error.message);
     else setCourses((courseResult.data || []) as Course[]);
-    const {data:artifactRows,error:artifactError}=await supabase.from("learning_artifacts").select("*").order("created_at",{ascending:false});
-    if(artifactError) setError(artifactError.message); else setArtifacts((artifactRows||[]) as Artifact[]);
+    if(artifactResult.error) setError(artifactResult.error.message); else setArtifacts((artifactResult.data||[]) as Artifact[]);
     if (!enrolResult.error) setEnrolledIds((enrolResult.data || []).map((row: any) => row.course_id));
     if (!rosterResult.error) {
       const counts: Record<string, number> = {};
@@ -185,8 +187,8 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       }
     }
     if (profile?.role === "teacher") {
-      const {data: follows} = await supabase.from("teacher_follows").select("created_at").eq("teacher_id",id);
-      setTeacherFollowCount((follows||[]).length);
+      const follows = followResult.data||[];
+      setTeacherFollowCount(follows.length);
       const weekly = Array(8).fill(0);
       const now = new Date();
       (follows||[]).forEach((row:any)=>{
