@@ -68,6 +68,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   const [artifactFile,setArtifactFile] = useState<File|null>(null);
   const [tutorRatings, setTutorRatings] = useState<Record<string,{average:number;count:number}>>({});
   const [enrolledIds, setEnrolledIds] = useState<string[]>([]);
+  const [courseRequests,setCourseRequests] = useState<Array<{id:string;course_id:string;student_id:string;status:string;created_at:string}>>([]);
   const [enrollmentCounts, setEnrollmentCounts] = useState<Record<string, number>>({});
   const [teacher, setTeacher] = useState<TeacherProfile | null>(null);
   const [teacherFollowCount, setTeacherFollowCount] = useState(0);
@@ -211,6 +212,10 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     setSelectedCourse(course);
     setActiveLesson(null);
     if (!supabase) return;
+    if (course.teacher_id === userId || profile?.role === "admin") {
+      const {data:requestRows,error:requestError}=await supabase.from("course_enrolment_requests").select("id,course_id,student_id,status,created_at").eq("course_id",course.id).order("created_at",{ascending:false});
+      if(requestError) setError(requestError.message); else setCourseRequests((requestRows||[]) as typeof courseRequests);
+    } else setCourseRequests([]);
     const [lessonResult, assignmentResult, progressResult, quizResult] = await Promise.all([
       supabase.from("course_lessons").select("*").eq("course_id", course.id).order("sort_order"),
       supabase.from("course_assignments").select("*").eq("course_id", course.id).order("created_at", { ascending: false }),
@@ -303,6 +308,20 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       : await supabase.from("course_enrolment_requests").insert({course_id:course.id,student_id:userId,status:"pending"});
     if (result.error) setError(result.error.message);
     else setNotice("Enrolment request sent to the teacher. They can approve access or contact you about any course fee. Your progress will be saved once access is approved.");
+    setBusy(false);
+  }
+
+  async function reviewCourseEnrolment(requestId:string,studentId:string,approve:boolean) {
+    if(!supabase||!selectedCourse||!isOnline||(selectedCourse.teacher_id!==userId&&profile?.role!=="admin")) return;
+    setBusy(true);setError("");setNotice("");
+    if(approve){
+      const {data:student,error:studentError}=await supabase.from("profiles").select("scholarstep_id").eq("id",studentId).maybeSingle();
+      if(studentError||!student?.scholarstep_id){setError(studentError?.message||"The student's ScholarStep ID could not be found.");setBusy(false);return;}
+      const {error:grantError}=await supabase.rpc("teacher_grant_course_access",{p_course_id:selectedCourse.id,p_student_scholarstep_id:student.scholarstep_id});
+      if(grantError){setError(grantError.message);setBusy(false);return;}
+    }
+    const {error:updateError}=await supabase.from("course_enrolment_requests").update({status:approve?"approved":"declined",reviewed_at:new Date().toISOString()}).eq("id",requestId);
+    if(updateError)setError(updateError.message);else{setNotice(approve?"Student enrolment approved.":"Enrolment request declined.");await load();await openCourse(selectedCourse);}
     setBusy(false);
   }
 
@@ -972,6 +991,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         window.history.replaceState({}, "", cleanUrl.toString());
       }}>← Back to courses</button>
       <div className="sc-course-heading"><span>{selectedCourse.category}</span><h2>{selectedCourse.title}</h2><p>{selectedCourse.description || selectedCourse.short_description}</p><small>{selectedCourse.education_level}{selectedCourse.class_level ? " · " + selectedCourse.class_level : ""}{selectedCourse.subject_name ? " · " + selectedCourse.subject_name : ""} · {selectedCourse.curriculum || "Flexible curriculum"} · {selectedCourse.estimated_minutes || "Flexible"} minutes</small></div>{selectedCourse.teacher_id!==userId&&<div className="sc-course-teacher-actions"><button type="button" className="sc-secondary" onClick={()=>{const url=new URL(window.location.href);url.searchParams.set("viewTeacher",selectedCourse.teacher_id);window.history.replaceState({}, "",url.toString());setTab("teachers");}}>View teacher profile</button></div>}{selectedCourse.teacher_id!==userId&&<TeacherContactCard teacherId={selectedCourse.teacher_id}/>}
+      {(selectedCourse.teacher_id === userId || profile?.role === "admin") && courseRequests.some(request=>request.status==="pending") && <section className="sc-course-access-request"><b>Pending enrolment requests</b>{courseRequests.filter(request=>request.status==="pending").map(request=><div className="sc-enrolment-request" key={request.id}><span>Student request · {new Date(request.created_at).toLocaleDateString()}</span><div><button type="button" className="sc-primary" disabled={busy||!isOnline} onClick={()=>void reviewCourseEnrolment(request.id,request.student_id,true)}>Approve enrolment</button><button type="button" className="sc-secondary" disabled={busy||!isOnline} onClick={()=>void reviewCourseEnrolment(request.id,request.student_id,false)}>Decline</button></div></div>)}</section>}
       {selectedCourse.teacher_id === userId && <form className="sc-form" onSubmit={grantStudentCourseAccess}>
         <h3>Give a student access</h3>
         <p>Enter the student's permanent ScholarStep ID after confirming their arrangement with you. Access is tied to their account, not a shared PIN or forwarded link.</p>
