@@ -17,7 +17,8 @@
     "@supabase/supabase-js": "2.121.0",
     "@capacitor/core": "8.6.2",
     "@capacitor/android": "8.6.2",
-    "@capacitor/local-notifications": "8.0.0"
+    "@capacitor/local-notifications": "8.0.0",
+    "@capawesome/capacitor-file-picker": "8.1.1"
   },
   "devDependencies": {
     "@types/react": "19.3.4",
