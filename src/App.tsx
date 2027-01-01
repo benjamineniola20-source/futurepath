@@ -66,7 +66,13 @@ function getUtmeScoreOutOf400(questions:Question[],answers:Record<string,number>
 }
 
 
+import ScientificCalculator from "./ScientificCalculator";
+
 function OfflineCalculator(){
+ return <ScientificCalculator />;
+}
+
+function LegacyOfflineCalculator(){
  const [display,setDisplay]=useState("0"),[stored,setStored]=useState<string|null>(null),[operator,setOperator]=useState<string|null>(null),[fresh,setFresh]=useState(false);
  const [open,setOpen]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null);
  const drag=useRef<{pointerId:number;offsetX:number;offsetY:number}|null>(null);
