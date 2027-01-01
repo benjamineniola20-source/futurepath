@@ -72,27 +72,6 @@ function OfflineCalculator(){
  return <ScientificCalculator />;
 }
 
-function LegacyOfflineCalculator(){
- const [display,setDisplay]=useState("0"),[stored,setStored]=useState<string|null>(null),[operator,setOperator]=useState<string|null>(null),[fresh,setFresh]=useState(false);
- const [open,setOpen]=useState(false),[position,setPosition]=useState<{x:number;y:number}|null>(null);
- const drag=useRef<{pointerId:number;offsetX:number;offsetY:number}|null>(null);
- const moveCalculator=(event:ReactPointerEvent<HTMLDivElement>)=>{if(!drag.current||drag.current.pointerId!==event.pointerId)return;const width=300,height=430;setPosition({x:Math.max(8,Math.min(window.innerWidth-width-8,event.clientX-drag.current.offsetX)),y:Math.max(8,Math.min(window.innerHeight-height-8,event.clientY-drag.current.offsetY))});};
- const stopCalculatorDrag=(event:ReactPointerEvent<HTMLDivElement>)=>{if(drag.current?.pointerId===event.pointerId)drag.current=null;};
- const beginCalculatorDrag=(event:ReactPointerEvent<HTMLDivElement>)=>{if((event.target as HTMLElement).closest("button"))return;const rect=event.currentTarget.parentElement?.getBoundingClientRect();if(!rect)return;drag.current={pointerId:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};event.currentTarget.setPointerCapture(event.pointerId);};
- const append=(key:string)=>{if(key==="AC"){setDisplay("0");setStored(null);setOperator(null);setFresh(false);return}
-  if(key==="⌫"){setDisplay(v=>v.length<=1||v==="Error"?"0":v.slice(0,-1));return}
-  if(key==="."){setDisplay(v=>fresh?"0.":v.includes(".")?"":v+".");setFresh(false);return}
-  if(["+","−","×","÷"].includes(key)){try{const value=stored!==null&&operator?calculate():Number(display);setStored(String(value));setOperator(key);setDisplay(String(value));setFresh(true)}catch{setDisplay("Error")}return}
-  if(key==="="){try{setDisplay(String(calculate()));setStored(null);setOperator(null);setFresh(true)}catch{setDisplay("Error")}return}
-  if(key==="%"){setDisplay(String(Number(display)/100));setFresh(false);return}
-  if(key==="±"){setDisplay(String(-Number(display)));return}
-  setDisplay(v=>fresh||v==="0"||v==="Error"?key:v.length<16?v+key:v);setFresh(false);
- };
- const calculate=()=>{if(stored===null||!operator)return Number(display);const a=Number(stored),b=Number(display);const value=operator==="+"?a+b:operator==="−"?a-b:operator==="×"?a*b:operator==="÷"?a/b:b;if(!Number.isFinite(value))throw new Error("Invalid calculation");return value};
- const keys=["AC","⌫","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","±","0",".","="];
- return <div className="fp-cbt-floating-calculator"><button type="button" className="fp-cbt-calculator-trigger" aria-expanded={open} onClick={()=>setOpen(v=>!v)}><CalculatorIcon size={18}/>{open?"Close calculator":"Open calculator"}</button>{open&&<section className="fp-page fp-calculator-page fp-cbt-floating-panel" style={position?{left:position.x,top:position.y}:undefined}><div className="fp-calculator-drag-handle" onPointerDown={beginCalculatorDrag} onPointerMove={moveCalculator} onPointerUp={stopCalculatorDrag} onPointerCancel={stopCalculatorDrag}><span>Drag to move</span><span aria-hidden="true">⠿</span><button type="button" onClick={()=>setOpen(false)} aria-label="Close calculator">×</button></div><div className="fp-calculator"><div className="fp-calculator-screen"><span>{stored!==null&&operator?stored+" "+operator:"Ready"}</span><output aria-live="polite">{display}</output></div><div className="fp-calculator-keys">{keys.map(key=><button key={key} className={key==="="? "equals": ["÷","×","−","+","%"].includes(key)?"operator": ["AC","⌫","±"].includes(key)?"utility":""} onClick={()=>append(key)}>{key}</button>)}</div><p className="fp-calculator-foot">Calculations happen on this device.</p></div></section>}</div>;
-}
-
 async function compressAvatarTo200KB(file:File):Promise<Blob>{
  const bitmap=await createImageBitmap(file);
  try{
