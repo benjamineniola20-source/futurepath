@@ -32,7 +32,7 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  function openFolder(name:string){setFolder(v=>v? v+"/"+name:name);setSearch("");}
  async function uploadFile(event:FormEvent){
    event.preventDefault();if(!upload)return;
-   const form=event.currentTarget;
+   const form=event.currentTarget as HTMLFormElement;
    const path=folder?folder+"/"+upload.name:upload.name;
    const extension=upload.name.toLowerCase().split(".").pop()||"";
    const mimeByExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm"};
