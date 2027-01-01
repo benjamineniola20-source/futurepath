@@ -1008,7 +1008,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
         </form>}
         {assignments.filter(item => item.status === "published" || selectedCourse.teacher_id === userId).length === 0
           ? <div className="sc-empty"><h3>No assignments yet</h3><p>Course assignments will appear here when the teacher publishes them.</p></div>
-          : assignments.filter(item => item.status === "published" || selectedCourse.teacher_id === userId).map(item => {
+          : [...new Set(assignments.filter(item => item.status === "published" || selectedCourse.teacher_id === userId).map(item=>item.module_title||"Unit 1"))].map(unit=><section className="sc-assignment-unit" key={unit}><h3>{unit} assignments</h3>{assignments.filter(item=>(item.module_title||"Unit 1")===unit&&(item.status==="published"||selectedCourse.teacher_id===userId)).map(item => {
             const mine = submissions.find(row => row.assignment_id === item.id && row.student_id === userId);
             const itemSubmissions = submissions.filter(row => row.assignment_id === item.id);
             return <article className="sc-assignment-card" key={item.id}>
@@ -1036,7 +1036,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
                 </div>)}
               </div>}
             </article>;
-          })}
+          })}</section>)}
       </details>
 
       <details className="sc-quiz-area">
