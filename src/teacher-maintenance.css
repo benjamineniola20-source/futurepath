@@ -2,3 +2,5 @@
 .tm-review-note{display:grid;gap:5px;margin-top:8px;font-size:.85rem;color:var(--fp-muted,#64748b)}.tm-review-note input{width:100%;padding:8px 10px;border:1px solid var(--fp-border,#d8dee8);border-radius:8px;background:transparent;color:inherit;font:inherit}
 
 .tm-settings-help{display:block;color:var(--fp-muted,#64748b);font-size:.85rem;line-height:1.5;margin-top:-4px}
+
+.teacher-maintenance-toggle{display:flex;justify-content:flex-end;margin:4px 0 12px}.teacher-maintenance-toggle button{border:1px solid var(--fp-border,#dce4ee);border-radius:10px;background:var(--fp-card,#fff);color:var(--fp-text,#24364b);padding:9px 12px;font-size:12px;font-weight:700}
