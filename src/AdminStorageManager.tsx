@@ -7,7 +7,7 @@ const BUCKETS:Bucket[] = [
  {id:"learning-artifacts",label:"Learning artifacts",privacy:"Private",purpose:"Teacher-published documents and resources"},
  {id:"profile-avatars",label:"Profile avatars",privacy:"Private",purpose:"Student and teacher profile images"},
  {id:"scholarstep-course-files",label:"Course files",privacy:"Private",purpose:"Lesson materials, assignments and student submissions"},
- {id:"study-resources",label:"Study resources",privacy:"Public",purpose:"Admin-published study resources and announcement images"},
+ {id:"study-resources",label:"Study resources",privacy:"Private",purpose:"Admin-published study resources and announcement images"},
  {id:"teacher-flyers",label:"Teacher flyers",privacy:"Public",purpose:"Teacher promotional images"},
  {id:"teacher-verification-documents",label:"Teacher verification documents",privacy:"Private",purpose:"Confidential teacher application evidence"}
 ];
@@ -42,7 +42,7 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
     if(e){
      const message=e.message.toLowerCase().includes("mime")?"This bucket does not allow the selected file type ("+contentType+"). Choose a supported document or media file.":e.message;
      setError(message);
-    }else{setNotice("File uploaded.");setUpload(null);setRefreshKey(v=>v+1)}
+    }else{setNotice("File uploaded.");setUpload(null);setRefreshKey(v=>v+1);event.currentTarget.reset()}
    }catch(e){setError(e instanceof Error?e.message:"Could not upload this file.")}
    finally{setBusy(false)}
  }
