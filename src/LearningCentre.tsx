@@ -19,7 +19,7 @@ type Lesson = {
   estimated_minutes: number;
 };
 
-type Assignment = { module_title?:string; topic?: string; share_token?:string|null; share_expires_at?:string|null; id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_name?:string|null };
+type Assignment = { module_title?:string; topic?: string; share_token?:string|null; share_expires_at?:string|null; id:string; course_id:string; title:string; instructions:string; due_at:string|null; points:number; status:"draft"|"published"|"closed"; created_at:string; attachment_path?:string|null; attachment_url?:string|null; attachment_name?:string|null };
 type Submission = { id:string; assignment_id:string; student_id:string; response:string; submitted_at:string; score:number|null; feedback:string|null; graded_at:string|null; attachment_path?:string|null; attachment_name?:string|null; attachment_mime_type?:string|null; attachment_size?:number|null };
 type LessonProgress = { lesson_id:string; completed_at:string|null; last_position_seconds:number };
 type CourseQuiz = { topic?: string; share_token?:string|null; share_expires_at?:string|null; id:string; course_id:string; lesson_id:string|null; title:string; instructions:string; time_limit_minutes:number; attempts_allowed:number; status:"draft"|"published"|"closed"; created_at:string };
@@ -114,7 +114,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   }, [documentViewer]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
-  const [assignmentForm, setAssignmentForm] = useState({ title: "", module_title: "Unit 1", topic: "", instructions: "", due_at: "", points: "100" });
+  const [assignmentForm, setAssignmentForm] = useState({ title: "", module_title: "Unit 1", topic: "", instructions: "", attachment_url: "", due_at: "", points: "100" });
   const [assignmentFile, setAssignmentFile] = useState<File | null>(null);
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string,string>>({});
   const [submissionFiles, setSubmissionFiles] = useState<Record<string,File|null>>({});
@@ -769,39 +769,26 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   async function createAssignment(event: FormEvent) {
     event.preventDefault();
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
-    const allowed = ["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-powerpoint"];
-    const assignmentMime=assignmentFile?uploadMimeType(assignmentFile):"";
-    if (assignmentFile && (!allowed.includes(assignmentMime) || assignmentFile.size===0 || assignmentFile.size > 20 * 1024 * 1024)) {
-      setError("Assignment attachment must be a non-empty PDF, PowerPoint, DOCX, TXT or image under 20 MB."); return;
-    }
+    let attachmentUrl:string|null=null;if(assignmentForm.attachment_url.trim()){try{const parsed=new URL(assignmentForm.attachment_url.trim());if(!["https:","http:"].includes(parsed.protocol))throw new Error();attachmentUrl=parsed.toString();}catch{setError("Enter a valid assignment document link beginning with https://.");return;}}
     setBusy(true); setError(""); setNotice("");
     const { data: created, error: createError } = await supabase.from("course_assignments").insert({
       course_id: selectedCourse.id, title: assignmentForm.title.trim(), module_title: assignmentForm.module_title.trim()||"Unit 1", topic: assignmentForm.topic.trim(),
-      instructions: assignmentForm.instructions.trim(),
+      instructions: assignmentForm.instructions.trim(), attachment_url:attachmentUrl, attachment_name:attachmentUrl?"Open assignment resource":null,
       due_at: assignmentForm.due_at ? new Date(assignmentForm.due_at).toISOString() : null,
       points: Math.max(1, Math.min(1000, Number(assignmentForm.points) || 100)), status: "published"
     }).select("id").single();
     if (createError || !created) setError(createError?.message || "Could not create assignment.");
     else {
-      let attachmentFailed = false;
-      if (assignmentFile) {
-        const safeName = assignmentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
-        const path = `assignments/${selectedCourse.id}/${created.id}/${Date.now()}-${safeName}`;
-        const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, assignmentFile, {contentType:uploadMimeType(assignmentFile),upsert:false});
-        if (uploadError) { attachmentFailed = true; setError("Assignment created, but attachment upload failed: " + uploadError.message); }
-        else {
-          const {error: linkError}=await supabase.from("course_assignments").update({attachment_path:path,attachment_name:assignmentFile.name}).eq("id",created.id);
-          if(linkError) { attachmentFailed = true; setError("Attachment uploaded but could not be linked: "+linkError.message); }
-        }
-      }
+      const attachmentFailed = false;
       if (!attachmentFailed) setNotice("Assignment published for enrolled students.");
-      setAssignmentForm({ title: "", module_title: "Unit 1", topic: "", instructions: "", due_at: "", points: "100" }); setAssignmentFile(null);
+      setAssignmentForm({ title: "", module_title: "Unit 1", topic: "", instructions: "", attachment_url: "", due_at: "", points: "100" }); setAssignmentFile(null);
       await openCourse(selectedCourse);
     }
     setBusy(false);
   }
 
   async function openAssignmentAttachment(assignment: Assignment) {
+    if(assignment.attachment_url){window.open(assignment.attachment_url,"_blank","noopener,noreferrer");return;}
     if (!supabase || !assignment.attachment_path) return;
     setError("");
     const { data, error: fileError } = await supabase.storage.from("scholarstep-course-files").download(assignment.attachment_path);
@@ -1002,7 +989,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
           <label>Unit<select value={assignmentForm.module_title} onChange={e=>setAssignmentForm(v=>({...v,module_title:e.target.value}))}>{[...new Set(lessons.map(l=>l.module_title||"Unit 1"))].map(unit=><option key={unit} value={unit}>{unit}</option>)}</select></label><label>Assignment title<input required value={assignmentForm.title} onChange={e => setAssignmentForm(v => ({...v,title:e.target.value}))}/></label>
           <label>Topic or chapter<input value={assignmentForm.topic} onChange={e => setAssignmentForm(v => ({...v,topic:e.target.value}))} placeholder="e.g. Algebra — Quadratic equations"/></label>
           <label>Instructions<textarea required rows={4} value={assignmentForm.instructions} onChange={e => setAssignmentForm(v => ({...v,instructions:e.target.value}))} placeholder="Explain what students should do."/></label>
-          <label>Attach instructions or worksheet (optional)<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" onChange={e=>setAssignmentFile(e.target.files?.[0]||null)}/><small>{assignmentFile ? assignmentFile.name : "PDF, PowerPoint, DOCX, TXT or image · maximum 20 MB"}</small></label>
+          <label>Worksheet or resource link (optional)<input type="url" value={assignmentForm.attachment_url} onChange={e=>setAssignmentForm(v=>({...v,attachment_url:e.target.value}))} placeholder="Paste a shared document link"/><small>Use Google Drive, OneDrive or another HTTPS link with student access enabled.</small></label>
           <div className="sc-form-row">
             <label>Due date (optional)<input type="datetime-local" value={assignmentForm.due_at} onChange={e => setAssignmentForm(v => ({...v,due_at:e.target.value}))}/></label>
             <label>Total marks<input type="number" min="1" max="1000" value={assignmentForm.points} onChange={e => setAssignmentForm(v => ({...v,points:e.target.value}))}/></label>
@@ -1018,7 +1005,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
               <div className="sc-section-heading"><div><h4>{item.title}</h4><p>{item.topic ? item.topic + " · " : ""}{item.points} marks{item.due_at ? " · Due " + new Date(item.due_at).toLocaleString() : ""}</p></div><span>{item.due_at && new Date(item.due_at).getTime() < Date.now() ? "Deadline passed" : item.status}</span></div>
               <p className="sc-assignment-instructions">{item.instructions}</p>
               {selectedCourse.teacher_id === userId && <div className="sc-activity-share"><button type="button" className="sc-secondary" disabled={busy||!isOnline} onClick={()=>void shareCourseActivity("assignment",item.id)}>Copy 30-day student link</button>{item.share_token && <button type="button" className="sc-file-open" disabled={busy||!isOnline} onClick={()=>void revokeCourseActivityLink("assignment",item.id)}>Revoke link</button>}</div>}
-              {item.attachment_path && <p><button className="sc-file-open" onClick={()=>void openAssignmentAttachment(item)}><FileText size={16}/> Open attachment: {item.attachment_name || "Assignment file"}</button></p>}
+              {(item.attachment_path||item.attachment_url) && <p><button className="sc-file-open" onClick={()=>void openAssignmentAttachment(item)}><FileText size={16}/> Open assignment resource</button></p>}
               {selectedCourse.teacher_id !== userId && <div className="sc-form">
                 <label>Your response<textarea rows={5} value={submissionDrafts[item.id] ?? mine?.response ?? ""} disabled={!!mine?.graded_at} onChange={e => setSubmissionDrafts(v => ({...v,[item.id]:e.target.value}))} placeholder="Write your answer here."/></label>
                 {!mine?.graded_at && <label>Attach completed work (optional)<input type="file" accept=".pdf,.ppt,.pptx,.docx,.txt,.png,.jpg,.jpeg,.webp" disabled={busy} onChange={e=>setSubmissionFiles(v=>({...v,[item.id]:e.target.files?.[0]||null}))}/><small>{submissionFiles[item.id]?.name || (mine?.attachment_name ? "Current file: "+mine.attachment_name : "PDF, PowerPoint, DOCX, TXT or image · maximum 20 MB")}</small></label>}
