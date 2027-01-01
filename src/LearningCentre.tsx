@@ -52,6 +52,12 @@ function getScholarStepEmbed(raw:string):string|null{
 }
 function isDirectVideoUrl(raw:string):boolean{return /\.(mp4|webm|ogv)(?:$|[?#])/i.test(raw);}
 
+function uploadMimeType(file:File):string{
+  const extension=file.name.toLowerCase().split(".").pop()||"";
+  const types:Record<string,string>={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",txt:"text/plain",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg",webm:"audio/webm",epub:"application/epub+zip",doc:"application/msword",mp4:"video/mp4"};
+  return types[extension]||file.type||"application/octet-stream";
+}
+
 export default function LearningCentre({ profile, isOnline, initialTab = "explore" }: Props) {
   const [userId, setUserId] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
@@ -382,16 +388,20 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
   async function publishArtifact(event:FormEvent) {
     event.preventDefault();
     if(!supabase||!teacher||teacher.application_status!=="approved"||!isOnline||!artifactFile)return;
-    if(artifactFile.size>25*1024*1024){setError("Choose a file smaller than 25 MB.");return;}
+    if(artifactFile.size===0||artifactFile.size>25*1024*1024){setError("Choose a non-empty file smaller than 25 MB.");return;}
     setBusy(true);setError("");setNotice("");
-    const safeName=artifactFile.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+    const mimeType=uploadMimeType(artifactFile);
+    const safeName=artifactFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_");
     const path=`${userId}/${crypto.randomUUID()}-${safeName}`;
-    const {error:uploadError}=await supabase.storage.from("learning-artifacts").upload(path,artifactFile,{contentType:artifactFile.type||"application/octet-stream",upsert:false});
-    if(uploadError){setError(uploadError.message);setBusy(false);return;}
-    const {error:insertError}=await supabase.from("learning_artifacts").insert({creator_id:userId,title:artifactTitle.trim(),description:artifactDescription.trim(),category:artifactCategory,file_path:path,file_name:artifactFile.name,mime_type:artifactFile.type||"application/octet-stream",file_size:artifactFile.size,status:"published"});
-    if(insertError){await supabase.storage.from("learning-artifacts").remove([path]);setError(insertError.message);}
-    else{setArtifactTitle("");setArtifactDescription("");setArtifactFile(null);setNotice("Artifact published and is now visible in the Learning Centre.");await load();}
-    setBusy(false);
+    try{
+      const {error:uploadError}=await supabase.storage.from("learning-artifacts").upload(path,artifactFile,{contentType:mimeType,upsert:false,cacheControl:"3600"});
+      if(uploadError)throw uploadError;
+      const {error:insertError}=await supabase.from("learning_artifacts").insert({creator_id:userId,title:artifactTitle.trim(),description:artifactDescription.trim(),category:artifactCategory,file_path:path,file_name:artifactFile.name,mime_type:mimeType,file_size:artifactFile.size,status:"published"});
+      if(insertError){await supabase.storage.from("learning-artifacts").remove([path]);throw insertError;}
+      setArtifactTitle("");setArtifactDescription("");setArtifactFile(null);setNotice("Artifact published and is now visible in the Learning Centre.");await load();
+    }catch(error){setError(error instanceof Error?error.message:"Could not publish this file.");}
+    finally{setBusy(false);}
+
   }
 
   async function openArtifact(item:Artifact){
@@ -455,8 +465,9 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     event.preventDefault();
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
     const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "audio/mpeg", "audio/mp4", "audio/wav", "audio/ogg", "audio/webm"];
-    if (lessonFile && (!allowedTypes.includes(lessonFile.type) || lessonFile.size > 20 * 1024 * 1024)) {
-      setError("Choose a PDF, image, text, DOCX, PowerPoint or audio file under 20 MB.");
+    const lessonMime=lessonFile?uploadMimeType(lessonFile):"";
+    if (lessonFile && (!allowedTypes.includes(lessonMime) || lessonFile.size===0 || lessonFile.size > 20 * 1024 * 1024)) {
+      setError("Choose a non-empty PDF, image, text, DOCX, PowerPoint or audio file under 20 MB.");
       return;
     }
     let videoUrl: string | null = null;
@@ -483,7 +494,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       if (lessonFile) {
         const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
         replacementPath=`courses/${selectedCourse.id}/${editingLessonId}/${Date.now()}-${safeName}`;
-        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(replacementPath,lessonFile,{contentType:lessonFile.type,upsert:false});
+        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(replacementPath,lessonFile,{contentType:uploadMimeType(lessonFile),upsert:false});
         if(uploadError){setError("Lesson text was not changed because the replacement file failed to upload: "+uploadError.message);setBusy(false);return;}
       }
       const updatePayload = replacementPath ? {...payload,attachment_path:replacementPath} : payload;
@@ -503,7 +514,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       if(lessonFile){
         const safeName=lessonFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
         const path=`courses/${selectedCourse.id}/${createdLesson.id}/${Date.now()}-${safeName}`;
-        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(path,lessonFile,{contentType:lessonFile.type,upsert:false});
+        const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(path,lessonFile,{contentType:uploadMimeType(lessonFile),upsert:false});
         if(uploadError){setError("Lesson was created, but its attachment failed to upload: "+uploadError.message);setBusy(false);await openCourse(selectedCourse);return;}
         const {error:attachError}=await supabase.from("course_lessons").update({attachment_path:path}).eq("id",createdLesson.id);
         if(attachError){await supabase.storage.from("scholarstep-course-files").remove([path]);setError("The file uploaded but could not be linked: "+attachError.message);setBusy(false);await openCourse(selectedCourse);return;}
@@ -741,8 +752,9 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     event.preventDefault();
     if (!supabase || !selectedCourse || selectedCourse.teacher_id !== userId || !isOnline) return;
     const allowed = ["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.openxmlformats-officedocument.presentationml.presentation","application/vnd.ms-powerpoint"];
-    if (assignmentFile && (!allowed.includes(assignmentFile.type) || assignmentFile.size > 20 * 1024 * 1024)) {
-      setError("Assignment attachment must be a PDF, PowerPoint, DOCX, TXT or image under 20 MB."); return;
+    const assignmentMime=assignmentFile?uploadMimeType(assignmentFile):"";
+    if (assignmentFile && (!allowed.includes(assignmentMime) || assignmentFile.size===0 || assignmentFile.size > 20 * 1024 * 1024)) {
+      setError("Assignment attachment must be a non-empty PDF, PowerPoint, DOCX, TXT or image under 20 MB."); return;
     }
     setBusy(true); setError(""); setNotice("");
     const { data: created, error: createError } = await supabase.from("course_assignments").insert({
@@ -757,7 +769,7 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
       if (assignmentFile) {
         const safeName = assignmentFile.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
         const path = `assignments/${selectedCourse.id}/${created.id}/${Date.now()}-${safeName}`;
-        const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, assignmentFile, {contentType:assignmentFile.type,upsert:false});
+        const { error: uploadError } = await supabase.storage.from("scholarstep-course-files").upload(path, assignmentFile, {contentType:uploadMimeType(assignmentFile),upsert:false});
         if (uploadError) { attachmentFailed = true; setError("Assignment created, but attachment upload failed: " + uploadError.message); }
         else {
           const {error: linkError}=await supabase.from("course_assignments").update({attachment_path:path,attachment_name:assignmentFile.name}).eq("id",created.id);
@@ -807,10 +819,10 @@ export default function LearningCentre({ profile, isOnline, initialTab = "explor
     if (file) {
       const safeName = file.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);
       uploadedPath = "submissions/" + assignment.id + "/" + userId + "/" + Date.now() + "-" + safeName;
-      const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(uploadedPath,file,{contentType:file.type,upsert:false});
+      const {error:uploadError}=await supabase.storage.from("scholarstep-course-files").upload(uploadedPath,file,{contentType:uploadMimeType(file),upsert:false});
       if (uploadError) { setError("Your response was not submitted because the file upload failed: " + uploadError.message); setBusy(false); return; }
     }
-    const payload = {response,submitted_at:new Date().toISOString(),...(file?{attachment_path:uploadedPath,attachment_name:file.name,attachment_mime_type:file.type,attachment_size:file.size}:{})};
+    const payload = {response,submitted_at:new Date().toISOString(),...(file?{attachment_path:uploadedPath,attachment_name:file.name,attachment_mime_type:uploadMimeType(file),attachment_size:file.size}:{})};
     const result = existing
       ? await supabase.from("assignment_submissions").update(payload).eq("id", existing.id)
       : await supabase.from("assignment_submissions").insert({assignment_id:assignment.id,student_id:userId,...payload});
