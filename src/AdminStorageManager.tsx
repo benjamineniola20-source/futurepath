@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 type StorageEntry = { name:string; id:string|null; metadata?:Record<string,unknown>|null; created_at?:string; updated_at?:string };
@@ -30,36 +30,7 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  },[client,bucket,folder,refreshKey]);
  useEffect(()=>{void load()},[load]);
  function openFolder(name:string){setFolder(v=>v? v+"/"+name:name);setSearch("");}
- async function uploadFile(event:FormEvent){
-   event.preventDefault();
-   if(!upload){setError("Choose a file before uploading.");return;}
-   const form=event.currentTarget as HTMLFormElement;
-   const limits:Record<string,number>={"learning-artifacts":25,"profile-avatars":5,"scholarstep-course-files":20,"study-resources":50,"teacher-flyers":5,"teacher-verification-documents":10};
-   const maxMb=limits[bucket]||20;
-   if(upload.size===0||upload.size>maxMb*1024*1024){setError("Choose a non-empty file no larger than "+maxMb+" MB for this storage bucket.");return;}
-   const extension=upload.name.toLowerCase().split(".").pop()||"";
-   const mimeByExtension:Record<string,string>={pdf:"application/pdf",doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",mp4:"video/mp4",webm:"video/webm",ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",ogg:"audio/ogg",epub:"application/epub+zip"};
-   const contentType=mimeByExtension[extension]||upload.type||"application/octet-stream";
-   const safeName=upload.name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]/g,"_").replace(/^\.+/,"");
-   const uniqueName=Date.now()+"-"+Math.random().toString(36).slice(2,8)+"-"+safeName;
-   const path=folder?folder+"/"+uniqueName:uniqueName;
-   setBusy(true);setError("");setNotice("");
-   try{
-    const {data:sessionData,error:sessionError}=await client.auth.getSession();
-    if(sessionError)throw sessionError;
-    if(!sessionData.session?.user)throw new Error("Your admin session has expired. Sign in again and retry.");
-    const {error:e}=await client.storage.from(bucket).upload(path,upload,{upsert:false,contentType,cacheControl:"3600"});
-    if(e){
-     const detail=e.message.toLowerCase();
-     if(detail.includes("row-level security")||detail.includes("permission"))throw new Error("Supabase denied this upload for the current account. Check that you are signed in with the administrator account and that this bucket allows admin uploads.");
-     if(detail.includes("mime")||detail.includes("content type"))throw new Error("This bucket does not allow "+contentType+". Choose a supported file type.");
-     if(detail.includes("size")||detail.includes("payload"))throw new Error("The file exceeds this bucket's upload size limit.");
-     throw new Error("Supabase upload failed: "+e.message);
-    }
-    setNotice("File uploaded successfully.");setUpload(null);setRefreshKey(v=>v+1);form.reset();
-   }catch(e){setError(e instanceof Error?e.message:"Could not upload this file.")}
-   finally{setBusy(false)}
- }
+
  async function removeFile(item:StorageEntry){
    if(item.id===null)return;
    const path=folder?folder+"/"+item.name:item.name;
@@ -92,7 +63,7 @@ export default function AdminStorageManager({client}:{client:SupabaseClient}){
  const parent=folder.includes("/")?folder.slice(0,folder.lastIndexOf("/")): "";
  return <div className="fp-admin-storage">
   <article className="fp-admin-panel">
-   <div className="fp-admin-panel-head"><div><h2>Supabase Storage manager</h2><p>Browse, upload, inspect, rename, download and remove stored files across ScholarStep's existing storage buckets.</p></div><button className="fp-secondary" disabled={busy} onClick={()=>setRefreshKey(v=>v+1)}>Refresh</button></div>
+   <div className="fp-admin-panel-head"><div><h2>Supabase Storage manager</h2><p>Browse, inspect, rename, open and remove existing stored files. Add new study and course materials using shareable links.</p></div><button className="fp-secondary" disabled={busy} onClick={()=>setRefreshKey(v=>v+1)}>Refresh</button></div>
    <div className="fp-admin-storage-buckets">{BUCKETS.map(item=><button type="button" key={item.id} className={bucket===item.id?"selected":""} onClick={()=>{setBucket(item.id);setFolder("");setSearch("");setNotice("");setError("")}}><b>{item.label}</b><small>{item.privacy} · {item.purpose}</small></button>)}</div>
    <div className="fp-admin-storage-toolbar"><div><b>{current.label}</b><small>{current.privacy} bucket · {folder?"/"+folder:"Root"}</small></div><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search current folder…"/></div>
    {folder&&<button type="button" className="fp-secondary" onClick={()=>setFolder(parent)}>← {parent?"Parent folder":"Bucket root"}</button>}
