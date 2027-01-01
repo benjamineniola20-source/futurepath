@@ -856,3 +856,17 @@
 .sc-enrolment-request>span{font-size:12px;color:#53677d}
 .sc-enrolment-request>div{display:flex;gap:7px;flex-wrap:wrap}
 @media(max-width:520px){.sc-course-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sc-enrolment-request{align-items:flex-start;flex-direction:column}}
+
+
+/* Dismissible floating WhatsApp channel shortcut. */
+.fp-whatsapp-wrap{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:100;display:flex;align-items:flex-start;gap:4px}
+.fp-whatsapp-wrap .fp-whatsapp-float{position:relative;right:auto;bottom:auto}
+.fp-whatsapp-wrap .fp-whatsapp-float.is-positioned{position:fixed}
+.fp-whatsapp-hide{width:22px;height:22px;display:grid;place-items:center;margin-top:-7px;margin-left:-10px;border:1px solid #d8e2ec;border-radius:50%;background:#fff;color:#52677d;font-size:17px;line-height:1;box-shadow:0 2px 8px #102b5025;cursor:pointer}
+.sc-teacher-profile-course{display:flex;align-items:center;gap:12px;padding:11px;border:1px solid var(--fp-border,#dce4ee);border-radius:12px;margin:9px 0;background:var(--fp-card,#fff)}
+.sc-teacher-profile-course>img{width:62px;height:62px;flex:0 0 62px;object-fit:cover;border-radius:10px;background:#edf2f7}
+.sc-teacher-profile-course>div{display:grid;gap:5px;min-width:0}
+.sc-teacher-profile-course>div>b{font-size:13px;color:var(--fp-text,#26364a)}
+.sc-teacher-profile-course>div>small{font-size:11px;color:var(--fp-muted,#68788d)}
+.sc-teacher-profile-course>div>button{justify-self:start;margin-top:3px}
+@media(max-width:650px){.fp-whatsapp-wrap{right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
