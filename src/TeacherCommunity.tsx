@@ -140,7 +140,8 @@ export default function TeacherCommunity({userId,role,announcementsOnly=false}:P
   const [courses,reviews,profile,updates]=await Promise.all([
    supabase.from("courses").select("id,title,short_description,category,status,created_at,thumbnail_path").eq("teacher_id",t.user_id).eq("status","published").order("created_at",{ascending:false}),
    supabase.from("course_tutor_reviews").select("id,rating,review,created_at,course_id").eq("teacher_id",t.user_id).order("created_at",{ascending:false}).limit(30),
-   supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle()
+   supabase.from("profiles").select("avatar_path").eq("id",t.user_id).maybeSingle(),
+   supabase.from("teacher_announcements").select("id,teacher_id,title,message,category,live_url,created_at,expires_at").eq("teacher_id",t.user_id).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(10)
   ]);
   if(!courses.error)setProfileCourses((courses.data||[]) as TeacherCourse[]);
   if(!reviews.error)setProfileReviews((reviews.data||[]) as TeacherReview[]);\n  if(!updates.error)setProfileAnnouncements((updates.data||[]) as Announcement[]);
