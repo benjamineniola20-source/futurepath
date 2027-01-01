@@ -39,7 +39,10 @@ export default function FloatingWhatsApp() {
     }
   }
 
+  if (hidden) return null;
+
   return (
+    <div className="fp-whatsapp-wrap">
     <a
       className={`fp-whatsapp-float${position ? " is-positioned" : ""}`}
       href={CHANNEL_URL}
@@ -59,5 +62,7 @@ export default function FloatingWhatsApp() {
       </svg>
       <span className="fp-whatsapp-tooltip">Join our WhatsApp channel</span>
     </a>
+    <button type="button" className="fp-whatsapp-hide" aria-label="Hide WhatsApp shortcut" title="Hide WhatsApp shortcut" onClick={() => setHidden(true)}>×</button>
+    </div>
   );
 }
