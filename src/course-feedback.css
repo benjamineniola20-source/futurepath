@@ -3,3 +3,5 @@
 .sc-feedback-follow{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 4px;padding:10px 14px;border:1px solid var(--sc-border,#dbe3ec);border-radius:12px;background:var(--sc-surface,#fff);color:var(--sc-text,#172033);font:inherit;font-weight:650;cursor:pointer}.sc-feedback-follow:disabled{opacity:.55;cursor:wait}
 
 .sc-course-vote{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0 16px}.sc-course-vote>span{width:100%;font-size:13px;color:var(--sc-muted,#687386);font-weight:650}.sc-course-vote button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--sc-border,#dbe3ec);background:var(--sc-surface,#fff);color:var(--sc-text,#172033);border-radius:12px;padding:9px 12px;font:inherit;font-size:13px;font-weight:650}.sc-course-vote button.selected{border-color:#7aa8d8;background:#edf5ff;color:#17568b}.sc-course-teacher-actions{margin:10px 0}.sc-course-teacher-actions button{display:inline-flex;align-items:center;gap:7px}
+
+.sc-feedback-lock{margin:0;padding:11px 12px;border:1px dashed #d9e3ed;border-radius:10px;background:#f8fafc;color:#61758b;font-size:11px;line-height:1.5}
