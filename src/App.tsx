@@ -390,7 +390,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   if(!navigator.onLine||!supabase){setError("An internet connection is required because ALOC is ScholarStep's question provider. Your CBT has not started.");return}
   setBusy(true);setError("");setNotice("");setResult(null);setReviewMode(false);setAnswers({});setFlagged({});setReviews({});
   try{
-   const providerExamType=requestedExamType==="ALL"?"UTME":requestedExamType;
+   const providerExamType: "UTME"|"POST_UTME"|"WAEC"|"NECO"=requestedExamType==="POST_UTME"||requestedExamType==="WAEC"||requestedExamType==="NECO"?requestedExamType:"UTME";
    const targetCount=mode==="mock"?(providerExamType==="WAEC"?50:providerExamType==="NECO"?15:40):Math.max(1,Math.min(providerExamType==="WAEC"||providerExamType==="NECO"?15:200,requestedCount));
    const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear,providerExamType,providerExamType==="POST_UTME"?postUtmeInstitution:undefined);
    const chosen=remote.questions.filter(isUsableQuestion);
@@ -400,7 +400,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
    const durationSeconds=mode==="mock"?(providerExamType==="WAEC"?45:providerExamType==="NECO"?35:40)*60:Math.max(1,Math.min(180,requestedMinutes))*60;
    setSecondsLeft(durationSeconds);setExamDeadline(now+durationSeconds*1000);setIsFullExam(false);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode,subjectId:sid,startedAt:now,deadline:now+durationSeconds*1000});
-  }catch(e){setError(e instanceof Error?e.message:"ALOC could not prepare questions for this selection. Please try again.")}
+  }catch(e){console.warn("ALOC single-subject request failed:",e);setError("We could not load a complete question set right now. Your exam has not started. Please try again shortly.")}
   finally{setBusy(false)}
  }
  async function startFullExam(requestedMinutes=fullExamDurationMinutes){
@@ -432,13 +432,14 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   setBusy(true);setError("");setNotice("");setResult(null);setReviewMode(false);setAnswers({});setFlagged({});setReviews({});
   try{
    const standardUtme=requiredCount===4&&quizExamType==="UTME";
+   const providerExamType: "UTME"|"POST_UTME"|"WAEC"|"NECO"=quizExamType==="POST_UTME"||quizExamType==="WAEC"||quizExamType==="NECO"?quizExamType:"UTME";
    const requiredCounts=chosenIds.map(sid=>({id:sid,count:standardUtme&&sid===english?.id?60:standardUtme?40:Math.max(1,Math.min(40,quizQuestionCount))}));
    let all:Question[]=[];
    if(standardUtme){
     const remote=await fetchProviderFullUtme(chosenIds);
     all=remote.questions.filter(isUsableQuestion);
    }else{
-    const sets=await Promise.all(requiredCounts.map(r=>fetchProviderPracticeQuestions(r.id,r.count,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined)));
+    const sets=await Promise.all(requiredCounts.map(r=>fetchProviderPracticeQuestions(r.id,r.count,null,providerExamType,providerExamType==="POST_UTME"?postUtmeInstitution:undefined)));
     all=sets.flatMap((set,i)=>set.questions.filter(isUsableQuestion).map(q=>({...q,subject_id:requiredCounts[i].id})));
    }
    const shortSets=requiredCounts.map(r=>({name:subjectName(r.id),have:all.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
