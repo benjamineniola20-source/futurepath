@@ -386,39 +386,21 @@ async function refreshStudentScholarStepId(){
 async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)return;setBusy(true);setError("");setNotice("");try{const user=(await supabase.auth.getUser()).data.user;if(!user)throw new Error("Please sign in again to save your profile.");const updated={full_name:profileDraft.full_name.trim(),phone:profileDraft.phone.trim(),education_level:profileDraft.education_level,class_level:profileDraft.class_level,learning_goals:profileDraft.learning_goals.split(",").map(v=>v.trim()).filter(Boolean),subjects_of_interest:profileDraft.subjects_of_interest.split(",").map(v=>v.trim()).filter(Boolean),target_university:profileDraft.target_university.trim(),target_course:profileDraft.target_course.trim()};const {data,error:e1}=await supabase.from("profiles").update(updated).eq("id",user.id).select("id,full_name,role,phone,education_level,class_level,learning_goals,subjects_of_interest,target_university,target_course").maybeSingle();if(e1)throw e1;if(!data)throw new Error("Your profile record was not found. Please contact support so it can be restored.");setProfile(data);setEditingProfile(false);setNotice("Your student profile has been saved.");}catch(err){setError(err instanceof Error?err.message:"Could not save your profile. Please try again.");}finally{setBusy(false)}}
 
  async function startQuiz(mode:"quiz"|"mock"="quiz",sid=subjectId,examYear:number|null=null,requestedCount=quizQuestionCount,requestedMinutes=quizDurationMinutes,requestedExamType: "ALL"|"UTME"|"POST_UTME"|"WAEC"|"NECO"|"PRACTICE"=quizExamType){
-  if(!sid){setError("Choose a subject first.");return} setBusy(true);setError("");setResult(null);setReviewMode(false);setAnswers({});setFlagged({});setReviews({});
+  if(!sid){setError("Choose a subject first.");return}
+  if(!navigator.onLine||!supabase){setError("An internet connection is required because ALOC is ScholarStep's question provider. Your CBT has not started.");return}
+  setBusy(true);setError("");setNotice("");setResult(null);setReviewMode(false);setAnswers({});setFlagged({});setReviews({});
   try{
-   let providerIssue="";
-   let snapshot=await getOfflineSnapshot();
-   if(navigator.onLine&&supabase){
-    try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setNotes(snapshot.notes);setBankQuestions(snapshot.questions);setQuestionBankCount(snapshot.questions.length)}catch{}
-   }
-   const pool=snapshot.questions.filter(q=>isUsableQuestion(q)&&q.subject_id===sid&&(requestedExamType==="ALL"||q.exam_type===requestedExamType)&&(!examYear||(q.exam_type===requestedExamType&&q.exam_year===examYear))&&(requestedExamType!=="POST_UTME"||(!postUtmeInstitution||String(q.institution_name||"").trim()===postUtmeInstitution)));
-   const targetCount=mode==="mock"?(requestedExamType==="WAEC"?50:requestedExamType==="NECO"?15:40):Math.max(1,Math.min(requestedExamType==="WAEC"||requestedExamType==="NECO"?15:200,requestedCount));
-   let chosen=[...pool].sort(()=>Math.random()-.5).slice(0,targetCount);
-   if(chosen.length<targetCount&&navigator.onLine&&supabase&&requestedExamType==="POST_UTME"){
-    const institutionQuery=supabase.from("questions").select("id,subject_id,topic_id,question_text,options,correct_option,explanation,exam_type,exam_year,institution_name,source_label").eq("subject_id",sid).eq("exam_type","POST_UTME").eq("published",true); const {data:institutionQuestions,error:institutionError}=await (postUtmeInstitution?institutionQuery.eq("institution_name",postUtmeInstitution):institutionQuery).limit(200);
-    if(institutionError)throw new Error("Could not load "+postUtmeInstitution+" Post-UTME questions: "+institutionError.message);
-    const known=new Set(chosen.map(q=>q.id));
-    chosen=[...chosen,...((institutionQuestions||[]) as Question[]).filter(q=>!known.has(q.id))].slice(0,targetCount);
-   }
-   if(chosen.length<targetCount&&navigator.onLine&&supabase&&(requestedExamType==="UTME"||(requestedExamType==="POST_UTME"&&!!postUtmeInstitution)||requestedExamType==="WAEC"||requestedExamType==="NECO")){
-    try{
-     const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear,requestedExamType,requestedExamType==="POST_UTME"?postUtmeInstitution:undefined);
-     const known=new Set(chosen.map(q=>q.id));
-     chosen=[...chosen,...remote.questions.filter(q=>!known.has(q.id))].slice(0,targetCount);
-     
-    }catch(providerError){
-     providerIssue=providerError instanceof Error?providerError.message:"The online question service could not be reached.";
-     if(!chosen.length)throw providerError;
-     setNotice("Using saved questions because the online question provider is unavailable.");
-    }
-   }
-   if(chosen.length<targetCount){setError(`${providerIssue?providerIssue+" — ":""}Only ${chosen.length} of ${targetCount} requested questions are available for ${subjectName(sid)}. Please choose a smaller question count or try again later.`);return}
-   const now=Date.now();setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode(mode);setExamStartedAt(now);
-   const durationSeconds=mode==="mock"?(requestedExamType==="WAEC"?45:requestedExamType==="NECO"?35:40)*60:Math.max(1,Math.min(180,requestedMinutes))*60;setSecondsLeft(durationSeconds);setExamDeadline(now+durationSeconds*1000);setIsFullExam(false);setStarted(true);setPage("quiz");
+   const providerExamType=requestedExamType==="ALL"?"UTME":requestedExamType;
+   const targetCount=mode==="mock"?(providerExamType==="WAEC"?50:providerExamType==="NECO"?15:40):Math.max(1,Math.min(providerExamType==="WAEC"||providerExamType==="NECO"?15:200,requestedCount));
+   const remote=await fetchProviderPracticeQuestions(sid,targetCount,examYear,providerExamType,providerExamType==="POST_UTME"?postUtmeInstitution:undefined);
+   const chosen=remote.questions.filter(isUsableQuestion);
+   if(chosen.length!==targetCount)throw new Error("ALOC returned "+chosen.length+" complete questions out of "+targetCount+" requested. No CBT was started. Please try again shortly.");
+   const now=Date.now();
+   setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode(mode);setExamStartedAt(now);
+   const durationSeconds=mode==="mock"?(providerExamType==="WAEC"?45:providerExamType==="NECO"?35:40)*60:Math.max(1,Math.min(180,requestedMinutes))*60;
+   setSecondsLeft(durationSeconds);setExamDeadline(now+durationSeconds*1000);setIsFullExam(false);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode,subjectId:sid,startedAt:now,deadline:now+durationSeconds*1000});
-  }catch(e){setError(e instanceof Error?e.message:"Could not open offline questions.")}
+  }catch(e){setError(e instanceof Error?e.message:"ALOC could not prepare questions for this selection. Please try again.")}
   finally{setBusy(false)}
  }
  async function startFullExam(requestedMinutes=fullExamDurationMinutes){
@@ -426,64 +408,47 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   const others=selectedExamSubjects.filter(id=>id!==english?.id);
   if(!english){setError("Use of English is not available in the subject list.");return}
   if(others.length!==3){setError("Select exactly three additional subjects. Use of English is compulsory.");return}
+  if(!navigator.onLine||!supabase){setError("An internet connection is required to retrieve the full UTME paper from ALOC. Your exam has not started.");return}
   setBusy(true);setError("");setResult(null);setReviewMode(false);setAnswers({});setReviews({});
   try{
-   let snapshot=await getOfflineSnapshot();
-   if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setQuestionBankCount(snapshot.questions.length)}catch{}}
    const required=[{id:english.id,count:60},...others.map(id=>({id,count:40}))];
-   const missing=required.map(r=>({name:subjectName(r.id),have:snapshot.questions.filter(q=>isUsableQuestion(q)&&q.subject_id===r.id&&q.exam_type==="UTME").length,need:r.count})).filter(x=>x.have<x.need);
-   let chosen:Question[];
-   if(missing.length){
-    if(!navigator.onLine||!supabase)throw new Error("The full UTME exam requires 180 verified questions: 60 Use of English and 40 in each selected elective. Connect to the internet or download a complete 180-question pack first.");
-    const remote=await fetchProviderFullUtme([english.id,...others]);
-    chosen=remote.questions;
-    const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
-    if(chosen.length!==180||shortSets.length)throw new Error("The provider did not return a complete 180-question UTME paper: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; "));
-    
-   }else{
-    chosen=required.flatMap(r=>snapshot.questions.filter(q=>isUsableQuestion(q)&&q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
-   }
-   if(chosen.length!==180)throw new Error("The selected question pack is incomplete. A full UTME paper must contain exactly 180 questions.");
-   const durationSeconds=Math.max(5,Math.min(240,Number(requestedMinutes)||120))*60;const now=Date.now();setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(true);setExamSubjectFilter(english.id);setExamStartedAt(now);setExamDeadline(now+durationSeconds*1000);setSecondsLeft(durationSeconds);setStarted(true);setPage("quiz");
+   const remote=await fetchProviderFullUtme([english.id,...others]);
+   const chosen=remote.questions.filter(isUsableQuestion);
+   const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
+   if(chosen.length!==180||shortSets.length)throw new Error("ALOC did not return the complete 180-question UTME paper: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; ")+". No incomplete exam was started.");
+   const durationSeconds=Math.max(5,Math.min(240,Number(requestedMinutes)||120))*60;const now=Date.now();
+   setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(true);setExamSubjectFilter(english.id);setExamStartedAt(now);setExamDeadline(now+durationSeconds*1000);setSecondsLeft(durationSeconds);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode:"mock",subjectId:english.id,startedAt:now,deadline:now+durationSeconds*1000,isFullExam:true});
-  }catch(e){setError(e instanceof Error?e.message:"Could not prepare the UTME mock.")}
+  }catch(e){setError(e instanceof Error?e.message:"ALOC could not prepare the UTME mock. Please try again.")}
   finally{setBusy(false)}
  }
-
  async function startMultiSubjectCbt(requiredCount=4){
   if(weeklyMockMode&&!weeklyMockIsFriday){setError("The ScholarStep Weekly Mock opens every Friday. You can prepare your subject combination now and start on Friday.");return}
   const english=subjects.find(x=>x.name.toLowerCase().includes("use of english"));
   const chosenIds=requiredCount===4&&quizExamType==="UTME"?[...(english?[english.id]:[]),...selectedExamSubjects.filter(id=>id!==english?.id)]:selectedExamSubjects;
   if(chosenIds.length!==requiredCount){setError("Select exactly "+requiredCount+" different subjects.");return}
   if(new Set(chosenIds).size!==requiredCount){setError("Choose different subjects.");return}
-  
+  if(!navigator.onLine||!supabase){setError("An internet connection is required because ALOC supplies ScholarStep CBT questions. Your exam has not started.");return}
   setBusy(true);setError("");setNotice("");setResult(null);setReviewMode(false);setAnswers({});setFlagged({});setReviews({});
   try{
    const standardUtme=requiredCount===4&&quizExamType==="UTME";
-   const english=subjects.find(x=>x.name.toLowerCase().includes("use of english"));
    const requiredCounts=chosenIds.map(sid=>({id:sid,count:standardUtme&&sid===english?.id?60:standardUtme?40:Math.max(1,Math.min(40,quizQuestionCount))}));
-   let snapshot=await getOfflineSnapshot();
-   if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setBankQuestions(snapshot.questions);setQuestionBankCount(snapshot.questions.length)}catch{}}
-   const all:Question[]=[];
-   const remoteStandardUtme=standardUtme&&navigator.onLine&&supabase&&requiredCounts.some(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").length<r.count)?await fetchProviderFullUtme(chosenIds):null;
-   for(const required of requiredCounts){
-    const sid=required.id,needed=required.count;
-    let pool=snapshot.questions.filter(q=>isUsableQuestion(q)&&q.subject_id===sid&&q.exam_type===quizExamType&&(quizExamType!=="POST_UTME"||!postUtmeInstitution||String(q.institution_name||"").trim()===postUtmeInstitution)).sort(()=>Math.random()-.5).slice(0,needed);
-    if(pool.length<needed&&navigator.onLine&&supabase&&(quizExamType==="UTME"||(quizExamType==="POST_UTME"&&!!postUtmeInstitution)||quizExamType==="WAEC"||quizExamType==="NECO")){
-     const remote=standardUtme?remoteStandardUtme:await fetchProviderPracticeQuestions(sid,needed,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined);
-     const remotePool=standardUtme?(remoteStandardUtme?.questions.filter(q=>q.subject_id===sid)||[]):remote?.questions||[];
-     const known=new Set(pool.map(q=>q.id));pool=[...pool,...remotePool.filter(q=>!known.has(q.id))].slice(0,needed);
-    }
-    if(pool.length<needed)throw new Error(subjectName(sid)+": only "+pool.length+" of "+needed+" questions are available. "+(standardUtme?"A standard UTME mock needs 60 Use of English questions and 40 questions in each of the other three subjects. ":"")+"No incomplete CBT was started.");
-    all.push(...pool);
+   let all:Question[]=[];
+   if(standardUtme){
+    const remote=await fetchProviderFullUtme(chosenIds);
+    all=remote.questions.filter(isUsableQuestion);
+   }else{
+    const sets=await Promise.all(requiredCounts.map(r=>fetchProviderPracticeQuestions(r.id,r.count,null,quizExamType,quizExamType==="POST_UTME"?postUtmeInstitution:undefined)));
+    all=sets.flatMap((set,i)=>set.questions.filter(isUsableQuestion).map(q=>({...q,subject_id:requiredCounts[i].id})));
    }
+   const shortSets=requiredCounts.map(r=>({name:subjectName(r.id),have:all.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
    const expectedTotal=requiredCounts.reduce((sum,item)=>sum+item.count,0);
-   if(all.length!==expectedTotal)throw new Error("The question set is incomplete. Expected "+expectedTotal+" questions.");
+   if(all.length!==expectedTotal||shortSets.length)throw new Error("ALOC did not return the complete question set: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; ")+". No incomplete CBT was started.");
    const minutes=standardUtme?fullExamDurationMinutes:quizDurationMinutes;
    const duration=Math.max(1,Math.min(240,Number(minutes)||120))*60,now=Date.now();
    setQuestions(all);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(standardUtme);setExamSubjectFilter(standardUtme?english?.id||"": "");setExamStartedAt(now);setExamDeadline(now+duration*1000);setSecondsLeft(duration);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:all,answers:{},flagged:{},index:0,mode:"mock",subjectId:chosenIds[0],startedAt:now,deadline:now+duration*1000,isFullExam:standardUtme});
-  }catch(e){setError(e instanceof Error?e.message:"Could not prepare the four-subject CBT.")}
+  }catch(e){setError(e instanceof Error?e.message:"ALOC could not prepare the selected subjects. Please try again.")}
   finally{setBusy(false)}
  }
  async function startQuickMock(){
@@ -491,27 +456,17 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
   const others=selectedExamSubjects.filter(id=>id!==english?.id);
   if(!english){setError("Use of English is not available in the subject list.");return}
   if(others.length!==3){setError("Select exactly three additional subjects. Use of English is compulsory.");return}
+  if(!navigator.onLine||!supabase){setError("An internet connection is required because ALOC supplies ScholarStep CBT questions. Your mock has not started.");return}
   setBusy(true);setError("");setResult(null);setReviewMode(false);setAnswers({});setReviews({});
   try{
-   let snapshot=await getOfflineSnapshot();
-   if(navigator.onLine&&supabase){try{snapshot=await syncOfflineContent();setSubjects(snapshot.subjects);setQuestionBankCount(snapshot.questions.length)}catch{}}
-   const required=[english.id,...others].map(id=>({id,count:10}));
-   const missing=required.filter(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").length<r.count);
-   let chosen:Question[];
-   if(missing.length){
-    if(!navigator.onLine||!supabase)throw new Error("The 40-question Quick Mock needs 10 verified questions per selected subject. Connect to the internet or download a complete mock pack first.");
-    const remote=await fetchProviderFullMock([english.id,...others]);
-    chosen=remote.questions;
-    const shortSets=required.map(r=>({name:subjectName(r.id),have:chosen.filter(q=>q.subject_id===r.id).length,need:r.count})).filter(x=>x.have<x.need);
-    if(chosen.length!==40||shortSets.length)throw new Error("The provider did not return all 40 Quick Mock questions: "+shortSets.map(x=>x.name+" "+x.have+"/"+x.need).join("; "));
-    
-   }else{
-    chosen=required.flatMap(r=>snapshot.questions.filter(q=>q.subject_id===r.id&&q.exam_type==="UTME").sort(()=>Math.random()-.5).slice(0,r.count));
-   }
-   if(chosen.length!==40)throw new Error("The selected question pack is incomplete. A Quick Mock must contain exactly 40 questions.");
+   const ids=[english.id,...others];
+   const remote=await fetchProviderFullMock(ids);
+   const chosen=remote.questions.filter(isUsableQuestion);
+   const shortSets=ids.map(id=>({name:subjectName(id),have:chosen.filter(q=>q.subject_id===id).length,need:10})).filter(x=>x.have<10);
+   if(chosen.length!==40||shortSets.length)throw new Error("ALOC did not return all 40 Quick Mock questions: "+shortSets.map(x=>x.name+" "+x.have+"/10").join("; ")+". No incomplete mock was started.");
    const now=Date.now(),duration=40*60;setQuestions(chosen);setFlagged({});setIndex(0);setQuizMode("mock");setIsFullExam(false);setExamSubjectFilter(english.id);setExamStartedAt(now);setExamDeadline(now+duration*1000);setSecondsLeft(duration);setStarted(true);setPage("quiz");
    await saveActiveExam({questions:chosen,answers:{},flagged:{},index:0,mode:"mock",subjectId:english.id,startedAt:now,deadline:now+duration*1000,isFullExam:false});
-  }catch(e){setError(e instanceof Error?e.message:"Could not prepare the Quick Mock.")}
+  }catch(e){setError(e instanceof Error?e.message:"ALOC could not prepare the Quick Mock. Please try again.")}
   finally{setBusy(false)}
  }
  function confirmSubmitQuiz(){const unanswered=questions.length-Object.keys(answers).filter(id=>questions.some(q=>q.id===id)).length;if(unanswered>0&&!window.confirm("You have "+unanswered+" unanswered question(s). Submit this test now?"))return;void submitQuiz()}
