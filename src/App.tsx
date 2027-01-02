@@ -553,7 +553,7 @@ async function saveStudentProfile(e:FormEvent){e.preventDefault();if(!supabase)r
  submitQuizRef.current=submitQuiz;
  useEffect(()=>{
   if(!started)return;
-  const tick=()=>{const end=examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000;const left=Math.max(0,Math.ceil((end-Date.now())/1000));setSecondsLeft(left);if(left===0)submitQuizRef.current()};
+  const tick=()=>{if(document.visibilityState==="hidden")return;const end=examDeadline||examStartedAt+(isFullExam?120*60:quizMode==="mock"?40*60:quizDurationMinutes*60)*1000;const left=Math.max(0,Math.ceil((end-Date.now())/1000));setSecondsLeft(left);if(left===0)submitQuizRef.current()};
   tick();const timer=window.setInterval(tick,1000);return()=>window.clearInterval(timer);
  },[started,examStartedAt,examDeadline,quizMode,quizDurationMinutes,isFullExam]);
  async function loadAdminContacts(){
